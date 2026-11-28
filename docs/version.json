@@ -1,9 +1,9 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "url": "https://flirty-bananamilk.itch.io/dalu",
   "download": {
-    "url": "https://github.com/Flirty-BananaMilk/dalu/releases/download/v1.1.1/Dalu-1.1.1-Setup.exe",
-    "sha256": "741bc28561c732b4a4a466d3ff25ccf555d40c43931d2cf675460a3d094d8f85",
-    "size": 27825152
+    "url": "https://github.com/Flirty-BananaMilk/dalu/releases/download/v1.2.0/Dalu-1.2.0-Setup.exe",
+    "sha256": "d83aafcd112f591c08f8a28f4f8958962f7efbfd28de2c15b34645ed837dd843",
+    "size": 27896320
   }
 }
