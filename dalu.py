@@ -2692,6 +2692,26 @@ class IslandAPI:
             return ""
         return linkserver.RELAY_DEFAULT
 
+    def _notif_progress_repeat(self, pkg, title, text, msgs, can_reply):
+        """진행률 알림의 이어지는 갱신인가: 대화도 답장도 아닌데 퍼센트가 들어 있고, 같은 앱이 숫자만 바꿔 10분 안에 다시 보낸 것.
+        끝났다는 알림처럼 글이 달라지면 새 알림으로 띄운다. 내용은 메모리에 잠깐 두는 모양 비교에만 쓰고 기록하지 않는다."""
+        whole = f"{title}\n{text}"
+        if msgs or can_reply or not re.search(r"\d\s?[%％]|[%％]\s?\d", whole):
+            return False
+        shape = (pkg, re.sub(r"\d+(?:[.,]\d+)*", "#", whole))
+        now = time.monotonic()
+        seen = self.__dict__.setdefault("_notif_progress", {})
+        old = seen.get(shape)
+        seen[shape] = now
+        if len(seen) > 200:
+            for k in sorted(seen, key=seen.get)[:100]:
+                del seen[k]
+        repeat = old is not None and now - old < 600
+        if repeat and not self.__dict__.get("_notif_progress_logged"):
+            self._notif_progress_logged = True
+            log("link notification: later progress updates are not popped up (only the numbers change)")
+        return repeat
+
     @staticmethod
     def _notif_picture(raw):
         """폰 알림에 실려 온 사진·스티커(작은 JPEG/PNG, base64) -> 화면에 쓸 data URL. 형식(앞부분 바이트)과 크기를 확인하고, 이상하면 ''(사진 없음).
@@ -2777,6 +2797,8 @@ class IslandAPI:
                 if raw_icon and len(raw_icon) <= 32000 and re.fullmatch(r"[A-Za-z0-9+/=]+", raw_icon):          # 앱 아이콘(PNG): base64 글자만 통과시킨다
                     icon = "data:image/png;base64," + raw_icon
                 pic = self._notif_picture(e.get("pic"))
+                if self._notif_progress_repeat(str(e.get("pkg", "")), title, text, msgs, bool(e.get("canReply"))):
+                    return          # 업로드·내려받기처럼 퍼센트만 바뀌며 이어서 오는 알림: 처음 한 번만 띄운다
                 log(f"link notification: app_len={len(app)} title_len={len(title)} text_len={len(text)} messages={len(msgs)} conv_len={len(str(e.get('conv', '')))} group={bool(e.get('group'))} reply={bool(e.get('canReply'))} pic={len(pic)}")
                 self._push_event({"type": "phone_notify", "id": abs(hash(str(e.get("key", "")) + str(e.get("time", 0)))) % 1000000007, "app": app, "sender": title, "body": text,
                                   "kind": "app", "lines": [app, title, text], "key": str(e.get("key", "")), "pkg": str(e.get("pkg", ""))[:120], "canReply": bool(e.get("canReply")), "source": "link",
