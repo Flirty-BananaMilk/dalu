@@ -28,8 +28,10 @@ ICONS = json.loads((SRC / "icons.json").read_text(encoding="utf-8"))      # 앱�
 SCENES = ["music", "pomo", "shelf", "agenda", "buds"]
 LYRICS = ["Streetlights bloom along the river.", "Every window hums a quiet tune.", "Carry me past the midnight bridges."]
 # 장면별 트랙 높이(svh). 무대는 그 안에서 위에 고정된다.
-T = {"hero": 320, "lyr": 360, "ch": 560, "cp": 300, "gl": 330, "dk": 260}
+T = {"hero": 320, "ph": 520, "lyr": 360, "ch": 560, "cp": 300, "gl": 330, "dk": 260}
 HERO_FRAMES, DOCK_FRAMES = 44, 34
+PHONE_SEQ = json.loads((SRC / "phone_seq.json").read_text(encoding="utf-8"))   # 폰 장면 프레임 수와 설명이 바뀌는 지점
+PH_FROM, PH_TO = 0.04, 0.96          # 폰 장면에서 프레임이 흐르는 스크롤 구간
 W3 = 3040          # 앱 화면 정지 이미지의 가장 큰 폭(레티나용)
 
 STAMP = """/* Hallmark · shape: Pinned scenes, each driven by the scroll · genre: atmospheric · theme: custom · job: try · idea: "The page is the desktop: the real notch opens on a real wallpaper as you scroll." · vibe: "slate dusk, amber light, moving glass"
@@ -90,14 +92,22 @@ def legend_css():
     out = ["@keyframes lg-in { from { opacity: 0; transform: translateY(1.6svh); } to { opacity: 1; transform: none; } }"]
     out.append(f".dock .legendbox {{ animation: lg-in linear both; animation-timeline: --dk; animation-range: {rng('dk', 0.42, 0.5)}; }}")
     out.append(f".dock .legend__t:first-of-type {{ animation: lg-in linear both; animation-timeline: --dk; animation-range: {rng('dk', 0.44, 0.52)}; }}")
-    for j in range(10):
-        f0 = 0.47 + j * 0.028
+    n = len(S["en"]["dk_items"]) - 2          # 구석의 두 아이콘을 뺀 탭 아이콘 수
+    for j in range(n):
+        f0 = 0.47 + j * (0.25 / max(1, n - 1))
         out.append(f".dock .legend:nth-of-type(1) li:nth-child({j + 1}) {{ animation: lg-in linear both; animation-timeline: --dk; animation-range: {rng('dk', f0, f0 + 0.08)}; }}")
-    out.append(f".dock .legend__t:nth-of-type(2) {{ animation: lg-in linear both; animation-timeline: --dk; animation-range: {rng('dk', 0.74, 0.8)}; }}")
+    out.append(f".dock .legend__t:nth-of-type(2) {{ animation: lg-in linear both; animation-timeline: --dk; animation-range: {rng('dk', 0.78, 0.84)}; }}")
     for j in range(2):
-        f0 = 0.76 + j * 0.03
+        f0 = 0.80 + j * 0.03
         out.append(f".dock .legend:nth-of-type(2) li:nth-child({j + 1}) {{ animation: lg-in linear both; animation-timeline: --dk; animation-range: {rng('dk', f0, f0 + 0.08)}; }}")
     return "\n    ".join(out)
+
+
+def phone_css():
+    """폰 장면: 프레임이 흐르는 동안 답장, 전화, 사진 설명이 차례로 바뀐다."""
+    caps = [f".phone .phone__cap:nth-child({i + 1})" for i in range(3)]
+    bounds = [PH_FROM + (PH_TO - PH_FROM) * m for m in PHONE_SEQ["marks"]]
+    return crossfade("ph", "kf-ph", caps, bounds, 0.03)
 
 
 def scene_css():
@@ -133,11 +143,20 @@ def scene_css():
     @keyframes fx-in {{ from {{ opacity: 0; transform: translateY(5svh); }} to {{ opacity: 1; transform: none; }} }}
     @keyframes fx-zoom {{ from {{ transform: scale(1); }} to {{ transform: scale(1.1); }} }}
     @keyframes word-on {{ from {{ opacity: 0.16; }} to {{ opacity: 1; }} }}
-    .hero .stage, .lyrics .stage, .chapter .stage, .compare .stage, .glass .stage, .dock .stage {{ position: sticky; top: var(--banner-height, 0px); height: 100svh; min-height: 0; }}
+    .hero .stage, .phone .stage, .lyrics .stage, .chapter .stage, .compare .stage, .glass .stage, .dock .stage {{ position: sticky; top: var(--banner-height, 0px); height: 100svh; min-height: 0; }}
     {track('hero', '.hero')}
     .hero .bg {{ animation: fx-zoom linear both; animation-timeline: --hero; animation-range: cover 0% cover 100%; }}
     .hero__a {{ animation: fx-out linear both; animation-timeline: --hero; animation-range: {rng('hero', 0.36, 0.56)}; }}
     .hero__b {{ display: block; opacity: 0; animation: fx-in linear both; animation-timeline: --hero; animation-range: {rng('hero', 0.60, 0.80)}; }}
+
+    {track('ph', '.phone')}
+    .phone .stage {{ display: block; padding: 0; }}
+    .phone .bg, .phone .scrim, .phone .seq {{ display: block; }}
+    .phone .bg {{ animation: fx-zoom linear both; animation-timeline: --ph; animation-range: cover 0% cover 100%; }}
+    .phone__a {{ position: absolute; inset: auto 0 var(--space-2xl) 0; z-index: 3; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); align-items: end; }}
+    .phone__caps {{ display: grid; }}
+    .phone__static {{ display: none; }}
+    {phone_css()}
 
     {track('lyr', '.lyrics')}
     .lyrics .words span {{ animation: word-on linear both; animation-timeline: --lyr; }}
@@ -216,15 +235,15 @@ def icon_svg(name):
 
 
 def legend_html(t):
-    """점 장면의 작은 아이콘 설명: 탭 아이콘 열 개 + 구석의 두 아이콘."""
+    """점 장면의 작은 아이콘 설명: 탭 아이콘들 + 구석의 두 아이콘."""
     items = t["dk_items"]
 
     def lis(rows):
         return "".join(f'<li><span class="legend__ic">{icon_svg(i)}</span><span class="legend__tx"><b>{escape(n)}</b><small>{escape(d)}</small></span></li>' for i, n, d in rows)
 
     return (f'<div class="container dock__b"><div class="legendbox">'
-            f'<p class="legend__t">{escape(t["dk_tabs_h"])}</p><ul class="legend" role="list">{lis(items[:10])}</ul>'
-            f'<p class="legend__t">{escape(t["dk_corner_h"])}</p><ul class="legend legend--2" role="list">{lis(items[10:])}</ul>'
+            f'<p class="legend__t">{escape(t["dk_tabs_h"])}</p><ul class="legend" role="list">{lis(items[:-2])}</ul>'
+            f'<p class="legend__t">{escape(t["dk_corner_h"])}</p><ul class="legend legend--2" role="list">{lis(items[-2:])}</ul>'
             f'</div></div>')
 
 
@@ -251,6 +270,33 @@ def pos_html(t):
       </div>
     </div>
   </section>"""
+
+
+PHONE_SHOTS = ["phonereply", "phonecall", "phonephotos"]
+
+
+def phone_seq_html(lang, alt):
+    n, w, h = PHONE_SEQ["frames"], PHONE_SEQ["width"], PHONE_SEQ["height"]
+    d, name = "../assets/seq", f"phone-{lang}"
+    return (f'<div class="seq"><img class="seq__still" src="{d}/{name}-00.webp" width="{w}" height="{h}" alt="" loading="lazy" decoding="async">'
+            f'<img class="seq__first" src="{d}/{name}-00.webp" width="{w}" height="{h}" alt="{escape(alt)}" loading="lazy" decoding="async">'
+            f'<canvas data-seq="{name}" data-n="{n}" data-from="{PH_FROM}" data-to="{PH_TO}" data-src="{d}" width="{w}" height="{h}" role="img" aria-label="{escape(alt)}" hidden></canvas></div>')
+
+
+def phone_html(t, lang):
+    """폰 기능 구역: 알림 답장, 걸려 온 전화, 폰 사진. 화면 사진은 앱의 화면을 예시 데이터로 찍은 것."""
+    rows = "".join(
+        f'<li class="phone__row"><figure class="shot rise">{img(sc, lang, "dusk", c[2], "(min-width: 60rem) 820px, 100vw", 1140, 2280, 912)}</figure>'
+        f'<div class="phone__text"><h3>{escape(c[0])}</h3><p>{escape(c[1])}</p></div></li>' for sc, c in zip(PHONE_SHOTS, t["ph_cards"]))
+    caps = "".join(f'<li class="phone__cap"><h3>{escape(c[0])}</h3><p>{escape(c[1])}</p></li>' for c in t["ph_cards"])
+    note = escape(t["ph_note"])
+    return (f'<section class="track phone" aria-labelledby="ph-h"><div class="stage">'
+            f'<img class="bg" src="../assets/wp-peak.webp" width="1920" height="1353" alt="" loading="lazy" decoding="async"><div class="scrim scrim--bottom"></div>'
+            f'{phone_seq_html(lang, t["ph_cards"][0][2])}'
+            f'<div class="container phone__a"><div class="phone__head"><h2 id="ph-h">{H(t["ph_h"])}</h2><p class="lead">{escape(t["ph_p"])}</p></div>'
+            f'<div class="phone__side"><ol class="phone__caps">{caps}</ol><p class="note note--fine">{note}</p></div></div>'
+            f'<div class="container phone__static"><ul class="phone__list" role="list">{rows}</ul><p class="note note--fine">{note}</p></div>'
+            f'</div></section>')
 
 
 def seq(name, n, frm, to, alt):
@@ -327,6 +373,8 @@ def page(lang):
       <div class="container hero__b" aria-hidden="true"><p class="big">{H(t["hero_b"])}</p></div>
     </div>
   </section>
+
+  {phone_html(t, lang)}
 
   <section class="track lyrics" aria-labelledby="lyr-h">
     <div class="stage">
@@ -437,6 +485,9 @@ def convert_assets():
         for f in sorted(Path(shot_dir).glob("site_*.png")):
             lang, wp, scene = f.stem[5:].split("_", 2)
             im = Image.open(f).convert("RGB")
+            if scene.startswith("phone"):          # 폰 화면은 노치가 크게 보이도록 가운데만 남긴다(760x300 중 600x240)
+                k = im.width / 760.0
+                im = im.crop((round(80 * k), 0, round(680 * k), round(240 * k)))
             for w in (1140, 2280, W3):
                 tw = min(w, im.width)          # 원본이 더 작으면 그 크기로 줄이되 파일 이름은 정해진 폭으로 둔다(HTML 의 srcset 이 늘 이 이름을 가리킨다)
                 im.resize((tw, round(im.height * tw / im.width)), Image.LANCZOS).save(ASSETS / f"{scene}-{wp}-{lang}-{w}.webp", "WEBP", quality=84, method=6)

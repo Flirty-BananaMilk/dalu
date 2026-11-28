@@ -117,9 +117,9 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
 :lang(ja) :is(h1, h2, h3) { line-break: strict; }      /* 、。を行頭に置かない */
 /* 점 장면의 작은 아이콘 설명 */
 .dock__b { position: absolute; inset: auto 0 var(--space-3xl) 0; z-index: 3; display: grid; justify-items: end; pointer-events: none; }
-.legendbox { width: min(100%, 46rem); display: grid; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-paper) 78%, transparent); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 12%, transparent); pointer-events: auto; }
+.legendbox { width: min(100%, 50rem); display: grid; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-paper) 78%, transparent); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 12%, transparent); pointer-events: auto; }
 .legend__t { margin: 0; color: var(--color-muted); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; }
-.legend { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs) var(--space-lg); }
+.legend { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs) var(--space-lg); }
 .legend li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-sm); align-items: center; }
 .legend__ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: color-mix(in oklab, var(--color-ink) 12%, transparent); color: var(--color-ink); }
 .legend__tx { display: grid; line-height: 1.25; min-width: 0; }
@@ -218,3 +218,28 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
     @keyframes rise { from { opacity: 0; transform: translateY(7svh) scale(0.95); } to { opacity: 1; transform: none; } }
   }
 }
+
+/* phone: three scenes, picture beside its sentence; stacked on narrow screens */
+/* phone scene: without scroll timelines it is an ordinary block (headline, three pictures with their text); the stage parts appear only in the scroll scene */
+.phone .stage { display: flex; flex-direction: column; gap: var(--space-2xl); padding-block: var(--space-3xl); }
+.phone .bg, .phone .scrim, .phone .seq, .phone__caps, .phone__side { display: none; }
+.phone__a { display: grid; gap: var(--gap-columns); }
+.phone__head { display: grid; gap: var(--space-md); justify-items: start; max-width: 40rem; }
+.phone__caps { list-style: none; margin: 0; padding: 0; }
+.phone__cap { grid-area: 1 / 1; display: grid; gap: var(--space-xs); align-content: end; }
+.phone .seq { top: 0; width: min(74%, 1120px, 128svh); }
+.phone__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xl); }
+.phone__row { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--gap-columns); align-items: center; }
+.phone__row img { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 24px 40px var(--color-shadow); }
+.phone__text { display: grid; gap: var(--space-md); justify-items: start; }
+@media (max-width: 60rem) { .phone__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); } }
+/* fifteen tabs: keep the headline clear of the wider legend box, and fall back to two columns where three would not fit */
+@media (min-width: 60.01rem) { .dock .dock__a > * { max-width: min(30rem, 27vw); } .legendbox { width: min(100%, 50rem, 60vw); } }
+@media (max-width: 60rem) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* short screens: names only, so the box stays below the open notch and its row of icons */
+@media (min-width: 60.01rem) and (max-height: 60rem) { .legend__tx small { display: none; } .legend__ic { width: 28px; height: 28px; border-radius: 9px; } .legend li { grid-template-columns: 28px minmax(0, 1fr); } .legendbox { padding: var(--space-md); gap: var(--space-xs); } }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .phone__side { display: grid; gap: var(--space-md); } } }
+.phone__head h2 { font-size: clamp(2rem, 3vw + 0.8rem, 4rem); }
+@media (max-width: 60rem) { .phone .seq { width: 100%; } .phone__a { grid-template-columns: minmax(0, 1fr) !important; gap: var(--space-lg); } }
+@media (max-width: 40rem) { .phone .seq { width: 126%; } .phone__a .lead { display: none; } }
+/* the note stays on every screen: on phones it is the only place left that says Android */

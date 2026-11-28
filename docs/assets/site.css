@@ -175,9 +175,9 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
 :lang(ja) :is(h1, h2, h3) { line-break: strict; }      /* 、。を行頭に置かない */
 /* 점 장면의 작은 아이콘 설명 */
 .dock__b { position: absolute; inset: auto 0 var(--space-3xl) 0; z-index: 3; display: grid; justify-items: end; pointer-events: none; }
-.legendbox { width: min(100%, 46rem); display: grid; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-paper) 78%, transparent); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 12%, transparent); pointer-events: auto; }
+.legendbox { width: min(100%, 50rem); display: grid; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-paper) 78%, transparent); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ink) 12%, transparent); pointer-events: auto; }
 .legend__t { margin: 0; color: var(--color-muted); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; }
-.legend { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs) var(--space-lg); }
+.legend { list-style: none; margin: 0 0 var(--space-xs); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs) var(--space-lg); }
 .legend li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-sm); align-items: center; }
 .legend__ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: color-mix(in oklab, var(--color-ink) 12%, transparent); color: var(--color-ink); }
 .legend__tx { display: grid; line-height: 1.25; min-width: 0; }
@@ -277,6 +277,31 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
   }
 }
 
+/* phone: three scenes, picture beside its sentence; stacked on narrow screens */
+/* phone scene: without scroll timelines it is an ordinary block (headline, three pictures with their text); the stage parts appear only in the scroll scene */
+.phone .stage { display: flex; flex-direction: column; gap: var(--space-2xl); padding-block: var(--space-3xl); }
+.phone .bg, .phone .scrim, .phone .seq, .phone__caps, .phone__side { display: none; }
+.phone__a { display: grid; gap: var(--gap-columns); }
+.phone__head { display: grid; gap: var(--space-md); justify-items: start; max-width: 40rem; }
+.phone__caps { list-style: none; margin: 0; padding: 0; }
+.phone__cap { grid-area: 1 / 1; display: grid; gap: var(--space-xs); align-content: end; }
+.phone .seq { top: 0; width: min(74%, 1120px, 128svh); }
+.phone__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xl); }
+.phone__row { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--gap-columns); align-items: center; }
+.phone__row img { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 24px 40px var(--color-shadow); }
+.phone__text { display: grid; gap: var(--space-md); justify-items: start; }
+@media (max-width: 60rem) { .phone__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); } }
+/* fifteen tabs: keep the headline clear of the wider legend box, and fall back to two columns where three would not fit */
+@media (min-width: 60.01rem) { .dock .dock__a > * { max-width: min(30rem, 27vw); } .legendbox { width: min(100%, 50rem, 60vw); } }
+@media (max-width: 60rem) { .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* short screens: names only, so the box stays below the open notch and its row of icons */
+@media (min-width: 60.01rem) and (max-height: 60rem) { .legend__tx small { display: none; } .legend__ic { width: 28px; height: 28px; border-radius: 9px; } .legend li { grid-template-columns: 28px minmax(0, 1fr); } .legendbox { padding: var(--space-md); gap: var(--space-xs); } }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .phone__side { display: grid; gap: var(--space-md); } } }
+.phone__head h2 { font-size: clamp(2rem, 3vw + 0.8rem, 4rem); }
+@media (max-width: 60rem) { .phone .seq { width: 100%; } .phone__a { grid-template-columns: minmax(0, 1fr) !important; gap: var(--space-lg); } }
+@media (max-width: 40rem) { .phone .seq { width: 126%; } .phone__a .lead { display: none; } }
+/* the note stays on every screen: on phones it is the only place left that says Android */
+
 /* ---- scroll scenes: only where scroll timelines exist and motion is welcome; everywhere else every scene is an ordinary block in its final state ---- */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -286,11 +311,25 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
     @keyframes fx-in { from { opacity: 0; transform: translateY(5svh); } to { opacity: 1; transform: none; } }
     @keyframes fx-zoom { from { transform: scale(1); } to { transform: scale(1.1); } }
     @keyframes word-on { from { opacity: 0.16; } to { opacity: 1; } }
-    .hero .stage, .lyrics .stage, .chapter .stage, .compare .stage, .glass .stage, .dock .stage { position: sticky; top: var(--banner-height, 0px); height: 100svh; min-height: 0; }
+    .hero .stage, .phone .stage, .lyrics .stage, .chapter .stage, .compare .stage, .glass .stage, .dock .stage { position: sticky; top: var(--banner-height, 0px); height: 100svh; min-height: 0; }
     .hero.track { height: 320svh; view-timeline: --hero block; }
     .hero .bg { animation: fx-zoom linear both; animation-timeline: --hero; animation-range: cover 0% cover 100%; }
     .hero__a { animation: fx-out linear both; animation-timeline: --hero; animation-range: cover 42.67% cover 53.14%; }
     .hero__b { display: block; opacity: 0; animation: fx-in linear both; animation-timeline: --hero; animation-range: cover 55.24% cover 65.71%; }
+
+    .phone.track { height: 520svh; view-timeline: --ph block; }
+    .phone .stage { display: block; padding: 0; }
+    .phone .bg, .phone .scrim, .phone .seq { display: block; }
+    .phone .bg { animation: fx-zoom linear both; animation-timeline: --ph; animation-range: cover 0% cover 100%; }
+    .phone__a { position: absolute; inset: auto 0 var(--space-2xl) 0; z-index: 3; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); align-items: end; }
+    .phone__caps { display: grid; }
+    .phone__static { display: none; }
+    @keyframes kf-ph-0 { 0.00% { opacity: 1; transform: none; } 91.55% { opacity: 1; transform: none; } 100.00% { opacity: 0.0; transform: translateY(-2.5svh); } }
+    .phone .phone__cap:nth-child(1) { animation: kf-ph-0 linear both; animation-timeline: --ph; animation-range: cover 0.00% cover 48.11%; }
+    @keyframes kf-ph-1 { 0.00% { opacity: 0.0; transform: translateY(2.5svh); } 13.21% { opacity: 1; transform: none; } 86.79% { opacity: 1; transform: none; } 100.00% { opacity: 0.0; transform: translateY(-2.5svh); } }
+    .phone .phone__cap:nth-child(2) { animation: kf-ph-1 linear both; animation-timeline: --ph; animation-range: cover 44.04% cover 74.81%; }
+    @keyframes kf-ph-2 { 0.00% { opacity: 0.0; transform: translateY(2.5svh); } 13.89% { opacity: 1; transform: none; } 100.00% { opacity: 1; transform: none; } }
+    .phone .phone__cap:nth-child(3) { animation: kf-ph-2 linear both; animation-timeline: --ph; animation-range: cover 70.75% cover 100.00%; }
 
     .lyrics.track { height: 360svh; view-timeline: --lyr block; }
     .lyrics .words span { animation: word-on linear both; animation-timeline: --lyr; }
@@ -376,18 +415,23 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
     .dock .legendbox { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 46.44% cover 50.00%; }
     .dock .legend__t:first-of-type { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 47.33% cover 50.89%; }
     .dock .legend:nth-of-type(1) li:nth-child(1) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 48.67% cover 52.22%; }
-    .dock .legend:nth-of-type(1) li:nth-child(2) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 49.91% cover 53.47%; }
-    .dock .legend:nth-of-type(1) li:nth-child(3) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 51.16% cover 54.71%; }
-    .dock .legend:nth-of-type(1) li:nth-child(4) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 52.40% cover 55.96%; }
-    .dock .legend:nth-of-type(1) li:nth-child(5) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 53.64% cover 57.20%; }
-    .dock .legend:nth-of-type(1) li:nth-child(6) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 54.89% cover 58.44%; }
-    .dock .legend:nth-of-type(1) li:nth-child(7) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 56.13% cover 59.69%; }
-    .dock .legend:nth-of-type(1) li:nth-child(8) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 57.38% cover 60.93%; }
-    .dock .legend:nth-of-type(1) li:nth-child(9) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 58.62% cover 62.18%; }
-    .dock .legend:nth-of-type(1) li:nth-child(10) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 59.87% cover 63.42%; }
-    .dock .legend__t:nth-of-type(2) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 60.67% cover 63.33%; }
-    .dock .legend:nth-of-type(2) li:nth-child(1) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 61.56% cover 65.11%; }
-    .dock .legend:nth-of-type(2) li:nth-child(2) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 62.89% cover 66.44%; }
+    .dock .legend:nth-of-type(1) li:nth-child(2) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 49.46% cover 53.02%; }
+    .dock .legend:nth-of-type(1) li:nth-child(3) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 50.25% cover 53.81%; }
+    .dock .legend:nth-of-type(1) li:nth-child(4) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 51.05% cover 54.60%; }
+    .dock .legend:nth-of-type(1) li:nth-child(5) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 51.84% cover 55.40%; }
+    .dock .legend:nth-of-type(1) li:nth-child(6) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 52.63% cover 56.19%; }
+    .dock .legend:nth-of-type(1) li:nth-child(7) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 53.43% cover 56.98%; }
+    .dock .legend:nth-of-type(1) li:nth-child(8) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 54.22% cover 57.78%; }
+    .dock .legend:nth-of-type(1) li:nth-child(9) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 55.02% cover 58.57%; }
+    .dock .legend:nth-of-type(1) li:nth-child(10) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 55.81% cover 59.37%; }
+    .dock .legend:nth-of-type(1) li:nth-child(11) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 56.60% cover 60.16%; }
+    .dock .legend:nth-of-type(1) li:nth-child(12) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 57.40% cover 60.95%; }
+    .dock .legend:nth-of-type(1) li:nth-child(13) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 58.19% cover 61.75%; }
+    .dock .legend:nth-of-type(1) li:nth-child(14) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 58.98% cover 62.54%; }
+    .dock .legend:nth-of-type(1) li:nth-child(15) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 59.78% cover 63.33%; }
+    .dock .legend__t:nth-of-type(2) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 62.44% cover 65.11%; }
+    .dock .legend:nth-of-type(2) li:nth-child(1) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 63.33% cover 66.89%; }
+    .dock .legend:nth-of-type(2) li:nth-child(2) { animation: lg-in linear both; animation-timeline: --dk; animation-range: cover 64.67% cover 68.22%; }
     .dock .bg { animation: fx-zoom linear both; animation-timeline: --dk; animation-range: cover 0% cover 100%; }
   }
 }

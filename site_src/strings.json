@@ -3,11 +3,11 @@
   "name": "한국어",
   "htmllang": "ko",
   "title": "Dalu: 화면 위쪽이 살아나는 Windows 노치",
-  "desc": "음악, 싱크 가사, 타이머, 파일, 이어버드 조작이 마우스 한 번에 펼쳐지는 Windows 노치. 무료, 계정 없음.",
+  "desc": "음악, 싱크 가사, 타이머, 파일, 안드로이드 폰, 이어버드 조작이 마우스 한 번에 펼쳐지는 Windows 노치. 무료, 계정 없음.",
   "skip": "본문으로 건너뛰기",
   "navlang": "언어",
   "h1": "화면 위쪽이, 드디어 살아났어요.",
-  "lead": "Windows를 위한 노치, Dalu. 마우스를 올리면 음악과 가사, 타이머가 펼쳐져요.",
+  "lead": "Windows를 위한 노치, Dalu. 마우스를 올리면 음악과 가사, 타이머, 내 폰이 펼쳐져요.",
   "dl": "Windows용 다운로드",
   "src": "소스 보기",
   "chapter_h": "노치 하나에 다섯 페이지",
@@ -60,13 +60,17 @@
   "buds_alt": "설정 창의 이어버드 페이지: 9밴드 이퀄라이저",
   "set_h": "내 손으로 바꾸는 노치",
   "set_p": "설정 100개 넘게, 4개 언어, 플러그인은 JSON 파일 하나로.",
-  "set_alt": "설정 창의 모양과 동작 페이지",
+  "set_alt": "설정 창의 모양 페이지",
   "get_h": "itch.io에서 무료",
   "get_p": "Windows 10(2004 이상) 또는 11. 계정도 추적도 없어요.",
   "rows": [
    [
     "설치",
     "관리자 권한 없이 설치해요."
+   ],
+   [
+    "휴대폰",
+    "선택 사항: 무료 앱 Dalu Link 포함, 안드로이드 8 이상."
    ],
    [
     "확인",
@@ -88,7 +92,7 @@
   "seq_alt": "산 풍경 배경화면 위에서 펼쳐지는 Dalu 노치, 단어 단위로 싱크되는 가사가 있는 음악 플레이어",
   "lyr_h": "목소리를 따라오는 가사.",
   "lyr_cap": "타이밍 정보가 있는 곡이라면, 단어 하나하나까지.",
-  "ch_h": "다섯 페이지, 하나의 노치.",
+  "ch_h": "여러 페이지, |하나의 노치.",
   "gl_h": "뒤의 세상을 휘어 보이는 유리.",
   "gl_p": "배경화면을 골라 보세요. 노치가 뒤 화면을 굴절시켜요.",
   "dk_h": "점에 올리면, 탭이 보여요.",
@@ -152,6 +156,31 @@
     "자주 쓰는 앱과 폴더"
    ],
    [
+    "sliders",
+    "시스템",
+    "배터리, 볼륨, Wi-Fi"
+   ],
+   [
+    "power",
+    "전원",
+    "잠금, 절전, 전원 끄기"
+   ],
+   [
+    "gauge",
+    "성능",
+    "CPU, GPU, 메모리"
+   ],
+   [
+    "cloudsun",
+    "날씨",
+    "오늘과 3일 예보"
+   ],
+   [
+    "phone",
+    "휴대폰",
+    "전화, 답장, 파일"
+   ],
+   [
     "plug",
     "플러그인",
     "다른 앱을 노치에서 조작"
@@ -187,17 +216,37 @@
   "pos_game": "게임 중",
   "pos_game_p": "DirectX·OpenGL·Vulkan 게임이 앞에 있으면 노치가 숨어요.",
   "pos_game_tag": "게임 실행 중",
-  "pos_alt": "화면 위쪽을 다섯 칸으로 나눈 그림. 고른 자리로 노치가 움직인다"
+  "pos_alt": "화면 위쪽을 다섯 칸으로 나눈 그림. 고른 자리로 노치가 움직인다",
+  "ph_h": "내 폰이 |노치 안으로.",
+  "ph_p": "함께 들어 있는 무료 앱 Dalu Link로 안드로이드 폰을 연결하면 화면 위에서 바로 다룰 수 있어요.",
+  "ph_cards": [
+   [
+    "폰을 들지 않고 답장.",
+    "폰 알림이 노치에 떠요. 답장하고, 알림에 붙은 버튼을 누르고, 그 앱 알림을 1시간·6시간·24시간 차단할 수 있어요.",
+    "노치의 폰 알림 카드와 답장 칸"
+   ],
+   [
+    "전화는 PC에서.",
+    "받고, 거절하고, 걸 수 있어요. PC의 스피커와 마이크로 통화하는 핸즈프리는 실험 기능이고 기본은 꺼져 있어요.",
+    "전화가 올 때의 노치와 받기·거절 단추"
+   ],
+   [
+    "사진과 파일은 양쪽으로.",
+    "파일을 노치에 끌어다 놓으면 폰으로 가고, 폰의 최근 사진을 골라 PC로 가져와요.",
+    "노치에서 고르는 폰의 최근 사진"
+   ]
+  ],
+  "ph_note": "선택 기능이고 기본은 꺼져 있어요. 안드로이드 8 이상. 데이터는 폰과 PC 사이에서 암호화돼요. 블루투스는 핸즈프리 통화와 폰이 가까이 있는지 확인하는 데만 써요. 핸즈프리 통화는 Windows 11 PC 한 대에서만 확인했어요."
  },
  "en": {
   "name": "English",
   "htmllang": "en",
   "title": "Dalu: the top of your Windows screen, alive",
-  "desc": "Dalu is a notch for Windows. Music, synced lyrics, timers, files and earbud controls open with one hover. Free, no account.",
+  "desc": "Dalu is a notch for Windows. Music, synced lyrics, timers, files, your Android phone and earbud controls open with one hover. Free, no account.",
   "skip": "Skip to content",
   "navlang": "Language",
   "h1": "The top of your screen, finally alive.",
-  "lead": "A Windows notch for music, lyrics and timers, one hover away.",
+  "lead": "A Windows notch for music, lyrics, timers and your Android phone, one hover away.",
   "dl": "Download for Windows",
   "src": "See the source",
   "chapter_h": "Five pages, one notch.",
@@ -250,13 +299,17 @@
   "buds_alt": "The settings window on the earbuds page: a nine-band equalizer",
   "set_h": "Made to be changed.",
   "set_p": "Over a hundred settings, four languages, plugins in plain JSON.",
-  "set_alt": "The settings window on the look and behavior page",
+  "set_alt": "The settings window on the appearance page",
   "get_h": "Free on itch.io.",
   "get_p": "Windows 10 (2004 or later) or 11. No account, no tracking.",
   "rows": [
    [
     "Install",
     "No administrator rights needed."
+   ],
+   [
+    "Phone",
+    "Optional: Android 8 or newer, with the free Dalu Link app included."
    ],
    [
     "Verify",
@@ -278,7 +331,7 @@
   "seq_alt": "The Dalu notch opening on a mountain wallpaper, a music player with word-synced lyrics",
   "lyr_h": "Lyrics that follow the voice.",
   "lyr_cap": "Word by word, whenever the song carries timing data.",
-  "ch_h": "Five pages. One notch.",
+  "ch_h": "Many pages. |One notch.",
   "gl_h": "Glass that bends the world behind it.",
   "gl_p": "Choose any wallpaper. The notch refracts what is behind it.",
   "dk_h": "Hover the dots. Pick a tab.",
@@ -342,6 +395,31 @@
     "Your apps and folders"
    ],
    [
+    "sliders",
+    "System",
+    "Battery, volume, Wi-Fi"
+   ],
+   [
+    "power",
+    "Power",
+    "Lock, sleep, shut down"
+   ],
+   [
+    "gauge",
+    "Performance",
+    "CPU, GPU, memory"
+   ],
+   [
+    "cloudsun",
+    "Weather",
+    "Today and three days"
+   ],
+   [
+    "phone",
+    "Phone",
+    "Calls, replies, files"
+   ],
+   [
     "plug",
     "Plugins",
     "Control other apps"
@@ -377,17 +455,37 @@
   "pos_game": "In a game",
   "pos_game_p": "The notch hides while a DirectX, OpenGL or Vulkan game is in front.",
   "pos_game_tag": "Game running",
-  "pos_alt": "A sketch of the screen split into five columns. The notch slides to the column you pick"
+  "pos_alt": "A sketch of the screen split into five columns. The notch slides to the column you pick",
+  "ph_h": "Your phone, |in the notch.",
+  "ph_p": "Connect an Android phone with the free Dalu Link app, included, and handle it from the top of your screen.",
+  "ph_cards": [
+   [
+    "Reply without picking it up.",
+    "Phone notifications land in the notch. Reply, press the notification’s own buttons, or mute that app for 1, 6 or 24 hours.",
+    "A phone notification card with a reply box in the notch"
+   ],
+   [
+    "Take calls at the PC.",
+    "Answer, decline or place calls. Hands-free calling with the PC’s speakers and microphone is experimental and off by default.",
+    "An incoming call in the notch with Answer and Decline buttons"
+   ],
+   [
+    "Photos and files, both ways.",
+    "Drag a file onto the notch to send it to your phone, or pick recent photos and bring them to the PC.",
+    "Recent phone photos picked in the notch"
+   ]
+  ],
+  "ph_note": "Optional and off by default. Android 8 or newer. Data travels encrypted between your phone and PC. Bluetooth is used only for hands-free calls and to check that the phone is near. Hands-free calling was tested on one Windows 11 PC only."
  },
  "zh": {
   "name": "简体中文",
   "htmllang": "zh-Hans",
   "title": "Dalu：让 Windows 屏幕顶端活起来",
-  "desc": "Dalu 是 Windows 的刘海。音乐、同步歌词、计时器、文件和耳机控制，鼠标一指即开。免费，无需账号。",
+  "desc": "Dalu 是 Windows 的刘海。音乐、同步歌词、计时器、文件、安卓手机和耳机控制，鼠标一指即开。免费，无需账号。",
   "skip": "跳到正文",
   "navlang": "语言",
   "h1": "屏幕顶端，|终于活了。",
-  "lead": "Dalu 是 Windows 的刘海。鼠标一指，音乐、歌词和计时器就展开。",
+  "lead": "Dalu 是 Windows 的刘海。鼠标一指，音乐、歌词、计时器和你的手机就展开。",
   "dl": "下载 Windows 版",
   "src": "查看源码",
   "chapter_h": "一个刘海，|五个页面。",
@@ -440,13 +538,17 @@
   "buds_alt": "设置窗口的耳机页面：九段均衡器",
   "set_h": "为自己而改",
   "set_p": "上百项设置，四种语言，插件只需一个 JSON 文件。",
-  "set_alt": "设置窗口的外观与行为页面",
+  "set_alt": "设置窗口的外观页面",
   "get_h": "在 itch.io|免费获取",
   "get_p": "Windows 10（2004 及以上）或 Windows 11。没有账号，没有追踪。",
   "rows": [
    [
     "安装",
     "无需管理员权限。"
+   ],
+   [
+    "手机",
+    "可选：随附免费应用 Dalu Link，需 Android 8 或更高版本。"
    ],
    [
     "校验",
@@ -468,7 +570,7 @@
   "seq_alt": "在山景壁纸上展开的 Dalu 刘海，带逐字同步歌词的音乐播放器",
   "lyr_h": "歌词，|跟着声音走。",
   "lyr_cap": "只要歌曲带有时间信息，就能精确到每个字。",
-  "ch_h": "五个页面，|一个刘海。",
+  "ch_h": "多个页面，|一个刘海。",
   "gl_h": "折射身后|世界的玻璃。",
   "gl_p": "选一张壁纸，刘海会折射它背后的画面。",
   "dk_h": "指向圆点，|标签就出现。",
@@ -532,6 +634,31 @@
     "常用应用和文件夹"
    ],
    [
+    "sliders",
+    "系统",
+    "电量、音量、Wi-Fi"
+   ],
+   [
+    "power",
+    "电源",
+    "锁定、睡眠、关机"
+   ],
+   [
+    "gauge",
+    "性能",
+    "CPU、GPU、内存"
+   ],
+   [
+    "cloudsun",
+    "天气",
+    "今天和三天预报"
+   ],
+   [
+    "phone",
+    "手机",
+    "电话、回复、文件"
+   ],
+   [
     "plug",
     "插件",
     "控制其他应用"
@@ -567,17 +694,37 @@
   "pos_game": "游戏中",
   "pos_game_p": "有 DirectX、OpenGL 或 Vulkan 游戏在最前时，刘海会自动隐藏。",
   "pos_game_tag": "游戏运行中",
-  "pos_alt": "把屏幕顶部分成五列的示意图。刘海会移动到你选的位置"
+  "pos_alt": "把屏幕顶部分成五列的示意图。刘海会移动到你选的位置",
+  "ph_h": "手机，|装进刘海。",
+  "ph_p": "用随附的免费应用 Dalu Link 连接安卓手机，在屏幕顶端就能操作。",
+  "ph_cards": [
+   [
+    "不用拿起手机就能回复。",
+    "手机通知出现在刘海里。可以回复、点按通知自带的按钮，或让该应用静音 1、6 或 24 小时。",
+    "刘海中的手机通知卡片和回复框"
+   ],
+   [
+    "在电脑上接电话。",
+    "接听、拒接或拨打电话。用电脑扬声器和麦克风通话的免提功能是实验功能，默认关闭。",
+    "来电时的刘海与接听、拒接按钮"
+   ],
+   [
+    "照片和文件双向传。",
+    "把文件拖到刘海上即可发到手机，也可以挑选手机最近的照片传到电脑。",
+    "在刘海中挑选手机最近的照片"
+   ]
+  ],
+  "ph_note": "可选功能，默认关闭。需要 Android 8 或更高版本。数据在手机与电脑之间加密传输。蓝牙仅用于免提通话和确认手机是否在附近。免提通话只在一台 Windows 11 电脑上测试过。"
  },
  "ja": {
   "name": "日本語",
   "htmllang": "ja",
   "title": "Dalu：Windows の画面の上端が動き出す",
-  "desc": "Dalu は Windows のためのノッチ。音楽、同期する歌詞、タイマー、ファイル、イヤホン操作が、マウスを乗せるだけで開きます。無料、アカウント不要。",
+  "desc": "Dalu は Windows のためのノッチ。音楽、同期する歌詞、タイマー、ファイル、Android スマホ、イヤホン操作が、マウスを乗せるだけで開きます。無料、アカウント不要。",
   "skip": "本文へ移動",
   "navlang": "言語",
   "h1": "画面の上端が、|ようやく動き出す。",
-  "lead": "Windows のためのノッチ、Dalu。マウスを乗せると、音楽と歌詞、タイマーが開きます。",
+  "lead": "Windows のためのノッチ、Dalu。マウスを乗せると、音楽と歌詞、タイマー、スマホが開きます。",
   "dl": "Windows 版をダウンロード",
   "src": "ソースを見る",
   "chapter_h": "ひとつのノッチに、|五つのページ",
@@ -630,13 +777,17 @@
   "buds_alt": "設定ウィンドウのイヤホンページ：9 バンドのイコライザー",
   "set_h": "自分で|変えられる",
   "set_p": "100 以上の設定、4 つの言語、プラグインは JSON ファイル 1 つで。",
-  "set_alt": "設定ウィンドウの外観と動作のページ",
+  "set_alt": "設定ウィンドウの外観ページ",
   "get_h": "itch.io で無料",
   "get_p": "Windows 10（2004 以降）または 11。アカウントも追跡もありません。",
   "rows": [
    [
     "インストール",
     "管理者権限は不要です。"
+   ],
+   [
+    "スマホ",
+    "任意：同梱の無料アプリ Dalu Link、Android 8 以降。"
    ],
    [
     "確認",
@@ -658,7 +809,7 @@
   "seq_alt": "山の風景の壁紙の上で開く Dalu のノッチ。単語ごとに同期する歌詞つきの音楽プレーヤー",
   "lyr_h": "声に寄り添う歌詞。",
   "lyr_cap": "タイミング情報のある曲なら、単語のひとつひとつまで。",
-  "ch_h": "ひとつのノッチ、|五つのページ。",
+  "ch_h": "ひとつのノッチ、|たくさんのページ。",
   "gl_h": "背後の世界を|曲げるガラス。",
   "gl_p": "壁紙を選んでください。ノッチが背後の景色を屈折させます。",
   "dk_h": "ドットに乗せると、|タブが現れる。",
@@ -722,6 +873,31 @@
     "よく使うアプリとフォルダー"
    ],
    [
+    "sliders",
+    "システム",
+    "電池・音量・Wi-Fi"
+   ],
+   [
+    "power",
+    "電源",
+    "ロック・スリープ・終了"
+   ],
+   [
+    "gauge",
+    "性能",
+    "CPU・GPU・メモリ"
+   ],
+   [
+    "cloudsun",
+    "天気",
+    "今日と3日間の予報"
+   ],
+   [
+    "phone",
+    "スマホ",
+    "通話・返信・ファイル"
+   ],
+   [
     "plug",
     "プラグイン",
     "ほかのアプリを操作"
@@ -757,6 +933,26 @@
   "pos_game": "ゲーム中",
   "pos_game_p": "DirectX・OpenGL・Vulkan のゲームが前面にあるあいだ、ノッチは隠れます。",
   "pos_game_tag": "ゲーム実行中",
-  "pos_alt": "画面の上端を 5 つに分けた図。選んだ位置へノッチが動きます"
+  "pos_alt": "画面の上端を 5 つに分けた図。選んだ位置へノッチが動きます",
+  "ph_h": "スマホが、|ノッチの中に。",
+  "ph_p": "同梱の無料アプリ Dalu Link で Android スマホをつなぐと、画面の上端から操作できます。",
+  "ph_cards": [
+   [
+    "手に取らずに返信。",
+    "スマホの通知がノッチに届きます。返信、通知のボタン操作、そのアプリを 1・6・24 時間ミュート。",
+    "ノッチに出るスマホ通知のカードと返信欄"
+   ],
+   [
+    "電話は PC で。",
+    "応答、拒否、発信ができます。PC のスピーカーとマイクで話すハンズフリー通話は実験的な機能で、初期状態はオフです。",
+    "着信時のノッチと応答・拒否ボタン"
+   ],
+   [
+    "写真とファイルを双方向に。",
+    "ファイルをノッチにドラッグするとスマホへ。スマホの最近の写真を選んで PC に取り込めます。",
+    "ノッチで選ぶスマホの最近の写真"
+   ]
+  ],
+  "ph_note": "任意の機能で、初期状態はオフです。Android 8 以降。データはスマホと PC の間で暗号化されます。Bluetooth はハンズフリー通話とスマホが近くにあるかの確認にのみ使います。ハンズフリー通話は Windows 11 の PC 1 台でのみ確認しました。"
  }
 }
