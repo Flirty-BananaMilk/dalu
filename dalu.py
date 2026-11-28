@@ -2692,13 +2692,16 @@ class IslandAPI:
             return ""
         return linkserver.RELAY_DEFAULT
 
-    def _notif_progress_repeat(self, pkg, title, text, msgs, can_reply):
-        """진행률 알림의 이어지는 갱신인가: 대화도 답장도 아닌데 퍼센트가 들어 있고, 같은 앱이 숫자만 바꿔 10분 안에 다시 보낸 것.
-        끝났다는 알림처럼 글이 달라지면 새 알림으로 띄운다. 내용은 메모리에 잠깐 두는 모양 비교에만 쓰고 기록하지 않는다."""
-        whole = f"{title}\n{text}"
-        if msgs or can_reply or not re.search(r"\d\s?[%％]|[%％]\s?\d", whole):
+    def _notif_progress_repeat(self, pkg, title, text, msgs, can_reply, key=""):
+        """업로드·내려받기처럼 이어서 오는 알림의 갱신인가: 대화도 답장도 아닌데 같은 앱이 숫자만 바꾼(또는 똑같은) 글을 곧바로 다시 보낸 것.
+        퍼센트가 있으면 마지막 갱신에서 10분, 없으면(진행 막대만 움직이는 앱) 30초 안이면 갱신으로 본다. 갱신이 올 때마다 시간이 다시 시작되므로
+        올리는 동안 내내 조용하고, 끝났다는 알림처럼 글이 달라지면 새 알림으로 띄운다. 내용은 메모리의 모양 비교에만 쓰고 기록하지 않는다."""
+        if msgs or can_reply:
             return False
-        shape = (pkg, re.sub(r"\d+(?:[.,]\d+)*", "#", whole))
+        whole = f"{title}\n{text}"
+        percent = bool(re.search(r"\d\s?[%％]|[%％]\s?\d", whole))
+        window = 600 if percent else 30
+        shape = (pkg, "" if percent else key, re.sub(r"\d+(?:[.,:]\d+)*", "#", whole))          # 퍼센트가 없으면 같은 알림(key)의 갱신만 본다
         now = time.monotonic()
         seen = self.__dict__.setdefault("_notif_progress", {})
         old = seen.get(shape)
@@ -2706,10 +2709,10 @@ class IslandAPI:
         if len(seen) > 200:
             for k in sorted(seen, key=seen.get)[:100]:
                 del seen[k]
-        repeat = old is not None and now - old < 600
-        if repeat and not self.__dict__.get("_notif_progress_logged"):
-            self._notif_progress_logged = True
-            log("link notification: later progress updates are not popped up (only the numbers change)")
+        repeat = old is not None and now - old < window
+        if repeat and now - self.__dict__.get("_notif_progress_logged", -999.0) > 60:
+            self._notif_progress_logged = now
+            log("link notification: repeated updates from the same app are not popped up again")
         return repeat
 
     @staticmethod
@@ -2797,7 +2800,7 @@ class IslandAPI:
                 if raw_icon and len(raw_icon) <= 32000 and re.fullmatch(r"[A-Za-z0-9+/=]+", raw_icon):          # 앱 아이콘(PNG): base64 글자만 통과시킨다
                     icon = "data:image/png;base64," + raw_icon
                 pic = self._notif_picture(e.get("pic"))
-                if self._notif_progress_repeat(str(e.get("pkg", "")), title, text, msgs, bool(e.get("canReply"))):
+                if self._notif_progress_repeat(str(e.get("pkg", "")), title, text, msgs, bool(e.get("canReply")), str(e.get("key", ""))):
                     return          # 업로드·내려받기처럼 퍼센트만 바뀌며 이어서 오는 알림: 처음 한 번만 띄운다
                 log(f"link notification: app_len={len(app)} title_len={len(title)} text_len={len(text)} messages={len(msgs)} conv_len={len(str(e.get('conv', '')))} group={bool(e.get('group'))} reply={bool(e.get('canReply'))} pic={len(pic)}")
                 self._push_event({"type": "phone_notify", "id": abs(hash(str(e.get("key", "")) + str(e.get("time", 0)))) % 1000000007, "app": app, "sender": title, "body": text,
