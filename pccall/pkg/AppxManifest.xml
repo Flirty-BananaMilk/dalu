@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dalu "PC로 통화" 희소(sparse) 패키지: 실행 파일은 패키지 밖(앱 설치 폴더)에 두고, 신원과 권한 선언만 담는다.
+     윈도우가 통화 API(PhoneLineTransportDevice)를 열어 주려면 이 신원이 필요하고, RegisterApp 이 실제로 반영되려면
+     windows.phoneCallActivation 확장이 필요했다(시험으로 확인: 확장 없이는 IsRegistered 가 계속 false).
+     버전을 바꾸면 Identity 의 Version 을 올려야 다시 등록된다. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:uap13="http://schemas.microsoft.com/appx/manifest/uap/windows10/13"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 uap13 rescap">
+  <Identity Name="Dalu.PcCall" Publisher="CN=Dalu PcCall" Version="1.0.0.0" ProcessorArchitecture="neutral" />
+  <Properties>
+    <DisplayName>Dalu PC Call</DisplayName>
+    <PublisherDisplayName>Dalu</PublisherDisplayName>
+    <Logo>logo.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Resources><Resource Language="en-us" /></Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Applications>
+    <Application Id="DaluCall" Executable="DaluCall.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements DisplayName="Dalu PC Call" Description="Phone calls through this PC (Bluetooth hands-free)" BackgroundColor="transparent"
+                          Square150x150Logo="logo.png" Square44x44Logo="logo.png" AppListEntry="none" />
+      <Extensions>
+        <uap13:Extension Category="windows.phoneCallActivation" />
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <uap:Capability Name="phoneCall" />
+    <uap:Capability Name="contacts" />
+    <rescap:Capability Name="phoneLineTransportManagement" />
+    <rescap:Capability Name="phoneCallSystem" />
+    <DeviceCapability Name="bluetooth" />
+    <DeviceCapability Name="microphone" />
+    <DeviceCapability Name="radios" />
+  </Capabilities>
+</Package>

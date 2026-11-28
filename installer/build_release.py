@@ -115,6 +115,25 @@ def strip_dev_debug(sp):
         print("  배포본에서 pywebview 의 개발용 디버그 기록 코드를 뺐습니다")
 
 
+BROWSER_ARGS = "--disable-features=ElasticOverscroll"
+EXTRA_ARGS = "--disable-skia-graphite"          # 새 그래픽 엔진은 유리 효과를 처음 그릴 때 눈에 띄게 멈춘다(첫 확장 150~250ms, 이전 엔진 + 미리 그리기 17ms)
+
+
+def tune_webview_args(sp):
+    """배포본의 pywebview 가 내장 브라우저(WebView2)를 켤 때 EXTRA_ARGS 를 같이 넘기게 한다. 자리를 못 찾으면 빌드를 멈춘다(조용히 빠지지 않게).
+    환경 변수(WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS)를 쓰지 않는 것은 노치에서 실행한 다른 프로그램까지 물려받기 때문이다."""
+    f = sp / "webview" / "platforms" / "edgechromium.py"
+    raw = f.read_bytes()
+    old = ("props.AdditionalBrowserArguments = '%s'" % BROWSER_ARGS).encode()
+    new = ("props.AdditionalBrowserArguments = '%s %s'" % (BROWSER_ARGS, EXTRA_ARGS)).encode()
+    if raw.count(new) == 1:
+        return
+    if raw.count(old) != 1:
+        sys.exit("pywebview 의 브라우저 인자 자리를 찾지 못했어요: " + str(f))
+    f.write_bytes(raw.replace(old, new))
+    print("  배포본의 내장 브라우저 인자에 " + EXTRA_ARGS + " 를 넣었습니다")
+
+
 BINARY_EXT = (".dll", ".pyd", ".exe", ".png", ".gif", ".ico", ".jpg", ".zip", ".pak", ".dat", ".lib", ".so", ".mo", ".whl", ".apk")
 
 
@@ -175,6 +194,7 @@ def build_stage():
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
     strip_dev_debug(sp)
+    tune_webview_args(sp)
     # --- 앱
     app = STAGE / "app"
     app.mkdir()
@@ -184,6 +204,21 @@ def build_stage():
     apk = ROOT / "dalu-link.apk"          # 폰 앱(Dalu Link) 설치 파일: 설정에서 같은 와이파이의 폰에 내려 준다(없으면 그 기능만 빠진다)
     if apk.is_file():
         shutil.copy2(apk, app / apk.name)
+    # PC로 통화 구성요소(도우미 exe, 서명된 희소 패키지, 공개 인증서): 서명 키가 있는 PC 에서는 새로 빌드하고, 없으면 먼저 만들어 둔 pccall/build 를 쓴다(그것도 없으면 이 기능만 빠진다).
+    # 개인 키(.pfx)는 설치 파일에 넣지 않는다: 공개 인증서(.cer)만.
+    pcc = ROOT / "pccall"
+    if (pcc / "build_pccall.py").is_file():
+        keys = Path(os.environ.get("DALU_KEYS", r"C:\Coding\Dalu\_keys")) / "DaluPcCall.pfx"
+        if keys.is_file():
+            subprocess.run([sys.executable, str(pcc / "build_pccall.py")], check=True)
+        built = pcc / "build"
+        names = ("DaluCall.exe", "DaluCall.msix", "DaluPcCall.cer")
+        if all((built / n).is_file() for n in names):
+            (app / "pccall").mkdir()
+            for n in names:
+                shutil.copy2(built / n, app / "pccall" / n)
+        else:
+            print("경고: PC로 통화 구성요소가 없어 이번 빌드에서는 빠집니다.")
     clean_copy_tree(ROOT / "plugin_examples", app / "plugin_examples")
     bundle_service_keys(app)
     for doc in ("README.md", "CHANGELOG.md", "LICENSE", "TRADEMARK.md", "SECURITY.md", "PRIVACY.md", "requirements.txt"):

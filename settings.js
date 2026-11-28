@@ -79,7 +79,7 @@ const STR = {
 
 // ---------------------------------------------------------------- 상태
 Object.assign(STR.ko, {
-  wxPrivacy: 'Open-Meteo(무료 날씨 서비스)에서 받아요. 위치도 도시도 없으면 아무것도 보내지 않고, 보내는 것은 약 1km 로 뭉뚱그린 좌표뿐이에요. 계정은 필요 없어요.',
+  wxPrivacy: 'Open-Meteo(무료 날씨 서비스)에서 받아요. 약 1km로 뭉뚱그린 좌표만 보내고 계정은 필요 없어요.',
   wxTitle: '데이터 출처와 개인정보', wxCityTitle: '도시 고르기', wxLocTitle: '위치 서비스 상태', wxLocCheck: '다시 확인', wxLocChecking: '확인하는 중…',
   wxLoc_ok: '이 PC의 위치를 읽을 수 있어요.', wxLoc_denied: '윈도우 위치 서비스가 꺼져 있거나 이 앱이 막혀 있어요. 윈도우 설정 › 개인 정보 및 보안 › 위치에서 켜 주세요.',
   wxLoc_unavailable: '이 PC에서는 위치 기능을 쓸 수 없어요. 고른 도시로 보여 줘요.', wxLoc_error: '위치를 읽지 못했어요. 잠시 뒤에 다시 확인해 보세요.', wxLoc_timeout: '위치를 읽지 못했어요. 잠시 뒤에 다시 확인해 보세요.', wxLoc_unknown: '아직 확인하지 않았어요.',
@@ -89,7 +89,7 @@ Object.assign(STR.ko, {
   tabOffNote: '“{t}” 탭이 꺼져 있어서 이 설정은 쓸 수 없어요. 모양·동작 › 탭 구성에서 켜면 다시 쓸 수 있어요.',
 });
 Object.assign(STR.en, {
-  wxPrivacy: 'Comes from Open-Meteo, a free weather service. With no location and no city nothing is sent; only coordinates rounded to about 1 km are. No account needed.',
+  wxPrivacy: 'Comes from Open-Meteo, a free weather service. Only coordinates rounded to about 1 km are sent. No account needed.',
   wxTitle: 'Data source & privacy', wxCityTitle: 'Pick a city', wxLocTitle: 'Location service', wxLocCheck: 'Check again', wxLocChecking: 'Checking…',
   wxLoc_ok: 'This PC\'s location can be read.', wxLoc_denied: 'The Windows location service is off or this app is blocked. Turn it on under Windows Settings › Privacy & security › Location.',
   wxLoc_unavailable: 'Location is not available on this PC. The city you picked is used.', wxLoc_error: 'Could not read the location. Try again in a moment.', wxLoc_timeout: 'Could not read the location. Try again in a moment.', wxLoc_unknown: 'Not checked yet.',
@@ -103,7 +103,7 @@ Object.assign(STR.ko, {
   winMin: '최소화', winClose: '닫기',
   lkStep1d: '폰이 PC와 같은 와이파이에 있어야 해요. 버튼을 누르고 폰 카메라로 QR을 찍으세요.',
   lkStep2d: '폰에서 Dalu Link를 열고 “QR로 PC와 연결”을 눌러 이 QR을 비춰 주세요.',
-  lkFirewall: 'Windows 방화벽이 물으면 “개인 네트워크”를 허용해 주세요. 학교·회사처럼 기기끼리의 접속을 막는 와이파이에서는 폰 핫스팟이나 위의 중계 서버를 쓰세요.',
+  lkFirewall: '방화벽이 물으면 ‘개인 네트워크’를 허용해 주세요. 와이파이가 기기 간 접속을 막으면 핫스팟이나 위의 중계 서버를 쓰세요.',
   swWarnOff: '보조 노치가 꺼져 있어요. “모양 > 보조 노치”를 켜야 여기서 고른 항목이 보여요.',
   tabOffMsg: '“{t}” 탭이 꺼져 있어요. 모양 › 탭 구성에서 먼저 켜 주세요.',
   tabOffNote: '“{t}” 탭이 꺼져 있어서 이 설정은 쓸 수 없어요. 모양 › 탭 구성에서 켜면 다시 쓸 수 있어요.',
@@ -112,7 +112,7 @@ Object.assign(STR.en, {
   winMin: 'Minimize', winClose: 'Close',
   lkStep1d: 'The phone must be on the same Wi-Fi as this PC. Press the button and scan the QR with the phone camera.',
   lkStep2d: 'Open Dalu Link on the phone, tap “Connect to PC with QR” and scan this QR.',
-  lkFirewall: 'If Windows Firewall asks, allow “Private networks”. On Wi-Fi that blocks devices from reaching each other (school, office), use the phone\'s hotspot or the relay server above.',
+  lkFirewall: 'If the firewall asks, allow “Private networks”. If the Wi-Fi blocks device-to-device access, use a hotspot or the relay above.',
   swWarnOff: 'The small notch is off. Turn it on under “Appearance > Satellite pill” to see these.',
   tabOffMsg: 'The “{t}” tab is off. Turn it on under Appearance › Tabs first.',
   tabOffNote: 'The “{t}” tab is off, so these settings are unavailable. Turn it on under Appearance › Tabs.',
@@ -186,7 +186,7 @@ function blockOf(item) {
   if (item.group === 'satwidget' && !valueOf(item) && satCount() >= SAT_MAX) return { kind: 'max' };
   return null;
 }
-const blockMsg = (b) => (b.kind === 'tab' ? S('tabOffMsg').replace('{t}', tabName(b.tab)) : S('satMax'));
+const blockMsg = (b) => (b.kind === 'tab' ? S('tabOffMsg').replace('{t}', () => tabName(b.tab)) : S('satMax'));
 const isChanged = (item) => item.def !== undefined && valueOf(item) !== item.def;
 const isEnabled = (item) => (item.enabledIf ? !!item.enabledIf(D) : true);
 
@@ -505,33 +505,98 @@ function makeRow(item, opts) {
       }
     };
   } else if (item.type === 'select') {
-    // 목록 선택: 항목은 파이썬이 알려 주는 윈도우 알림음 이름(고르면 바로 들려준다)
+    // 목록 선택: 윈도우 알림음 이름(고르면 바로 들려준다) 또는 통화 마이크(optionsFrom: 'callMics', 값은 장치 id)
     const sel = document.createElement('select');
-    sel.className = 'sel';
+    sel.className = 'sel-native';          // 값을 담는 진짜 select(눈에 보이지 않는다). 화면에 보이는 것은 아래 .dd 드롭다운이다(윈도우 기본 목록 대신 설정 화면과 같은 모양)
+    sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
     ctl.appendChild(sel);
+    const dd = document.createElement('div');
+    dd.className = 'dd';
+    const ddBtn = document.createElement('button');
+    ddBtn.type = 'button'; ddBtn.className = 'dd-btn'; ddBtn.setAttribute('aria-haspopup', 'listbox'); ddBtn.setAttribute('aria-expanded', 'false');
+    const ddLab = document.createElement('span'); ddLab.className = 'dd-lab';
+    const ddChev = document.createElement('span'); ddChev.className = 'dd-chev'; ddChev.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    ddBtn.append(ddLab, ddChev); dd.appendChild(ddBtn); ctl.appendChild(dd);
+    const syncLab = () => { const o = sel.options[sel.selectedIndex]; const t2 = o ? o.textContent : ''; if (ddLab.textContent !== t2) ddLab.textContent = t2; ddBtn.title = t2; };
+    let panel = null, hi = -1;
+    const closeDd = (focusBtn) => {
+      if (!panel) return;
+      panel.remove(); panel = null;
+      ddBtn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', onOutside, true); window.removeEventListener('resize', onClose); document.removeEventListener('scroll', onClose, true);
+      if (focusBtn) ddBtn.focus();
+    };
+    const onClose = () => closeDd(false);
+    const onOutside = (e) => { if (panel && !panel.contains(e.target) && !ddBtn.contains(e.target)) closeDd(false); };
+    const pick = (v) => { closeDd(true); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+    const paintHi = () => { if (!panel) return; [...panel.children].forEach((c, i) => { c.classList.toggle('hi', i === hi); if (i === hi) c.scrollIntoView({ block: 'nearest' }); }); };
+    const openDd = () => {
+      if (panel || !sel.options.length) return;
+      panel = document.createElement('div'); panel.className = 'dd-panel'; panel.setAttribute('role', 'listbox');
+      [...sel.options].forEach((o, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'dd-opt' + (o.value === sel.value ? ' on' : ''); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', o.value === sel.value ? 'true' : 'false');
+        b.textContent = o.textContent; b.title = o.textContent;
+        b.addEventListener('click', (e) => { e.stopPropagation(); pick(o.value); });
+        b.addEventListener('pointermove', () => { if (hi !== i) { hi = i; paintHi(); } });
+        panel.appendChild(b);
+      });
+      document.body.appendChild(panel);
+      const r = ddBtn.getBoundingClientRect(), ph = Math.min(panel.scrollHeight, 260);
+      panel.style.width = r.width + 'px'; panel.style.left = r.left + 'px';
+      const below = innerHeight - r.bottom - 10, up = r.top - 10;
+      if (below >= ph || below >= up) { panel.style.top = (r.bottom + 6) + 'px'; panel.style.maxHeight = Math.max(80, Math.min(260, below - 6)) + 'px'; }
+      else { panel.style.bottom = (innerHeight - r.top + 6) + 'px'; panel.style.maxHeight = Math.max(80, Math.min(260, up - 6)) + 'px'; }
+      ddBtn.setAttribute('aria-expanded', 'true');
+      hi = Math.max(0, sel.selectedIndex); paintHi();
+      document.addEventListener('pointerdown', onOutside, true); window.addEventListener('resize', onClose); document.addEventListener('scroll', onClose, true);
+    };
+    ddBtn.addEventListener('click', () => { if (panel) closeDd(false); else openDd(); });
+    ddBtn.addEventListener('keydown', (e) => {
+      const n = sel.options.length;
+      if (!panel) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDd(); } return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); hi = Math.min(n - 1, hi + 1); paintHi(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(0, hi - 1); paintHi(); }
+      else if (e.key === 'Home') { e.preventDefault(); hi = 0; paintHi(); }
+      else if (e.key === 'End') { e.preventDefault(); hi = n - 1; paintHi(); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (hi >= 0) pick(sel.options[hi].value); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); closeDd(e.key === 'Escape'); }
+    });
+    sel.addEventListener('change', syncLab);
+    const mics = item.optionsFrom === 'callMics';
     let loaded = false, listSig = '';
     const load = async () => {
       const api = getApi();
-      let names = [];
-      try { if (api && api.list_system_sounds) names = await api.list_system_sounds(); } catch (e) { names = []; }
+      let opts = [];          // [{v, l}]
+      if (mics) {
+        let r = null;
+        try { if (api && api.list_call_mics) r = await api.list_call_mics(); } catch (e) { r = null; }
+        opts = [{ v: '', l: tr({ ko: '윈도우 기본', en: 'Windows default' }) }].concat(((r && r.mics) || []).map((m) => ({ v: m.id, l: m.name })));
+      } else {
+        let names = [];
+        try { if (api && api.list_system_sounds) names = await api.list_system_sounds(); } catch (e) { names = []; }
+        opts = names.map((n) => ({ v: n, l: n.replace(/\.wav$/i, '') }));
+      }
       const cur = String(valueOf(item) || '');
-      if (cur && !names.includes(cur)) names = [cur].concat(names);
-      const sig = names.join('|');
+      if (cur && !opts.some((o) => o.v === cur)) opts = [{ v: cur, l: mics ? cur : cur.replace(/\.wav$/i, '') }].concat(opts);
+      const sig = opts.map((o) => o.v + '=' + o.l).join('|') + '|' + LANG;
       if (sig !== listSig) {
         listSig = sig;
         sel.textContent = '';
-        for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n.replace(/\.wav$/i, ''); sel.appendChild(o); }
+        for (const x of opts) { const o = document.createElement('option'); o.value = x.v; o.textContent = x.l; sel.appendChild(o); }
       }
       loaded = true;
       sel.value = cur;
+      syncLab();
     };
     sel.addEventListener('change', () => {
       commit(item, sel.value);
+      if (mics) return;
       const api = getApi();
       const st = D.settings;
       if (api && api.chime && st.sound) api.chime('pomo', { type: 'system', volume: st.soundVolume, system: sel.value });
     });
-    updateCtl = () => { if (!loaded) load(); else if (document.activeElement !== sel) sel.value = String(valueOf(item) || ''); };
+    updateCtl = () => { if (!loaded) load(); else { sel.value = String(valueOf(item) || ''); syncLab(); } };
   } else if (item.type === 'button') {
     const b = document.createElement('button');
     b.className = 'btn' + (item.danger ? ' danger' : '');
@@ -549,7 +614,7 @@ function makeRow(item, opts) {
   const update = () => {
     const tt = tr(item.label);
     if (title.textContent !== tt) title.textContent = tt;
-    const d = item.descFn === 'monitors' ? monitorDesc() : tr(item.desc);
+    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : tr(item.desc);
     if (desc.textContent !== d) desc.textContent = d;
     const disp = d ? '' : 'none';
     if (desc.style.display !== disp) desc.style.display = disp;
@@ -572,6 +637,38 @@ function monitorOptions() {
   for (const m of MONITORS.monitors || []) opts.push({ v: m.number, label: { ko: `${m.number}번`, en: `#${m.number}`, zh: `${m.number} 号`, ja: `${m.number} 番` } });
   return opts;
 }
+// ---------------------------------------------------------------- PC로 통화 상태(파이썬 pccall_status 를 2.5초마다 읽는다)
+let PCC = null;
+let PCC_SIG = '';
+function pcCallDesc() {
+  const c = PCC;
+  if (!c || !c.available) return lx('이 PC에서는 쓸 수 없어요.', 'Not available on this PC.', '此电脑上无法使用。', 'このPCでは使えません。');
+  const st = c.status, ins = c.install || {}, su = c.setup || {};
+  const prep = lx('구성요소 준비 중… 윈도우 승인 창이 뜨면 ‘예’를 눌러 주세요.', 'Preparing… approve the Windows prompt if it appears.', '正在准备组件… 如出现 Windows 授权窗口请点“是”。', '準備中… Windowsの確認画面が出たら「はい」を押してください。');
+  const retry = lx('설치하지 못했어요. 스위치를 껐다가 다시 켜 주세요.', 'Could not install. Turn the switch off and on again.', '安装失败。请关闭后重新打开开关。', 'インストールできませんでした。スイッチを一度オフにして、もう一度オンにしてください。');
+  const noFiles = lx('통화 구성요소 파일이 없어요. Dalu를 다시 설치해 주세요.', 'Call component files are missing. Please reinstall Dalu.', '缺少通话组件文件。请重新安装 Dalu。', '通話コンポーネントのファイルがありません。Daluを再インストールしてください。');
+  if (ins.busy) return prep;
+  if (ins.ok === false && ins.step) return ins.step === 'files' ? noFiles : ins.step === 'uac' ? lx('승인하지 않아서 설치하지 못했어요. 스위치를 껐다가 다시 켜 주세요.', 'Not installed: the prompt was declined. Turn the switch off and on again.', '未授权，安装失败。请关闭后重新打开开关。', '承認されなかったためインストールできませんでした。スイッチを一度オフにして、もう一度オンにしてください。') : retry;
+  if (!su.files) return noFiles;
+  if (!su.trusted || !su.registered || (st && st.error === 'no_identity')) return prep;
+  if (!st) return lx('시작하는 중…', 'Starting…', '正在启动…', '開始中…');
+  if (st.error === 'denied' || st.error === 'register_failed') return lx('윈도우가 거부했어요. Phone Link 같은 다른 앱이 이 폰을 쓰는 중이면, PC에서 폰을 제거한 뒤 다시 페어링하세요.', 'Windows refused. If another app (e.g. Phone Link) uses this phone, remove it from this PC and pair again.', 'Windows 拒绝了。如果 Phone Link 等其他应用在使用此手机，请在电脑上移除后重新配对。', 'Windowsが拒否しました。Phone Linkなど他のアプリが使用中なら、PCから電話を削除して再ペアリングしてください。');
+  if (st.error === 'no_device') return lx('페어링된 폰을 찾지 못했어요. 폰을 이 PC와 블루투스로 페어링해 주세요.', 'No paired phone found. Pair the phone with this PC over Bluetooth.', '未找到已配对的手机。请先通过蓝牙配对。', 'ペアリング済みの電話が見つかりません。Bluetoothでペアリングしてください。');
+  if (st.error === 'crashed' || st.error === 'spawn' || st.error === 'missing') return lx('통화 도우미를 시작하지 못했어요. 앱을 다시 시작해 보세요.', 'The call helper could not start. Try restarting the app.', '通话助手无法启动。请重启应用。', '通話ヘルパーを起動できません。アプリを再起動してください。');
+  if (st.ready) return lx('연결됨: ' + (st.device || '') + ' — 전화가 오면 노치에서 받으면 돼요.', 'Connected: ' + (st.device || '') + ' — answer calls from the notch.', '已连接：' + (st.device || '') + ' — 来电时可在刘海接听。', '接続済み：' + (st.device || '') + ' — 着信はノッチで応答できます。');
+  return lx('폰과 연결하는 중… 폰의 블루투스를 켜 주세요.', 'Connecting… turn on Bluetooth on the phone.', '正在连接… 请开启手机蓝牙。', '接続中… 電話のBluetoothをオンにしてください。');
+}
+function pcCallPoll() {
+  const api = getApi();
+  if (!api || !api.pccall_status) return;
+  api.pccall_status().then((r) => {
+    const sig = JSON.stringify(r || null);
+    if (sig === PCC_SIG) return;
+    PCC_SIG = sig; PCC = r;
+    updateAll();
+  }, () => {});
+}
+
 function monitorDesc() {
   const ms = MONITORS.monitors || [];
   if (!ms.length) return tr(L('모니터 목록을 읽지 못했어요.', 'Could not read the monitor list.'));
@@ -988,8 +1085,52 @@ const PHONEAPPS_CACHE = { apps: [] };
 COMPONENTS.phoneApps = function () {
   const box = document.createElement('div');
   box.className = 'winapps';
-  box.innerHTML = '<div class="wa-head"><div class="row-title"></div><div class="row-desc"></div></div><div class="wa-list"></div>';
-  const title = box.querySelector('.row-title'), desc = box.querySelector('.row-desc'), list = box.querySelector('.wa-list');
+  box.innerHTML = '<div class="wa-snz" hidden></div><div class="wa-head"><div class="row-title"></div><div class="row-desc"></div></div><div class="wa-list"></div>';
+  const title = box.querySelector('.row-title'), desc = box.querySelector('.row-desc'), list = box.querySelector('.wa-list'), snzBox = box.querySelector('.wa-snz');
+  // 임시 차단 중인 앱(노치 알림 카드의 1시간·6시간·24시간): 남은 시간을 보여 주고 지금 풀 수 있게 한다
+  let snz = [], snzSig = '';
+  const left = (until) => {
+    const mins = Math.max(1, Math.ceil((until * 1000 - Date.now()) / 60000)), h = Math.floor(mins / 60), m = mins % 60;
+    return h ? lx(`${h}시간 ${m}분 남음`, `${h} h ${m} min left`, `剩余 ${h} 小时 ${m} 分`, `残り ${h}時間${m}分`) : lx(`${m}분 남음`, `${m} min left`, `剩余 ${m} 分钟`, `残り ${m}分`);
+  };
+  const renderSnz = () => {
+    const sig = LANG + '|' + snz.map((x) => x.pkg + ':' + x.name + ':' + left(x.until)).join('|');
+    if (sig === snzSig) return;
+    snzSig = sig;
+    snzBox.textContent = '';
+    snzBox.hidden = !snz.length;
+    if (!snz.length) return;
+    const release = async (pkg) => {
+      const api = getApi(); if (!api || !api.phone_notify_unsnooze) return;
+      let r = null; try { r = await api.phone_notify_unsnooze(pkg); } catch (e) { r = null; }
+      if (r && r.ok) { snz = pkg ? snz.filter((x) => x.pkg !== pkg) : []; renderSnz(); toast(tr(L('차단을 풀었어요', 'Unblocked'))); }
+      else toast(tr(L('차단을 풀지 못했어요', 'Could not unblock')));
+    };
+    const head = document.createElement('div'); head.className = 'wa-snz-head';
+    const ht = document.createElement('div'); ht.className = 'row-title'; ht.textContent = tr(L('잠시 차단한 앱', 'Temporarily blocked apps'));
+    head.appendChild(ht);
+    if (snz.length > 1) {
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'btn wa-unall'; all.textContent = tr(L('모두 해제', 'Unblock all'));
+      all.addEventListener('click', () => release(''));
+      head.appendChild(all);
+    }
+    snzBox.appendChild(head);
+    for (const x of snz) {
+      const row = document.createElement('div'); row.className = 'wa-snz-row'; row.dataset.pkg = x.pkg;
+      const n = document.createElement('span'); n.className = 'wa-name'; n.textContent = x.name;
+      const l = document.createElement('span'); l.className = 'wa-n'; l.textContent = left(x.until);
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn wa-un'; bt.textContent = tr(L('해제', 'Unblock'));
+      bt.addEventListener('click', () => release(x.pkg));
+      row.append(n, l, bt);
+      snzBox.appendChild(row);
+    }
+  };
+  const refreshSnz = async () => {
+    const api = getApi(); if (!api || !api.phone_snooze_list) return;
+    let d; try { d = await api.phone_snooze_list(); } catch (e) { return; }
+    snz = (d && d.items) || [];
+    renderSnz();
+  };
   let apps = PHONEAPPS_CACHE.apps, lastSg = "";
   let query = '', loading = false;
   const bar = document.createElement('div');
@@ -1066,8 +1207,9 @@ COMPONENTS.phoneApps = function () {
     render();
   };
   refresh();
-  const timer = setInterval(() => { if (!document.body.contains(box)) { clearInterval(timer); return; } refresh(); }, 3000);
-  return { el: box, update: () => { box.classList.toggle('disabled', D.settings.phoneNotify === false); lastSg = ''; render(); } };
+  refreshSnz();
+  const timer = setInterval(() => { if (!document.body.contains(box)) { clearInterval(timer); return; } refresh(); refreshSnz(); }, 3000);
+  return { el: box, update: () => { box.classList.toggle('disabled', D.settings.phoneNotify === false); lastSg = ''; snzSig = ''; render(); renderSnz(); } };
 };
 
 COMPONENTS.tabs = function () {
@@ -1295,7 +1437,7 @@ COMPONENTS.linkPair = function () {
   const upd = compRow('', ''); const bu = compBtn(''); upd.ctl.appendChild(bu); upd.row.hidden = true;          // 폰 앱 버전(Dalu 에 든 앱 파일보다 낮으면 '폰에 알리기')
   box.append(stat.row, upd.row, s1.row, qr1, s2.row, qr2, devs, note.row);
   let st = null, pairExpiry = 0, timer = null, wasConnected = false;
-  const fmt = (k, o) => Object.keys(o || {}).reduce((a, x) => a.replace('{' + x + '}', o[x]), S(k));
+  const fmt = (k, o) => Object.keys(o || {}).reduce((a, x) => a.replace('{' + x + '}', () => o[x]), S(k));
   const showQr = (el, svg, line1, line2) => {
     el.textContent = '';
     const w = document.createElement('div'); w.innerHTML = svg || ''; el.appendChild(w);
@@ -1314,6 +1456,7 @@ COMPONENTS.linkPair = function () {
   };
   const render = () => {
     const on = !!D.settings.linkOn;
+    note.row.hidden = !on;          // 연결을 켜기 전에는 방화벽·와이파이 안내가 필요 없다
     s1.row.hidden = s2.row.hidden = !on; if (!on) { qr1.hidden = qr2.hidden = true; }
     if (!on) { stat.title.textContent = S('lkOff'); stat.desc.textContent = ''; devs.textContent = ''; devs._sig = ''; upd.row.hidden = true; return; }
     if (st && st.enabled && !st.listening) { stat.title.textContent = S('lkServerErr'); stat.desc.textContent = ''; return; }
@@ -1417,7 +1560,7 @@ COMPONENTS.weatherCity = function () {
   const labels = () => {
     info.title.textContent = S('wxTitle'); info.desc.textContent = S('wxPrivacy'); city.title.textContent = S('wxCityTitle');
     inp.placeholder = S('wxSearchPh'); go.textContent = S('wxSearchBtn'); clr.textContent = S('wxClearCity');
-    city.desc.textContent = D.settings.weatherCity ? S('wxCityNow').replace('{c}', D.settings.weatherCity) : S('wxCityNone');
+    city.desc.textContent = D.settings.weatherCity ? S('wxCityNow').replace('{c}', () => D.settings.weatherCity) : S('wxCityNone');
     clr.disabled = !D.settings.weatherCity;
     locUi();
   };
@@ -1565,7 +1708,7 @@ function buildSections(sections, token) {
       note.className = 'secnote';
       const upd = () => {
         let msg = '';
-        if (sec.tab && tabIsOff(sec.tab)) msg = S('tabOffNote').replace('{t}', tabName(sec.tab));
+        if (sec.tab && tabIsOff(sec.tab)) msg = S('tabOffNote').replace('{t}', () => tabName(sec.tab));
         else if (sec.offNote && sec.offNote.when(D)) msg = tr(sec.offNote.text);
         if (note.textContent !== msg) note.textContent = msg;
         note.hidden = !msg;
@@ -1586,7 +1729,7 @@ function buildSections(sections, token) {
         if (it.component === 'animPreview') { const cd = document.createElement('div'); cd.className = 'card'; cd.appendChild(el); holder.appendChild(cd); }
         else holder.appendChild(el);
         if (it.tab) {
-          el.addEventListener('click', (e) => { if (el.classList.contains('tab-blocked')) { e.preventDefault(); e.stopPropagation(); toast(S('tabOffMsg').replace('{t}', tabName(it.tab))); } }, true);
+          el.addEventListener('click', (e) => { if (el.classList.contains('tab-blocked')) { e.preventDefault(); e.stopPropagation(); toast(S('tabOffMsg').replace('{t}', () => tabName(it.tab))); } }, true);
           renderedRows.push({ item: it, el, update: () => { c.update(); el.classList.toggle('tab-blocked', tabIsOff(it.tab)); } });
         } else renderedRows.push({ item: it, el, update: c.update });
       } else {
@@ -1756,6 +1899,8 @@ function loadData(res) {
   if (res && res.launcher) LAUNCHER = res.launcher;
   if (res && res.presets) PRESETS = res.presets;
   applyLocal();
+  pcCallPoll();
+  if (!window.__pccTimer) window.__pccTimer = setInterval(pcCallPoll, 2500);
 }
 
 // 노치 화면에서 값이 바뀌었을 때(우클릭 메뉴, 포모도로 시간 조절 등) 파이썬이 호출한다

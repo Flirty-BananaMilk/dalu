@@ -1,6 +1,6 @@
 // 휴대폰 탭 + 작은 노치 항목(폰 배터리·부재중). 폰은 폰 앱(Dalu Link)으로만 다룬다: 상태는 폰이 보내 주고, 버튼은 폰 앱에 명령을 보낸다.
 // 폰 상태는 파이썬이 캐시해 둔 값을 받아 온다: 탭이 열려 있으면 2초마다, 작은 노치 항목을 켜 두었으면 5초마다.
-const phoneS = { st: null, busy: false, sig: '', card: null, cardUntil: 0, sending: false, call: null, dial: false, dialSeq: 0, dialTimer: null };
+const phoneS = { st: null, busy: false, sig: '', card: null, cardUntil: 0, sending: false, call: null, dial: false, dialSeq: 0, dialTimer: null, typed: '' };
 const PHONE_CARD_SHOW_MS = 60000;        // 알림이 오고 이 시간 안에는 휴대폰 탭에 답장 카드가 뜬다
 const PHONE_CARD_HOVER_MS = 25000;       // 알림이 오고 이 시간 안에 노치를 펼치면(알림을 보고 마우스를 올리면) 휴대폰 탭으로 바로 간다
 const PHONE_REFRESH_MS = 2000;
@@ -36,6 +36,7 @@ async function phoneLoad() {
     const d = await api.phone_status();
     if (d && typeof d === 'object') {
       phoneS.st = d;
+      phoneS.pc = d.pc || null;                 // PC로 통화(블루투스 핸즈프리) 상태: {ready, call:{status,audio,muted}}
       // 통화 상태는 폰이 보낸 값이 기준이다(탭을 늦게 열어도, 이벤트를 놓쳐도 맞춘다)
       const c = d.state === 'ok' && d.call ? d.call : null;
       const was = phoneS.call;
@@ -209,22 +210,29 @@ function phoneCardBig(base) {
   return base;
 }
 // 카드 높이(px): 글이 많을수록 크게(최대 300). 카드가 없으면 0
+// PC로 통화 중 키패드를 열어 둔 상태(노치를 키패드만큼 키운다)
+function phoneKeysOpen() {
+  const c = phoneS.call, pc = phoneS.pc;
+  return !!(phoneS.keys && c && !(c.state === 'ringing' && c.incoming) && phoneCallVisible() && pc && pc.ready && pc.call);
+}
 function phoneCardH() {
+  if (phoneKeysOpen() && !phoneS.dial && !phonePanelOpen()) return 248;          // 위 40 + 카드 84 + 키패드 4줄(22x4+간격) 약 100 + 여백·아래 점 줄
   if (!phoneCardActive() || phoneCallVisible() || phoneS.dial || phonePanelOpen() || (phoneS.st && phoneS.st.state !== 'ok')) return 0;
   const c = phoneS.card, msgs = Array.isArray(c.messages) ? c.messages : [];
-  let lines = 0, last = null;
+  let lines = 0, last = null, extraWho = 0;
   const multiS = new Set(msgs.map((m) => m.sender || '')).size > 1;
   if (msgs.length) {
     for (const m of msgs) {
-      if (m.sender && (multiS || m.sender !== c.sender) && m.sender !== last) lines += 1;
+      if (m.sender && (multiS || m.sender !== c.sender) && m.sender !== last) { lines += 1; if (lines > 1) extraWho += 1; }
       last = m.sender;
       lines += Math.max(1, Math.ceil((m.text || '').length / 33));
     }
   } else {
     lines = Math.max(1, Math.ceil((c.body || '').length / 33));
   }
-  const px = 38 + 22 + lines * 18 + (c.noReply ? 0 : 38) + 34;
-  return Math.max(150, Math.min(270, px));          // 창 높이(EXPANDED_HEIGHT 360)에서 알림 띠(38)·독(23)·스프링 여유를 뺀 안
+  // 카드가 꼭 맞게(남는 칸이 생기면 단추가 아래로 밀려 내용과 단추 사이가 벌어진다): 위 46(제목+간격) + 앱 줄 20 + 간격 6 + 내용 + 답장 칸 34 + 알림 단추(답장 칸 없으면 35, 있으면 30) + 아래 21(탭 점까지 눈에 보이는 간격 약 13)
+  const px = 46 + 20 + 6 + lines * 18 + extraWho * 4 + (c.noReply ? 0 : 34) + (c.pic ? 90 : 0) + ((c.acts && c.acts.length) ? (c.noReply ? 35 : 30) : 0) + 21;          // 사진 자리(84px + 간격)
+  return Math.max(138, Math.min(270, px));          // 창 높이(EXPANDED_HEIGHT 360)에서 알림 띠(38)·독(23)·스프링 여유를 뺀 안
 }
 // 노치 크기(CSS)를 카드에 맞춘다: .island[data-s=phone][data-pcard=1] 의 --h 가 --pch
 function phoneCardSizeSync() {
@@ -234,19 +242,31 @@ function phoneCardSizeSync() {
   else if (island.dataset.pcard !== '0') island.dataset.pcard = '0';
   if ((h ? h + 'px' : '') !== was && typeof scheduleRegion === 'function') scheduleRegion();
 }
+// 알림이 준 버튼 목록 검증: [{i: 0~2, t: 이름}] 최대 3개
+function phoneActsOf(raw) {
+  const out = [];
+  if (!Array.isArray(raw)) return out;
+  for (const a of raw.slice(0, 3)) {
+    if (a && Number.isInteger(a.i) && a.i >= 0 && a.i <= 2 && typeof a.t === 'string' && a.t.trim()) out.push({ i: a.i, t: a.t.trim().slice(0, 24), k: a.k === 'a' ? 'a' : 'b' });
+  }
+  return out;
+}
 function phoneNotifyIn(e) {
   if (store.settings.phoneNotify === false || !tabVisibleId('phone')) return;
   const who = (e.group && e.conv) ? e.conv : (e.sender || e.app || '');
   const kind = e.kind || 'app';
   const ic = kind === 'missed' ? 'missed' : (kind === 'call' ? 'call' : 'phone');
   const viewingSame = (kind === 'app' || kind === 'sms') && page === 'phone' && isExpanded && phoneCardActive() && !phonePanelOpen() && !phoneCallVisible() && phoneS.card.app === (e.app || '') && ((phoneS.card.key && phoneS.card.key === e.key) || phoneS.card.sender === (e.conv || e.sender || ''));          // 지금 그 채팅방 카드를 보는 중이면 카드만 바뀐다
-  const img = (kind === 'app' || kind === 'sms') ? (e.icon || '') : '';
-  const sub = [img ? '' : (kind === 'app' || kind === 'sms' ? e.app : ''), e.body].filter(Boolean).join(' · ');
-  if (!viewingSame) notify({ icon: ic, img, tone: kind === 'missed' || kind === 'call' ? 'red' : 'blue', title: who, sub, ms: 5200, key: 'phone-' + e.id });
+  const pic = (kind === 'app' || kind === 'sms') && typeof e.pic === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(e.pic) ? e.pic : '';          // 알림에 실려 온 사진·스티커(폰 앱이 작게 줄여 보낸 것)
+  const lastMsg = Array.isArray(e.messages) && e.messages.length ? e.messages[e.messages.length - 1] : null;
+  const picNow = pic && (!e.imgAware || (lastMsg && lastMsg.img === true)) ? pic : '';          // 알림 띠의 썸네일은 '지금 온 메시지'가 사진일 때만(지난 사진이 새 글 알림에 붙지 않게)
+  const img = picNow || ((kind === 'app' || kind === 'sms') ? (e.icon || '') : '');
+  const sub = [(img && !picNow) ? '' : (kind === 'app' || kind === 'sms' ? e.app : ''), e.body].filter(Boolean).join(' · ');
+  if (!viewingSame) notify({ icon: ic, img, tone: kind === 'missed' || kind === 'call' ? 'red' : (picNow ? 'thumb' : 'blue'), title: who, sub, ms: 5200, key: 'phone-' + e.id });
   playChime('todo');
   const noReply = e.source === 'link' && e.canReply === false;          // 폰 앱: 이 알림은 답장 동작이 없다 -> 카드는 보여 주되 답장 칸은 숨긴다
   if (kind === 'app' || kind === 'sms') {                              // 전화·부재중은 통화 화면이 따로 보여 준다
-    phoneS.card = phoneMergeCard(phoneS.card, { id: e.id, app: e.app || '', sender: e.conv || e.sender || '', body: e.body || '', lines: Array.isArray(e.lines) ? e.lines : [], kind, t: Date.now(), key: e.key || '', pkg: e.pkg || '', source: e.source || '', noReply, icon: e.icon || '', conv: e.conv || '', group: !!e.group, messages: Array.isArray(e.messages) ? e.messages.slice(-12) : [] });
+    phoneS.card = phoneMergeCard(phoneS.card, { id: e.id, app: e.app || '', sender: e.conv || e.sender || '', body: e.body || '', lines: Array.isArray(e.lines) ? e.lines : [], kind, t: Date.now(), key: e.key || '', pkg: e.pkg || '', source: e.source || '', noReply, icon: e.icon || '', pic, imgAware: !!e.imgAware, acts: phoneActsOf(e.acts), conv: e.conv || '', group: !!e.group, messages: Array.isArray(e.messages) ? e.messages.slice(-12) : [] });
     phoneS.cardUntil = Date.now() + PHONE_CARD_SHOW_MS;
     if (page === 'phone') renderPhone();
   }
@@ -300,6 +320,16 @@ function phoneCardTitle(c) {
   if (c.sender && !names.includes(c.sender)) names.push(c.sender);
   return names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ' …' : '') : c.sender;
 }
+// 알림 글이 '이모티콘을 보냈습니다' 같은 그림 안내 문구뿐인지(그림이 실려 오면 그 문구 대신 그림을 보여 준다)
+function phoneIsPicText(s) {
+  s = String(s || '').trim();
+  return s === '' || (s.length <= 40 && /이모티콘|스티커|사진|이미지|그림|동영상|photo|picture|image|sticker|emoji|gif|写真|スタンプ|画像|表情|图片|照片|贴纸/i.test(s));
+}
+function phoneCardImg(src) {
+  const im = document.createElement('img'); im.className = 'ph-th-pic'; im.alt = '';
+  im.addEventListener('load', () => { const bd = $('phCardBody'); if (bd && bd._thread) bd.scrollTop = bd.scrollHeight; });          // 그림이 나중에 불러와져 높이가 늘어도 가장 최근 메시지가 계속 보이게
+  im.src = src; return im;
+}
 function phoneRenderCard() {
   const card = $('phCard'), grid = $('phGrid');
   if (!card) return;
@@ -318,22 +348,51 @@ function phoneRenderCard() {
   const bd = $('phCardBody'), msgs = Array.isArray(c.messages) ? c.messages : [];
   if (msgs.length) {
     // 이어서 온 대화: 보낸 사람이 바뀔 때마다 이름을 굵게, 그 아래에 글을 줄마다
-    const csig = 'm|' + c.sender + '|' + JSON.stringify(msgs.map((m) => [m.sender, m.text]));
+    const csig = 'm|' + c.sender + '|' + (c.pic || '').length + '|' + JSON.stringify(msgs.map((m) => [m.sender, m.text, m.img ? 1 : 0]));
     if (bd._sig !== csig) {
-    bd._sig = csig;
+    bd._sig = csig; bd._thread = true;
     bd.textContent = '';
     let last = null;
     const multi = new Set(msgs.map((m) => m.sender || '')).size > 1;          // 말하는 사람이 둘 이상이면 이름을 항상 붙인다
+    let picMsg = null;
+    if (c.pic) {
+      for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].img) { picMsg = msgs[i]; break; }
+      if (!picMsg && phoneIsPicText(msgs[msgs.length - 1].text)) picMsg = msgs[msgs.length - 1];
+    }
     for (const m of msgs) {
       if (m.sender && (multi || m.sender !== c.sender) && m.sender !== last) { const w = document.createElement('div'); w.className = 'ph-th-who'; w.textContent = m.sender; bd.appendChild(w); }
       last = m.sender;
-      const d = document.createElement('div'); d.className = 'ph-th-msg'; d.textContent = m.text || ''; bd.appendChild(d);
+      const d = document.createElement('div'); d.className = 'ph-th-msg';
+      if (c.pic && m === picMsg) {          // 이모티콘·사진: '사진을 보냈습니다' 글 대신 그림을 그 메시지 자리에(글이 따로 있으면 글 아래에)
+        if (!phoneIsPicText(m.text)) { const tt = document.createElement('div'); tt.textContent = m.text || ''; d.appendChild(tt); }
+        d.appendChild(phoneCardImg(c.pic));
+      } else d.textContent = m.text || (m.img ? t('phonePhotoMsg') : '');
+      bd.appendChild(d);
     }
+    if (c.pic && !picMsg && !c.imgAware) bd.appendChild(phoneCardImg(c.pic));          // 이미지 메시지 표시를 모르는 옛 폰 앱의 알림은 대화 맨 아래에(새 폰 앱은 이미지 메시지가 대화에 없으면 그림을 붙이지 않는다: 지난 사진이 새 글 알림에 붙지 않게)
     bd.scrollTop = bd.scrollHeight;                          // 가장 최근 메시지가 보이게
     }
   } else {
-    const csig = 'b|' + (c.body || '');
-    if (bd._sig !== csig) { bd._sig = csig; setText(bd, c.body); bd.scrollTop = 0; }
+    const csig = 'b|' + (c.pic || '').length + '|' + (c.body || '');
+    if (bd._sig !== csig) {
+      bd._sig = csig; bd._thread = false; bd.scrollTop = 0;
+      if (c.pic) { bd.textContent = ''; if (!phoneIsPicText(c.body)) { const t = document.createElement('div'); t.textContent = c.body || ''; bd.appendChild(t); } bd.appendChild(phoneCardImg(c.pic)); }
+      else setText(bd, c.body);
+    }
+  }
+  const ar = $('phCardActs');          // 알림이 준 버튼 줄(해제·읽음으로 처리·다시 알림 …)
+  if (ar) {
+    const acts = Array.isArray(c.acts) ? c.acts : [];
+    const asig = acts.map((a) => a.i + ':' + a.t + ':' + a.k).join('|');
+    if (ar._sig !== asig) {
+      ar._sig = asig; ar.textContent = '';
+      for (const a of acts) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pill' + (a.k === 'a' ? ' open' : ''); b.textContent = a.t + (a.k === 'a' ? ' ↗' : ''); b.title = a.k === 'a' ? t('phoneActOpenHint', { n: a.t }) : a.t; b.dataset.i = String(a.i);
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); phoneCardAct(a.i, b); });
+        ar.appendChild(b);
+      }
+    }
+    ar.hidden = acts.length === 0;
   }
   const sz = $('phSnz');          // 임시 차단 단추(패키지 이름을 아는 알림만)
   if (sz) { sz.hidden = !c.pkg; for (const b of $$('#phSnz .ph-snz')) { b.textContent = t('phoneSnooze' + b.dataset.h); b.setAttribute('aria-label', t('phoneSnoozeAria', { h: b.dataset.h })); } }
@@ -365,6 +424,19 @@ function phoneCardClose() {
   renderPhone();
 }
 const PHONE_REPLY_ERR = { empty: 'phoneReplyFail', toolong: 'phoneReplyFail', nolink: 'phoneReplyNoLink', gone: 'phoneReplyGoneLink', canceled: 'phoneReplyGoneLink', timeout: 'phoneReplyFail' };
+// 알림 버튼을 누른다: 폰이 그 알림의 같은 버튼을 실행한다. 성공하면 카드를 닫는다(폰에서 알림이 지워지면 같이 사라진다).
+async function phoneCardAct(i, btn) {
+  const c = phoneS.card, api = getApi();
+  if (!c || !c.key || !api || !api.link_notif_act || btn.classList.contains('busy')) return;
+  btn.classList.add('busy');
+  const sentCard = c;
+  let r = null;
+  try { r = await api.link_notif_act(c.key, i); } catch (e) { r = null; }
+  btn.classList.remove('busy');
+  if (r && r.ok) { if (phoneS.card === sentCard) phoneCardClose(); return; }
+  showToast(t(r && (r.error === 'gone' || r.error === 'canceled') ? 'phoneReplyGoneLink' : (r && r.error === 'nolink' ? 'phoneReplyNoLink' : 'phoneActFail')));
+}
+
 async function phoneSendReply() {
   const c = phoneS.card, inp = $('phCardIn'), row = document.querySelector('.ph-card-reply');
   if (!c || !inp || phoneS.sending) return;
@@ -390,9 +462,17 @@ async function phoneSendReply() {
 function phoneCallVisible() { return !!(phoneS.call && (!phoneS.st || phoneS.st.state === 'ok')); }
 
 // 폰 앱이 통화 상태를 알려 왔다
+// PC로 통화 상태 이벤트({status:{ready, call:{status,audio,muted}}}): 폴링 값과 같은 모양으로 바로 반영한다
+function phonePcIn(e) {
+  const s = e && e.status;
+  if (!s || typeof s !== 'object') return;
+  phoneS.pc = { ready: !!s.ready, call: s.call && typeof s.call === 'object' ? { status: String(s.call.status || ''), audio: String(s.call.audio || ''), muted: !!s.call.muted } : null };
+  if (page === 'phone') renderPhone();
+}
+
 function phoneCallIn(e) {
   if (e.state === 'idle') {
-    phoneS.call = null;
+    phoneS.call = null; phoneS.typed = '';
     phoneCallSync();
     if (e.missed && typeof notify === 'function') notify({ icon: 'missed', tone: 'red', ms: 6000, title: t('phoneMissedCall'), sub: e.name || e.number || t('phoneUnknownNumber') });
     renderPhone();
@@ -400,6 +480,7 @@ function phoneCallIn(e) {
     return;
   }
   const prev = phoneS.call;
+  if (!prev) phoneS.typed = '';
   phoneS.call = { state: e.state, incoming: !!e.incoming, number: e.number || '', name: e.name || '', t: (prev && prev.t) || Date.now(), t0: e.state === 'active' ? ((prev && prev.t0) || Date.now()) : 0, audio: (prev && prev.audio) || null, rec: prev ? prev.rec : undefined, recT0: prev ? prev.recT0 : 0 };
   // 펼쳐서 쓰는 중이면 알림 띠로 알린다(접혀 있을 때는 큰 노치가 통화 정보로 바뀌고 보조 노치가 받기/거절이 된다)
   if (!prev && e.state === 'ringing' && e.incoming && isExpanded && typeof notify === 'function') notify({ icon: 'callring', tone: 'green', ms: 8000, key: 'phonecall', title: e.name || e.number || t('phoneUnknownNumber'), sub: t('phoneCalling') });
@@ -410,21 +491,100 @@ function phoneCallIn(e) {
 function phoneRenderCall() {
   const el = $('phCall'); if (!el) return;
   const c = phoneS.call, on = phoneCallVisible();
+  const wasShown = !el.hidden;
   el.hidden = !on;
-  if (!on) return;
+  if (!on) { el._ring = false; return; }
   const ringing = c.state === 'ringing' && c.incoming;
+  // 받는 순간(걸려 오는 중 -> 통화 중): 초록 '받기'가 갑자기 사라지고 빨간 단추가 갑자기 넓어지지 않게, 바뀌기 전 모양을 재 두었다가 부드럽게 이어 준다
+  const btnsEl = el.querySelector('.ph-call-btns');
+  let morph = null;
+  if (wasShown && el._ring === true && !ringing && btnsEl) {
+    const a0 = $('phAns'), e0 = $('phEnd');
+    morph = { box: btnsEl.getBoundingClientRect(), ans: a0.getBoundingClientRect(), end: e0.getBoundingClientRect(), ansEl: a0.cloneNode(true), endEl: e0.cloneNode(true) };
+  }
+  el._ring = ringing;
+  if (btnsEl) btnsEl.classList.toggle('act', !ringing);          // 통화 중이면 단추가 가운데로
   el.classList.toggle('ring', ringing);
   setText($('phCallSt'), ringing ? t('phoneCalling') : t('phoneInCall') + (c.t0 ? ' · ' + phoneFmtDur(Date.now() - c.t0) : ''));
   setText($('phCallWho'), c.name || c.number || t('phoneUnknownNumber'));
   setText($('phCallNum'), c.name ? c.number : '');
+  if (ringing) phoneS.typed = '';
+  phoneRenderTyped();
   $('phAns').hidden = !ringing;
   for (const id of ['phSpk', 'phMute', 'phRec']) $(id).hidden = ringing;          // 통화 중에만 스피커·음소거·녹음
-  $('phSpk').classList.toggle('on', !!(c.audio && c.audio.speaker));
-  $('phMute').classList.toggle('on', !!(c.audio && c.audio.mute));
+  const pcc = phoneS.pc && phoneS.pc.ready && phoneS.pc.call && !ringing ? phoneS.pc.call : null;        // PC로 통화 중
+  $('phKeyBtn').hidden = !pcc;          // 키패드는 PC로 통화 중일 때만(윈도우 통화 API)
+  if (!pcc) phoneS.keys = false;
+  const kr = $('phKeys'); if (kr.childElementCount === 0) phoneBuildKeys(kr);
+  phoneKeysShow(kr, !!(phoneS.keys && pcc));
+  $('phKeyBtn').classList.toggle('on', !!phoneS.keys);
+  phoneCallIcons(c, pcc);
+  setText($('phSpk').lastElementChild, pcc ? t(pcc.audio === 'RemoteDevice' ? 'phoneSoundPhone' : 'phoneSoundPc') : t('phoneSpeaker'));
+  $('phSpk').classList.toggle('on', pcc ? pcc.audio !== 'RemoteDevice' : !!(c.audio && c.audio.speaker));
+  $('phMute').classList.toggle('on', pcc ? !!pcc.muted : !!(c.audio && c.audio.mute));
   $('phRec').classList.toggle('on', !!c.rec);
-  setText($('phRec'), t('phoneRecord') + (c.rec && c.recT0 ? ' ' + phoneFmtDur(Date.now() - c.recT0) : ''));
+  setText($('phRec').lastElementChild, t('phoneRecord') + (c.rec && c.recT0 ? ' ' + phoneFmtDur(Date.now() - c.recT0) : ''));
   setText($('phEnd'), t(ringing ? 'phoneDecline' : 'phoneHangup'));
   $('phGrid').classList.add('card');
+  if (morph) phoneCallMorph(btnsEl, morph);
+}
+
+// 통화 중 단추의 아이콘과 설명(글자 대신 아이콘만 보인다: 마우스를 올리면 설명이 뜬다)
+const PH_ICO_KEYPAD = '<svg viewBox="0 0 24 24"><g><circle cx="6" cy="3.45" r="1.9"/><circle cx="12" cy="3.45" r="1.9"/><circle cx="18" cy="3.45" r="1.9"/><circle cx="6" cy="9.15" r="1.9"/><circle cx="12" cy="9.15" r="1.9"/><circle cx="18" cy="9.15" r="1.9"/><circle cx="6" cy="14.85" r="1.9"/><circle cx="12" cy="14.85" r="1.9"/><circle cx="18" cy="14.85" r="1.9"/><circle cx="12" cy="20.55" r="1.9"/></g></svg>';
+const PH_ICO_PHONE = '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8.6 3h6.8A2.6 2.6 0 0 1 18 5.6v12.8a2.6 2.6 0 0 1-2.6 2.6H8.6A2.6 2.6 0 0 1 6 18.4V5.6A2.6 2.6 0 0 1 8.6 3zM8.2 6.4v8.6h7.6V6.4H8.2zM12 16.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
+const PH_MIC = '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4v3.6M8.6 21h6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+const PH_ICO_MIC = '<svg viewBox="0 0 24 24">' + PH_MIC + '</svg>';
+const PH_ICO_MICOFF = '<svg viewBox="0 0 24 24"><mask id="phMicMask"><rect width="24" height="24" fill="#fff"/><path d="M3.4 2.4L20.6 21.6" stroke="#000" stroke-width="4.4"/></mask><g mask="url(#phMicMask)">' + PH_MIC + '</g><path d="M4 3.2L20 20.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const PH_ICO_REC = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg>';
+function phoneCallIcons(c, pcc) {
+  const set = (id, svg, title) => { const b = $(id); if (!b) return; const ic = b.firstElementChild; if (ic && ic._k !== svg) { ic.innerHTML = svg; ic._k = svg; } b.title = title; b.setAttribute('aria-label', title); };
+  const muted = pcc ? !!pcc.muted : !!(c.audio && c.audio.mute);
+  set('phMute', muted ? PH_ICO_MICOFF : PH_ICO_MIC, t('phoneMute') + (pcc ? ' · ' + t('phoneMicHold') : ''));
+  set('phKeyBtn', PH_ICO_KEYPAD, t('phoneKeypad'));
+  set('phSpk', pcc ? (pcc.audio === 'RemoteDevice' ? PH_ICO_PHONE : iconSvg('laptop')) : iconSvg('speaker'), pcc ? t(pcc.audio === 'RemoteDevice' ? 'phoneSoundPhone' : 'phoneSoundPc') : t('phoneSpeaker'));
+  set('phRec', PH_ICO_REC, t('phoneRecord') + (c.rec && c.recT0 ? ' ' + phoneFmtDur(Date.now() - c.recT0) : ''));
+  $('phRec').classList.add('rec');
+}
+
+// 받기 -> 통화 중 전환 연출: 초록 '받기' 사본은 제자리에서 줄어들며 사라지고, 빨간 '거절' 사본은 새 '끊기' 자리로 미끄러져 가며 줄어들고 그 자리에 진짜 '끊기'가 겹쳐 나타나며, 새 아이콘 단추는 하나씩 떠오른다
+function phoneCallMorph(btns, m) {
+  const end = btns.querySelector('.ph-end');
+  if (!end || REDUCED_MOTION || PREF.animOff) return;
+  const place = (g, r) => {
+    g.removeAttribute('id'); g.hidden = false; g.classList.add('ph-ghost');
+    g.style.cssText = 'position:absolute;margin:0;pointer-events:none;left:' + (r.left - m.box.left) + 'px;top:' + (r.top - m.box.top) + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+    btns.appendChild(g);
+  };
+  const drop = (g, a) => { if (a) a.finished.then(() => g.remove(), () => g.remove()); else g.remove(); };
+  const ne = end.getBoundingClientRect();
+  place(m.ansEl, m.ans);
+  m.ansEl.style.overflow = 'hidden'; m.ansEl.style.whiteSpace = 'nowrap'; m.ansEl.style.padding = '0';          // 줄어드는 동안 글자가 삐져나오지 않게
+  const ax = { left: (m.ans.left - m.box.left + (m.ans.width - 34) / 2) + 'px', width: '34px' };          // 초록 '받기'(오른쪽)는 제자리에서 동그라미로 줄어들며 사라진다
+  drop(m.ansEl, anim(m.ansEl, [{ left: (m.ans.left - m.box.left) + 'px', width: m.ans.width + 'px', opacity: 1, fontSize: '12px' }, { left: ax.left, width: ax.width, opacity: 1, fontSize: '0px', offset: 0.75 }, { left: ax.left, width: ax.width, opacity: 0, fontSize: '0px' }], { duration: 280, easing: EASE_OUT, fill: 'forwards' }));
+  if (ne.width > 0) {
+    place(m.endEl, m.end);
+    drop(m.endEl, anim(m.endEl, [{ left: (m.end.left - m.box.left) + 'px', width: m.end.width + 'px', opacity: 1 }, { left: (ne.left - m.box.left) + 'px', width: ne.width + 'px', opacity: 1, offset: 0.7 }, { left: (ne.left - m.box.left) + 'px', width: ne.width + 'px', opacity: 0 }], { duration: 320, easing: EASE_OUT, fill: 'forwards' }));
+    anim(end, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: 320, easing: EASE_OUT });
+  }
+  let i = 0;
+  for (const b of btns.querySelectorAll('.ph-ctl:not([hidden])')) anim(b, [{ opacity: 0, scale: '0.8 0.8' }, { opacity: 1, scale: '1 1' }], { duration: 280, delay: 90 + (i++) * 40, easing: EASE_OUT });
+}
+
+// 키패드 서랍: 열 때는 노치가 커지는 동안 위에서 살며시 나타나고, 닫을 때는 먼저 흐려진 뒤 사라진다
+function phoneKeysShow(kr, want) {
+  if (want) {
+    if (kr._closing) { kr._closing = false; kr.getAnimations().forEach((x) => x.cancel()); }
+    if (kr.hidden) {
+      kr.getAnimations().forEach((x) => x.cancel());
+      kr.hidden = false;
+      anim(kr, [{ opacity: 0, translate: '0 -10px' }, { opacity: 1, translate: '0 0' }], { duration: 280, delay: 150, easing: EASE_OUT });
+    }
+  } else if (!kr.hidden && !kr._closing) {
+    kr._closing = true;
+    const done = () => { if (kr._closing) { kr._closing = false; kr.hidden = true; kr.getAnimations().forEach((x) => x.cancel()); } };
+    const a = anim(kr, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: EASE_OUT, fill: 'forwards' });
+    if (a) a.finished.then(done, done); else done();
+  }
 }
 
 async function phoneCallAct(kind) {
@@ -446,6 +606,7 @@ function phoneToggleDial(on) {
   if (!phoneS.dial) { if (inp) { inp.value = ''; inp.blur(); } if (list) list.textContent = ''; phoneS.dialSeq++; }
   renderPhone();
   if (phoneS.dial && inp) setTimeout(() => inp.focus(), 60);
+  if (phoneS.dial) phoneDialClip();
 }
 
 function phoneRenderDial() {
@@ -454,6 +615,22 @@ function phoneRenderDial() {
   el.hidden = !on;
   $('phoneLayer').classList.toggle('dial-on', on);          // 전화 걸기 화면에도 뒤로 버튼
   if (on) $('phGrid').classList.add('card');
+}
+
+// 전화 걸기 화면을 열 때 클립보드에 전화번호가 있으면 맨 위에 '복사한 번호'로 보여 준다(누르면 입력칸에 채울 뿐, 바로 걸지는 않는다)
+async function phoneDialClip() {
+  const api = getApi(), inp = $('phDialIn'), list = $('phDialList'), seq = ++phoneS.dialSeq;
+  if (!api || !api.phone_dial_clip || !inp || !list) return;
+  let r = null;
+  try { r = await api.phone_dial_clip(); } catch (e) { r = null; }
+  if (seq !== phoneS.dialSeq || !phoneS.dial || inp.value.trim() || !r || !r.number) return;          // 그 사이 글자를 쳤거나 패널이 닫혔다
+  list.textContent = '';
+  const row = document.createElement('div'); row.className = 'ph-dial-item ph-dial-clip'; row.title = r.number;
+  const b = document.createElement('b'); b.textContent = t('phoneCopiedNumber');
+  const sp = document.createElement('span'); sp.textContent = r.number;
+  row.append(b, sp);
+  row.addEventListener('click', (ev) => { ev.stopPropagation(); inp.value = r.number; list.textContent = ''; inp.focus(); });
+  list.appendChild(row);
 }
 
 function phoneDialMsg(text) {
@@ -501,13 +678,58 @@ function phoneDialGo() {
   if (phoneIsNumber(q)) phoneDial(q); else phoneDialSearch();
 }
 
+// 통화 마이크 고르기: 음소거 버튼을 길게 누르면 마이크 목록이 뜬다. 고른 마이크는 설정에도 저장되고 통화 중에만 적용된다(끝나면 원래대로)
+let phoneMicLP = false, phoneMicTimer = 0;
+function phoneMicClose() {
+  const m = $('phMicMenu'); if (m) m.remove();
+  document.removeEventListener('pointerdown', phoneMicOutside, true);
+}
+function phoneMicOutside(e) { const m = $('phMicMenu'); if (m && !m.contains(e.target)) { phoneMicClose(); if (e.target.closest && e.target.closest('#phMute')) phoneMicLP = true; } }
+async function phoneMicMenu() {
+  const api = getApi(); if (!api || !api.list_call_mics) return;
+  phoneMicClose();
+  let r = null;
+  try { r = await api.list_call_mics(); } catch (e) { r = null; }
+  const btns = document.querySelector('#phCall .ph-call-btns'); if (!btns) return;
+  const menu = document.createElement('div');
+  menu.id = 'phMicMenu'; menu.className = 'ph-mic-menu'; menu.setAttribute('role', 'listbox');
+  menu.setAttribute('aria-label', t('phoneMicTitle'));
+  const sel = (r && r.selected) || '';
+  const add = (id, name) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ph-mic-it' + (id === sel ? ' on' : ''); b.setAttribute('role', 'option'); b.setAttribute('aria-selected', id === sel ? 'true' : 'false');
+    b.textContent = name; b.title = name;
+    b.addEventListener('click', async (ev) => {
+      ev.stopPropagation(); phoneMicClose();
+      let rr = null;
+      try { rr = await api.set_call_mic(id); } catch (e2) { rr = null; }
+      showToast(rr && rr.ok ? t('phoneMicSet', { n: name }) : t('phoneMicFail'));
+    });
+    menu.appendChild(b);
+  };
+  add('', t('phoneMicDefault'));
+  for (const m of ((r && r.mics) || [])) add(m.id, m.name);
+  btns.appendChild(menu);
+  document.addEventListener('pointerdown', phoneMicOutside, true);
+  setTimeout(phoneMicClose, 9000);
+}
+
 function initPhoneCall() {
   if (!$('phCall')) return;
   $('phAns').addEventListener('click', (e) => { e.stopPropagation(); phoneCallAct('answer'); });
   $('phEnd').addEventListener('click', (e) => { e.stopPropagation(); phoneCallAct('end'); });
   $('phSpk').addEventListener('click', (e) => { e.stopPropagation(); phoneCallAudio('speaker'); });
-  $('phMute').addEventListener('click', (e) => { e.stopPropagation(); phoneCallAudio('mute'); });
+  const mute = $('phMute');
+  mute.addEventListener('click', (e) => { e.stopPropagation(); if (phoneMicLP) { phoneMicLP = false; return; } phoneCallAudio('mute'); });
+  const lpOff = () => { clearTimeout(phoneMicTimer); phoneMicTimer = 0; };
+  mute.addEventListener('pointerdown', (e) => {          // PC로 통화 중에는 음소거 버튼을 길게 누르면 통화 마이크를 고른다
+    if (e.button !== 0 || !(phoneS.pc && phoneS.pc.ready && phoneS.pc.call)) return;
+    phoneMicLP = false; lpOff();
+    phoneMicTimer = setTimeout(() => { phoneMicTimer = 0; phoneMicLP = true; phoneMicMenu(); }, 500);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mute.addEventListener(ev, lpOff);
   $('phRec').addEventListener('click', (e) => { e.stopPropagation(); phoneCallRecord(); });
+  $('phKeyBtn').addEventListener('click', (e) => { e.stopPropagation(); phoneS.keys = !phoneS.keys; renderPhone(); });
   sysSetIc($('phDialX').querySelector('svg'), 'close');
   $('phDialX').addEventListener('click', (e) => { e.stopPropagation(); phoneToggleDial(false); });
   $('phDialGo').addEventListener('click', (e) => { e.stopPropagation(); phoneDialGo(); });
@@ -568,11 +790,57 @@ function phoneCallSatItems() {
   return [{ id: 'phone-call-end', kind: 'phone', page: 'phone', running: false, text: t('phoneHangup'), icon: 'callend', tone: 'end' }];
 }
 
+// PC로 통화 중 키패드(ARS 번호 입력)
+function phoneBuildKeys(row) {
+  for (const k of '123456789*0#') {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-key'; b.textContent = k; b.dataset.k = k;
+    b.addEventListener('click', (e) => { e.stopPropagation(); phoneSendKey(k); });
+    row.appendChild(b);
+  }
+}
+async function phoneSendKey(k) {
+  const api = getApi();
+  if (!api || !api.phone_call_dtmf) return;
+  phoneS.typed = ((phoneS.typed || '') + k).slice(-64);          // 누르는 즉시 노치에 보이고, 보내기에 실패하면 지운다
+  const at = phoneS.typed.length;
+  phoneRenderTyped(true);
+  let r = null;
+  try { r = await api.phone_call_dtmf(k); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    if ((phoneS.typed || '').charAt(at - 1) === k) phoneS.typed = phoneS.typed.slice(0, at - 1) + phoneS.typed.slice(at);
+    phoneRenderTyped();
+    showToast(t('phoneKeyFail'));
+  }
+}
+
+// 키패드로 누른 번호: 통화 카드의 번호 줄 오른쪽에 따로 보여 준다(길면 뒤쪽만). 통화가 끝나면 지운다.
+function phoneRenderTyped(pop) {
+  const el = $('phTyped'); if (!el) return;
+  const v = phoneS.typed || '';
+  el.hidden = !v;
+  if (!el.firstElementChild) el.append(document.createElement('span'), document.createElement('b'));
+  setText(el.firstElementChild, t('phoneTypedLbl'));
+  setText(el.lastElementChild, v.length > 16 ? '…' + v.slice(-15) : v);
+  el.setAttribute('aria-label', v ? t('phoneTyped', { n: v }) : '');
+  if (pop && v && !REDUCED_MOTION && !PREF.animOff) anim(el.lastElementChild, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 180, easing: EASE_OUT });
+}
+
 // 스피커폰 / 마이크 음소거. 폰이 실제로 바뀌었는지 다시 읽어 와서 보여 주고, 안드로이드가 막으면 그대로 알려 준다.
 async function phoneCallAudio(kind) {
   const api = getApi(), c = phoneS.call, btn = $(kind === 'speaker' ? 'phSpk' : 'phMute');
   if (!api || !api.phone_call_audio || !c || !btn || btn.classList.contains('busy')) return;
   const cur = c.audio || { speaker: false, mute: false };
+  const pcc = phoneS.pc && phoneS.pc.ready && phoneS.pc.call ? phoneS.pc.call : null;
+  if (kind === 'speaker' && pcc && api.phone_call_route) {                 // PC로 통화: 스피커폰 대신 '소리를 폰/PC 로' 전환
+    btn.classList.add('busy');
+    let rr = null;
+    try { rr = await api.phone_call_route(pcc.audio === 'RemoteDevice' ? 'pc' : 'phone'); } catch (e) { rr = null; }
+    btn.classList.remove('busy');
+    if (!rr || !rr.ok) showToast(t('phoneRouteFail'));
+    else if (phoneS.pc && phoneS.pc.call) phoneS.pc.call.audio = pcc.audio === 'RemoteDevice' ? 'LocalDevice' : 'RemoteDevice';
+    renderPhone();
+    return;
+  }
   btn.classList.add('busy');
   let r = null;
   try { r = await api.phone_call_audio(kind === 'speaker' ? !cur.speaker : null, kind === 'mute' ? !cur.mute : null); } catch (e) { r = null; }

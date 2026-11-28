@@ -77,6 +77,165 @@ def unescape(s):
     return "".join(out)
 
 
+# Outlook·Exchange 는 시간대를 윈도우 이름으로 적는다(TZID=Pacific Standard Time). 같은 지역의 IANA 이름으로 바꿔 읽는다.
+WINDOWS_TZ = {
+    "Dateline Standard Time": "Etc/GMT+12",
+    "UTC-11": "Etc/GMT+11",
+    "Aleutian Standard Time": "America/Adak",
+    "Hawaiian Standard Time": "Pacific/Honolulu",
+    "Marquesas Standard Time": "Pacific/Marquesas",
+    "Alaskan Standard Time": "America/Anchorage",
+    "UTC-09": "Etc/GMT+9",
+    "Pacific Standard Time (Mexico)": "America/Tijuana",
+    "UTC-08": "Etc/GMT+8",
+    "Pacific Standard Time": "America/Los_Angeles",
+    "US Mountain Standard Time": "America/Phoenix",
+    "Mountain Standard Time (Mexico)": "America/Mazatlan",
+    "Mountain Standard Time": "America/Denver",
+    "Yukon Standard Time": "America/Whitehorse",
+    "Central America Standard Time": "America/Guatemala",
+    "Central Standard Time": "America/Chicago",
+    "Easter Island Standard Time": "Pacific/Easter",
+    "Central Standard Time (Mexico)": "America/Mexico_City",
+    "Canada Central Standard Time": "America/Regina",
+    "SA Pacific Standard Time": "America/Bogota",
+    "Eastern Standard Time (Mexico)": "America/Cancun",
+    "Eastern Standard Time": "America/New_York",
+    "Haiti Standard Time": "America/Port-au-Prince",
+    "Cuba Standard Time": "America/Havana",
+    "US Eastern Standard Time": "America/Indiana/Indianapolis",
+    "Turks And Caicos Standard Time": "America/Grand_Turk",
+    "Paraguay Standard Time": "America/Asuncion",
+    "Atlantic Standard Time": "America/Halifax",
+    "Venezuela Standard Time": "America/Caracas",
+    "Central Brazilian Standard Time": "America/Cuiaba",
+    "SA Western Standard Time": "America/La_Paz",
+    "Pacific SA Standard Time": "America/Santiago",
+    "Newfoundland Standard Time": "America/St_Johns",
+    "Tocantins Standard Time": "America/Araguaina",
+    "E. South America Standard Time": "America/Sao_Paulo",
+    "SA Eastern Standard Time": "America/Cayenne",
+    "Argentina Standard Time": "America/Argentina/Buenos_Aires",
+    "Greenland Standard Time": "America/Nuuk",
+    "Montevideo Standard Time": "America/Montevideo",
+    "Magallanes Standard Time": "America/Punta_Arenas",
+    "Saint Pierre Standard Time": "America/Miquelon",
+    "Bahia Standard Time": "America/Bahia",
+    "UTC-02": "Etc/GMT+2",
+    "Azores Standard Time": "Atlantic/Azores",
+    "Cape Verde Standard Time": "Atlantic/Cape_Verde",
+    "UTC": "Etc/UTC",
+    "Coordinated Universal Time": "Etc/UTC",
+    "GMT Standard Time": "Europe/London",
+    "Greenwich Standard Time": "Atlantic/Reykjavik",
+    "Sao Tome Standard Time": "Africa/Sao_Tome",
+    "Morocco Standard Time": "Africa/Casablanca",
+    "W. Europe Standard Time": "Europe/Berlin",
+    "Central Europe Standard Time": "Europe/Budapest",
+    "Romance Standard Time": "Europe/Paris",
+    "Central European Standard Time": "Europe/Warsaw",
+    "W. Central Africa Standard Time": "Africa/Lagos",
+    "Jordan Standard Time": "Asia/Amman",
+    "GTB Standard Time": "Europe/Bucharest",
+    "Middle East Standard Time": "Asia/Beirut",
+    "Egypt Standard Time": "Africa/Cairo",
+    "E. Europe Standard Time": "Europe/Chisinau",
+    "Syria Standard Time": "Asia/Damascus",
+    "West Bank Standard Time": "Asia/Hebron",
+    "South Africa Standard Time": "Africa/Johannesburg",
+    "FLE Standard Time": "Europe/Kyiv",
+    "Israel Standard Time": "Asia/Jerusalem",
+    "South Sudan Standard Time": "Africa/Juba",
+    "Kaliningrad Standard Time": "Europe/Kaliningrad",
+    "Sudan Standard Time": "Africa/Khartoum",
+    "Libya Standard Time": "Africa/Tripoli",
+    "Namibia Standard Time": "Africa/Windhoek",
+    "Arabic Standard Time": "Asia/Baghdad",
+    "Turkey Standard Time": "Europe/Istanbul",
+    "Arab Standard Time": "Asia/Riyadh",
+    "Belarus Standard Time": "Europe/Minsk",
+    "Russian Standard Time": "Europe/Moscow",
+    "E. Africa Standard Time": "Africa/Nairobi",
+    "Volgograd Standard Time": "Europe/Volgograd",
+    "Iran Standard Time": "Asia/Tehran",
+    "Arabian Standard Time": "Asia/Dubai",
+    "Astrakhan Standard Time": "Europe/Astrakhan",
+    "Azerbaijan Standard Time": "Asia/Baku",
+    "Russia Time Zone 3": "Europe/Samara",
+    "Mauritius Standard Time": "Indian/Mauritius",
+    "Saratov Standard Time": "Europe/Saratov",
+    "Georgian Standard Time": "Asia/Tbilisi",
+    "Caucasus Standard Time": "Asia/Yerevan",
+    "Afghanistan Standard Time": "Asia/Kabul",
+    "West Asia Standard Time": "Asia/Tashkent",
+    "Ekaterinburg Standard Time": "Asia/Yekaterinburg",
+    "Pakistan Standard Time": "Asia/Karachi",
+    "Qyzylorda Standard Time": "Asia/Qyzylorda",
+    "India Standard Time": "Asia/Kolkata",
+    "Sri Lanka Standard Time": "Asia/Colombo",
+    "Nepal Standard Time": "Asia/Kathmandu",
+    "Central Asia Standard Time": "Asia/Bishkek",
+    "Bangladesh Standard Time": "Asia/Dhaka",
+    "Omsk Standard Time": "Asia/Omsk",
+    "Myanmar Standard Time": "Asia/Yangon",
+    "SE Asia Standard Time": "Asia/Bangkok",
+    "Altai Standard Time": "Asia/Barnaul",
+    "W. Mongolia Standard Time": "Asia/Hovd",
+    "North Asia Standard Time": "Asia/Krasnoyarsk",
+    "N. Central Asia Standard Time": "Asia/Novosibirsk",
+    "Tomsk Standard Time": "Asia/Tomsk",
+    "China Standard Time": "Asia/Shanghai",
+    "North Asia East Standard Time": "Asia/Irkutsk",
+    "Singapore Standard Time": "Asia/Singapore",
+    "W. Australia Standard Time": "Australia/Perth",
+    "Taipei Standard Time": "Asia/Taipei",
+    "Ulaanbaatar Standard Time": "Asia/Ulaanbaatar",
+    "Aus Central W. Standard Time": "Australia/Eucla",
+    "Transbaikal Standard Time": "Asia/Chita",
+    "Tokyo Standard Time": "Asia/Tokyo",
+    "North Korea Standard Time": "Asia/Pyongyang",
+    "Korea Standard Time": "Asia/Seoul",
+    "Yakutsk Standard Time": "Asia/Yakutsk",
+    "Cen. Australia Standard Time": "Australia/Adelaide",
+    "AUS Central Standard Time": "Australia/Darwin",
+    "E. Australia Standard Time": "Australia/Brisbane",
+    "AUS Eastern Standard Time": "Australia/Sydney",
+    "West Pacific Standard Time": "Pacific/Port_Moresby",
+    "Tasmania Standard Time": "Australia/Hobart",
+    "Vladivostok Standard Time": "Asia/Vladivostok",
+    "Lord Howe Standard Time": "Australia/Lord_Howe",
+    "Bougainville Standard Time": "Pacific/Bougainville",
+    "Russia Time Zone 10": "Asia/Srednekolymsk",
+    "Magadan Standard Time": "Asia/Magadan",
+    "Norfolk Standard Time": "Pacific/Norfolk",
+    "Sakhalin Standard Time": "Asia/Sakhalin",
+    "Central Pacific Standard Time": "Pacific/Guadalcanal",
+    "Russia Time Zone 11": "Asia/Kamchatka",
+    "New Zealand Standard Time": "Pacific/Auckland",
+    "UTC+12": "Etc/GMT-12",
+    "Fiji Standard Time": "Pacific/Fiji",
+    "Chatham Islands Standard Time": "Pacific/Chatham",
+    "UTC+13": "Etc/GMT-13",
+    "Tonga Standard Time": "Pacific/Tongatapu",
+    "Samoa Standard Time": "Pacific/Apia",
+    "Line Islands Standard Time": "Pacific/Kiritimati",
+    "Alberta Standard Time": "America/Edmonton",
+    "British Columbia Standard Time": "America/Vancouver",
+    "Manitoba Standard Time": "America/Winnipeg",
+    "Kamchatka Standard Time": "Asia/Kamchatka"}
+
+
+def _zone(tzid):
+    """TZID -> 시간대(모르는 이름이면 None). IANA 이름과 윈도우 이름을 읽는다."""
+    if not tzid or not ZoneInfo:
+        return None
+    name = str(tzid).strip().strip('"')
+    try:
+        return ZoneInfo(WINDOWS_TZ.get(name, name))
+    except Exception:
+        return None
+
+
 def _local_tz():
     return datetime.now().astimezone().tzinfo
 
@@ -92,12 +251,7 @@ def parse_dt(value, params, default_tz=None):
             return datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc), False
         naive = datetime.strptime(value[:15], "%Y%m%dT%H%M%S")
         tzid = params.get("TZID")
-        tz = None
-        if tzid and ZoneInfo:
-            try:
-                tz = ZoneInfo(tzid)
-            except Exception:
-                tz = None
+        tz = _zone(tzid)
         if tz or default_tz:
             return naive.replace(tzinfo=tz or default_tz), False
         return naive.astimezone(), False          # 시간대 없는 시각: 그 날짜의 이 컴퓨터 시간대로(지금 시점의 고정 오프셋을 쓰면 서머타임 경계 일정이 1시간 어긋난다)
@@ -236,16 +390,42 @@ def expand(start, rule, until_limit, tz_aware=True, from_dt=None):
                 break
     elif freq == "YEARLY":
         k = 0
-        months = bymonth or [base.month]
+        setpos = [int(x) for x in rule.get("BYSETPOS", "").split(",") if re.match(r"^[+-]?\d+$", x) and int(x) != 0]
         while True:
             y = base.year + k * interval
-            for m in months:
-                d = base.day
-                if bydays and bydays[0][0]:
-                    d = _nth_weekday(y, m, bydays[0][1], bydays[0][0])
-                if d and d <= _cal.monthrange(y, m)[1]:
-                    if not emit(make(date(y, m, d))):
-                        return out
+            days = []
+            if bydays and not bymonth and not bymonthday:          # 달 지정이 없는 BYDAY 는 한 해 전체에서 센다(예: 20MO = 그해 스무 번째 월요일)
+                year_days = [date(y, 1, 1) + timedelta(days=i) for i in range((date(y, 12, 31) - date(y, 1, 1)).days + 1)]
+                for n, wd in bydays:
+                    same = [d for d in year_days if d.weekday() == wd]
+                    if not n:
+                        days += same
+                    elif -len(same) <= n <= len(same):
+                        days.append(same[n - 1] if n > 0 else same[n])
+            else:
+                for m in (bymonth or (range(1, 13) if bymonthday else [base.month])):
+                    last = _cal.monthrange(y, m)[1]
+                    if bymonthday:
+                        got = [date(y, m, d) for d in (x if x > 0 else last + 1 + x for x in bymonthday) if 1 <= d <= last]
+                        if bydays:          # 둘 다 있으면 요일까지 맞는 날만
+                            got = [d for d in got if any(d.weekday() == wd and (not n or _nth_weekday(y, m, wd, n) == d.day) for n, wd in bydays)]
+                        days += got
+                    elif bydays:
+                        for n, wd in bydays:
+                            if n:
+                                d = _nth_weekday(y, m, wd, n)
+                                if d:
+                                    days.append(date(y, m, d))
+                            else:
+                                days += [date(y, m, d) for d in range(1, last + 1) if date(y, m, d).weekday() == wd]
+                    elif base.day <= last:
+                        days.append(date(y, m, base.day))
+            days = sorted(set(days))
+            if setpos:
+                days = sorted({days[p - 1] if p > 0 else days[p] for p in setpos if -len(days) <= p <= len(days)})
+            for d in days:
+                if not emit(make(d)):
+                    return out
             k += 1
             if date(y, 1, 1) > until_limit.date() + timedelta(days=366):
                 break

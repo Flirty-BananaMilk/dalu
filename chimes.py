@@ -164,7 +164,7 @@ def scale_samples(samples, gain, full):
 
 
 def custom_bytes(path, volume=DEFAULT_VOLUME):
-    """내 파일을 재생용 WAV 로. 16비트·8비트 PCM 은 크기를 맞춰 준다: 100% 에서 가장 큰 부분이 전체의 90% 까지 오도록 키우고(윈도우 알림음은 원래 많이 작다),
+    """내 파일을 재생용 WAV 로. 8·16·24·32비트 PCM 은 크기를 맞춰 준다: 100% 에서 가장 큰 부분이 전체의 90% 까지 오도록 키우고(윈도우 알림음은 원래 많이 작다),
     그 아래는 비율만큼 줄이고, 100% 를 넘으면(최대 200%) 부드러운 리미터로 더 키운다. 그 밖의 형식은 그대로 쓴다."""
     import os
     v = max(0, min(MAX_VOLUME, int(volume)))
@@ -178,8 +178,14 @@ def custom_bytes(path, volume=DEFAULT_VOLUME):
         with wave.open(io.BytesIO(raw), "rb") as w:
             params = w.getparams()
             frames = w.readframes(w.getnframes())
-        if params.comptype == "NONE" and params.sampwidth in (1, 2):
-            if params.sampwidth == 2:
+        if params.comptype == "NONE" and params.sampwidth in (1, 2, 3, 4):
+            if params.sampwidth in (3, 4):          # 24·32비트: 정수로 읽어 크기를 맞춘 뒤 같은 크기로 되돌린다
+                n = params.sampwidth
+                full = (1 << (8 * n - 1)) - 1
+                a = [int.from_bytes(frames[i:i + n], "little", signed=True) for i in range(0, len(frames) - n + 1, n)]
+                peak = (max(abs(x) for x in a) / float(full + 1)) if a else 0
+                frames = b"".join(x.to_bytes(n, "little", signed=True) for x in scale_samples(a, gain_for(peak, v), full))
+            elif params.sampwidth == 2:
                 a = array.array("h"); a.frombytes(frames)
                 peak = (max(abs(x) for x in a) / 32768.0) if len(a) else 0
                 a = array.array("h", scale_samples(a, gain_for(peak, v), 32767))

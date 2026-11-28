@@ -482,6 +482,8 @@ html[data-sat="1"] .island[data-timer="1"] .idle-timer { display: none; }
 .glow-todo { background: radial-gradient(252px 126px at calc(50% + 160px) 56px, rgba(51, 224, 122, 0.14), transparent 72%); }
 .glow-shelf { background: radial-gradient(448px 189px at 50% 172px, rgba(255, 255, 255, 0.07), transparent 70%); transition: background 0.4s ease, margin-top 0.62s var(--spring); }
 body.dragging-files .glow-shelf { background: linear-gradient(90deg, rgba(45, 140, 255, 0.35), rgba(123, 75, 255, 0.35)) center / 560px 100% no-repeat; }   /* 선반 크기(560px) 만큼만 */
+/* 끌어오는 동안의 파랑·보라 빛이 노치 윗면까지 칠하면 윗면이 검은 귀와 색이 달라 보인다(귀는 평소 윗면과 같은 검정): 윗부분은 다른 빛들처럼 검정에서 서서히 번지게 한다. --pp 는 빛 상자가 노치 위로 올라가 있는 만큼 */
+body.dragging-files .glow-shelf { -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--pp, 0px) + 20px), #000 calc(var(--pp, 0px) + 78px)); mask-image: linear-gradient(180deg, transparent calc(var(--pp, 0px) + 20px), #000 calc(var(--pp, 0px) + 78px)); }
 
 .ttl { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .sub { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
@@ -678,11 +680,11 @@ body.dragging-files .glow-shelf { background: linear-gradient(90deg, rgba(45, 14
 .l-water .wlabel { left: 24px; top: 16px; font-size: 11px; color: var(--dim); }
 .l-water .wamount { left: 24px; top: 29px; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .l-water .wamount small { font-size: 13px; font-weight: 600; color: var(--dim); margin-left: 4px; }
-.wbar { left: 24px; top: 68px; width: 176px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.wbar { left: 24px; top: 70px; width: 176px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .wbar i { display: block; height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #66dbff, #2d6bff); transition: width 1s cubic-bezier(0.3, 1.2, 0.5, 1); }
-.l-water .wstatus { left: 24px; top: 80px; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.l-water .wstatus { left: 24px; top: 84px; width: 192px; font-size: 11px; line-height: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }          /* 진행 막대 아래 8px, 단추 위 9px; 오른쪽 그래프(224px)를 침범하지 않는다 */
 .l-water .wstatus.off { color: #ffb340; }
-.l-water .wbtns { left: 24px; top: 96px; display: flex; gap: 6px; }
+.l-water .wbtns { left: 24px; top: 108px; display: flex; gap: 6px; }
 .chart { left: 224px; top: 24px; width: 176px; height: 70px; }
 .cbar { position: absolute; bottom: 0; width: 8px; border-radius: 4px; background: linear-gradient(180deg, #66dbff, #2d6bff); height: 2px; opacity: 0.85; transition: height 0.8s cubic-bezier(0.34, 1.5, 0.5, 1); }
 .cbar.empty { background: rgba(255, 255, 255, 0.14); opacity: 1; }
@@ -703,14 +705,14 @@ body.dragging-files .glow-shelf { background: linear-gradient(90deg, rgba(45, 14
 /* ---------- SHELF (560 x 172) ---------- */
 .island[data-s="shelf"] .dots { top: 164px; }
 .szone {
-  left: 28px; top: 38px; width: 504px; height: 112px; border-radius: 20px;
+  left: 28px; top: 46px; width: 504px; height: 108px; border-radius: 20px;
   border: 1.4px dashed rgba(255, 255, 255, 0.26); background: transparent;      /* 영역 안쪽만 밝아 보이면 아래 점 줄과 색 계단처럼 보여서 바탕은 비웠다 */
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
   transition: border-color 0.25s, background 0.25s;
 }
 body.dragging-files .szone { border-color: rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.09); }
 /* 휴대폰이 연결돼 있으면 선반 옆에 '휴대폰으로 보내기' 칸이 생긴다 */
-.szone-phone { display: none; left: 376px; top: 38px; width: 156px; height: 112px; border-radius: 20px; border: 1.4px dashed rgba(120, 190, 255, 0.45); flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; color: rgba(190, 225, 255, 0.9); transition: border-color 0.25s, background 0.25s; }
+.szone-phone { display: none; left: 376px; top: 46px; width: 156px; height: 108px; border-radius: 20px; border: 1.4px dashed rgba(120, 190, 255, 0.45); flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; color: rgba(190, 225, 255, 0.9); transition: border-color 0.25s, background 0.25s; }
 .szone-phone svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body.phone-link .szone-phone { display: flex; }
 body.phone-link .szone { width: 336px; }
@@ -752,7 +754,7 @@ body.phone-drop.dragging-files .ph-drop { display: flex; }
 }
 .shcard:hover .rm { display: grid; }
 .shcard .rm svg { width: 9px; height: 9px; fill: #fff; }
-.shtools { right: 52px; top: 8px; display: flex; gap: 4px; z-index: 2; }
+.shtools { right: 46px; top: 16px; display: flex; gap: 4px; z-index: 2; }
 .shtools .pill { height: 24px; padding: 0 10px; font-size: 11px; }
 .shtools .pill.icon { width: 24px; padding: 0; }
 
@@ -1067,7 +1069,7 @@ html[data-theme="tint"] .island {
 /* 전체: 노치 본체가 뒤 화면을 비춘다 (파이썬이 뒤 화면을 찍어 #deskImg 로 넘기고, 오기 전/실패하면 원래의 검정 그대로) */
 .desk, .glassbody { display: none; }
 html[data-glass="full"] .desk {
-  display: block; position: absolute; left: 50%; top: 0; width: 1040px; height: 210px; margin-left: -520px; pointer-events: none;
+  display: block; position: absolute; left: 50%; top: 0; width: 1040px; height: 280px; margin-left: -520px; pointer-events: none;
   filter: blur(1.2px) saturate(1.5) brightness(calc(0.8 * var(--gbr, 1))); opacity: 0; transition: opacity 0.5s ease;
 }
 html[data-glass="full"][data-desk="1"] .desk { opacity: 1; }
@@ -1186,7 +1188,7 @@ html[data-theme="glass"] .sat-skin {
 }
 html[data-theme="tint"] .sat-skin { background: linear-gradient(180deg, #000 0%, #000 26%, color-mix(in srgb, var(--art-a) 44%, #000) 135%); }
 /* 리퀴드 글래스 '전체': 큰 노치처럼 뒤 화면이 비친다 (같은 화면 스트림을 물방울 안에도 같은 위치로 깔고, 그 위에 어둡게 테마를 얹는다) */
-.sat-desk { display: none; position: absolute; width: 1040px; height: 210px; max-width: none; top: -2px; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
+.sat-desk { display: none; position: absolute; width: 1040px; height: 280px; max-width: none; top: -2px; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
   left: calc(-1 * (var(--island-w, 300px) / 2 - 34px + 520px)); }
 .sat.show .sat-desk { left: calc(-1 * (var(--island-w, 300px) / 2 + var(--sat-gap, 16px) + 520px)); }
 html[data-glass="full"][data-desk="1"] .sat-desk { display: block; }
@@ -1244,7 +1246,7 @@ html[data-glass="full"][data-desk="1"][data-theme="glass"] .sat-skin {
 .goo-drop, .goo-neck { overflow: hidden; }
 .goo-drop .gimg, .goo-neck .gimg { display: none; }
 html[data-glass="full"][data-desk="1"] .goo-drop .gimg, html[data-glass="full"][data-desk="1"] .goo-neck .gimg {
-  display: block; position: absolute; width: 1040px; height: 190px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
+  display: block; position: absolute; width: 1040px; height: 253px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
 }
 .goo-drop .gimg { top: -2px; left: calc(-1 * (var(--island-w, 300px) / 2 - 34px + 520px)); }
 .goo-drop.show .gimg { left: calc(-1 * (var(--island-w, 300px) / 2 + var(--sat-gap, 16px) + 520px)); }
@@ -1421,7 +1423,7 @@ html[data-glass="full"][data-desk="1"] .sat-wrap {
 }
 .goo-bulge .gimg { display: none; }
 html[data-glass="full"][data-desk="1"] .goo-bulge .gimg {
-  display: block; position: absolute; width: 1040px; height: 190px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
+  display: block; position: absolute; width: 1040px; height: 253px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
   top: calc(-1 * (16px - var(--br, 0px))); left: calc(-1 * (var(--island-w, 300px) / 2 + var(--bdx, 0px) - var(--br, 0px) - 2px + 520px));
 }
 html[data-glass="full"][data-desk="1"] .goo-bulge::after {
@@ -1831,7 +1833,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .sat-ic.missed { color: #ff6470; }
 
 /* ---- 폰 알림 답장 카드(휴대폰 탭): 눈금 대신 보낸 사람·본문·답장 칸 */
-.ph-card { position: absolute; left: 24px; right: 24px; top: 38px; bottom: calc(30px + var(--pp, 0px) + var(--dk, 0px)); display: flex; flex-direction: column; gap: 6px; }
+.ph-card { position: absolute; left: 24px; right: 24px; top: 46px; bottom: calc(21px + var(--pp, 0px) + var(--dk, 0px)); display: flex; flex-direction: column; gap: 6px; }          /* 세로 간격: 제목-앱 10, 앱-내용 6, 내용-단추 10, 단추-탭 점 약 12 */
 .ph-card[hidden] { display: none; }
 .ph-card-head { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 11.5px; }
 .ph-card-app { color: var(--dim); white-space: nowrap; }
@@ -1938,9 +1940,16 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .l-phone.xfer-on .ph-back { display: inline-flex; }
 .island[data-s="phone"][data-pxf="1"] { --h: var(--pxh, 172px); }
 .island[data-s="phone"][data-pxf="1"] .dots { top: calc(var(--pxh, 172px) - 7px); }
+.ph-th-pic { display: block; max-width: 100%; max-height: 84px; width: auto; height: auto; object-fit: contain; border-radius: 10px; margin: 2px 0 4px; }          /* 사진·스티커는 대화 안(이모티콘을 보냈습니다 자리)에 */
 .ph-card-body { flex: 1 1 auto; min-height: 0; font-size: 12.5px; line-height: 1.4; color: #fff; overflow-y: auto; white-space: pre-wrap; word-break: break-word; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
 .ph-card.long .ph-card-body { font-size: 12px; line-height: 1.38; }
 .ph-card.no-reply .ph-card-reply { display: none; }
+.ph-card-acts { display: flex; gap: 6px; flex: none; }          /* 알림이 준 버튼('해제', '읽음으로 처리', '다시 알림' …) */
+.ph-card-acts[hidden] { display: none; }
+.ph-card-acts .pill { flex: 0 1 auto; min-width: 60px; max-width: 48%; height: 24px; padding: 0 14px; font-size: 11.5px; justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; }          /* 답장 칸 아래에 작은 알약으로(답장 칸이 없는 알림은 아래에서 예전처럼 넓게) */
+.ph-card.no-reply .ph-card-acts { margin-top: 1px; }
+.ph-card.no-reply .ph-card-acts .pill { flex: 1 1 0; min-width: 0; max-width: none; height: 28px; padding: 0 12px; font-size: inherit; }
+.ph-card-acts .pill.busy { opacity: 0.55; pointer-events: none; }
 .island[data-s="phone"][data-pcard="1"] { --w: 480px; --h: var(--pch, 190px); }
 .island[data-s="phone"][data-pcard="1"] .dots { top: calc(var(--pch, 190px) - 7px); }
 .island[data-dock="1"][data-s="phone"][data-pmed="1"] .dots, .island[data-dock="1"][data-s="phone"][data-pxf="1"] .dots, .island[data-dock="1"][data-s="phone"][data-pcard="1"] .dots { top: calc(var(--h) + var(--dkc, 3px)); }          /* 독이 펼쳐지면 패널 규칙보다 독 규칙이 이긴다 */
@@ -1948,7 +1957,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .ph-th-who:first-child { margin-top: 0; }
 .ph-th-msg { margin-top: 1px; }
 .ph-card-who { font-size: 12.5px; }
-.ph-card-reply { display: flex; gap: 6px; margin-top: auto; }
+.ph-card-reply { display: flex; gap: 6px; margin-top: auto; padding-top: 2px; }
 .ph-card-reply input { flex: 1; min-width: 0; height: 26px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #fff; padding: 0 11px; font: inherit; font-size: 12px; outline: none; pointer-events: auto; user-select: text; }
 .ph-card-reply input:focus { border-color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.12); }
 .ph-card-reply input::placeholder { color: var(--dim); }
@@ -1973,14 +1982,44 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 @keyframes ph-ring { from { opacity: 0.55; } to { opacity: 1; } }
 .ph-call-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: #fff; }
 .ph-call-num { min-height: 15px; font-size: 12px; color: rgba(255, 255, 255, 0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ph-call-btns { display: flex; gap: 8px; margin-top: auto; }
+.ph-call-btns { display: flex; gap: 8px; margin-top: auto; position: relative; }
 .ph-call-btns .pill { flex: 1; height: 28px; justify-content: center; }
 .ph-call-btns .pill[hidden] { display: none; }
+.ph-mic-menu { position: absolute; right: 0; bottom: calc(100% + 6px); min-width: 200px; max-width: 300px; max-height: 84px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; z-index: 5; padding: 3px; border-radius: 12px; background: rgba(28, 30, 36, 0.98); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 2px; }
+.ph-mic-it { all: unset; box-sizing: border-box; cursor: pointer; font-size: 12px; line-height: 1.2; padding: 4px 8px 4px 22px; flex: 0 0 auto; border-radius: 8px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.ph-mic-it:hover, .ph-mic-it:focus-visible { background: rgba(255, 255, 255, 0.14); }
+.ph-mic-it.on::before { content: ''; position: absolute; left: 8px; top: 50%; width: 5px; height: 9px; margin-top: -6px; border: solid #3ad27a; border-width: 0 2px 2px 0; transform: rotate(40deg); }
 .ph-call-btns .pill.busy { opacity: 0.55; pointer-events: none; }
-.ph-ans { background: rgba(51, 224, 122, 0.92) !important; color: #06280f !important; }
+.ph-ans { background: rgba(51, 224, 122, 0.92) !important; color: #fff !important; }          /* 받기·거절 글자는 둘 다 흰색 */
 .ph-call-btns .ph-ctl { flex: 0 0 auto; padding: 0 12px; background: rgba(255, 255, 255, 0.14); }
 .ph-call-btns .ph-ctl[hidden] { display: none; }
 .ph-call-btns .ph-ctl.on { background: rgba(255, 255, 255, 0.92); color: #101216; }
+.ph-keys { position: absolute; left: 0; right: 0; top: 92px; display: grid; grid-template-columns: repeat(3, 66px); gap: 4px 6px; justify-content: center; }          /* 통화 중 키패드(ARS) 3x4: 단추 줄 아래 서랍처럼 열린다(위의 것들은 움직이지 않는다) */
+.ph-keys[hidden] { display: none; }
+.ph-call-numrow { display: flex; align-items: baseline; gap: 8px; min-height: 15px; }
+.ph-call-numrow .ph-call-num { flex: 0 1 auto; min-width: 0; }
+.ph-call-numrow .ph-call-num:empty { display: none; }
+.ph-call-typed { flex: 0 1 auto; min-width: 0; font-size: 12px; line-height: 1.25; color: rgba(255, 255, 255, 0.7); white-space: nowrap; overflow: hidden; }          /* 키패드로 누른 번호: 번호 줄과 같은 글꼴, 이어서 */
+.ph-call-typed b { margin-left: 5px; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+.ph-call-num:not(:empty) + .ph-call-typed::before { content: '·'; margin-right: 8px; }
+.ph-call-typed[hidden] { display: none; }
+.ph-key { height: 22px; padding: 0; border: 0; border-radius: 11px; background: rgba(255, 255, 255, 0.14); color: #fff; font: 600 13px/22px var(--font, inherit); text-align: center; cursor: pointer; pointer-events: auto; transition: background 0.12s ease, transform 0.12s ease; }
+.ph-key:hover { background: rgba(255, 255, 255, 0.24); }
+.ph-key:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.4); }
+.island[data-s="phone"] .dots { transition: opacity 0.32s ease 0.2s, top 0.62s var(--spring), margin-top 0.62s var(--spring); }          /* 키패드를 열고 닫을 때 아래 점 줄도 노치와 같이 부드럽게 움직인다(전에는 먼저 튀어 갔다) */
+.ph-call-btns .ph-end { order: 1; }          /* 걸려 오는 중: 거절(왼쪽) 받기(오른쪽) — 접힌 노치의 보조 노치와 같은 위치 */
+.ph-call-btns .ph-ans { order: 2; }
+.ph-call-btns .ph-ctl { order: 2; }
+.ph-call-btns.act .ph-end { order: 3; }          /* 통화 중: 아이콘들 다음에 끊기 */
+.ph-call-btns.act { justify-content: center; }          /* 통화 중: 단추들이 가운데에 모인다 */
+.ph-call-btns.act .ph-end { flex: 0 0 auto; width: 104px; }
+/* 통화 중 단추: 글자 대신 동그란 아이콘(글자는 접근성 이름으로만 남는다) */
+.ph-call-btns .ph-ico { flex: 0 0 auto; width: 34px; padding: 0; display: grid; place-items: center; font-size: 0; }
+.ph-call-btns .ph-ico .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ph-call-btns .ph-ico .ic { display: grid; place-items: center; width: 16px; height: 16px; }
+.ph-call-btns .ph-ico .ic svg { width: 16px; height: 16px; fill: currentColor; }
+.ph-call-btns .ph-ico.rec .ic { color: #ff5260; }
+.ph-call-btns .ph-ico.on.rec .ic { color: #e0283a; }
 /* 접힌 큰 노치의 통화 정보: 아이콘 + 누구와 + 통화 시간 */
 .island[data-call="1"][data-s="mini"] .art-main, .island[data-xfer="1"]:not([data-call="1"])[data-s="mini"] .art-main { opacity: 0 !important; }          /* 전화·파일 전송 중에는 재생 중인 곡의 앨범 아트·이퀄라이저를 숨긴다 */
 .island[data-call="1"] .l-mini .bars, .island[data-xfer="1"]:not([data-call="1"]) .l-mini .bars { display: none; }
@@ -2011,10 +2050,11 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .mc-time { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.72); }
 .island[data-call-ring="1"] .mc-time { color: #33e07a; }
 /* 보조 노치가 받기 / 거절 / 끊기 버튼이 된다 */
-.sat[data-tone="ans"] .sat-skin { background: rgba(38, 201, 112, 0.96) !important; box-shadow: none !important; }
-.sat[data-tone="end"] .sat-skin { background: rgba(240, 70, 86, 0.96) !important; box-shadow: none !important; }
+@property --sat-p { syntax: '<percentage>'; inherits: true; initial-value: 120%; }          /* 보조 노치 단추의 색 전환: 받기(초록) -> 끊기(빨강)로 바뀔 때 색을 섞지 않고(탁한 갈색이 된다) 새 색이 옆에서 쓸고 지나가게 한다(satRenderSlot 이 이 값을 움직인다) */
+.sat[data-tone="ans"] { --sat-to: rgba(38, 201, 112, 0.96); }
+.sat[data-tone="end"] { --sat-to: rgba(240, 70, 86, 0.96); }
+.sat[data-tone="ans"] .sat-skin, .sat[data-tone="end"] .sat-skin { background: linear-gradient(90deg, var(--sat-to) calc(var(--sat-p) - 16%), var(--sat-from, var(--sat-to)) var(--sat-p)) !important; box-shadow: none !important; }
 .sat[data-tone] .sat-in { color: #fff; font-weight: 700; }
-.sat[data-tone="ans"] .sat-in { color: #06280f; }
 .sat[data-tone] .sat-ic svg { stroke-width: 2.2; }
 @media (prefers-reduced-motion: reduce) { .island[data-call-ring="1"] .mc-ico { animation: none; } }
 .ph-end { background: rgba(255, 82, 96, 0.92) !important; color: #fff !important; }
@@ -2058,3 +2098,28 @@ html:not(.goo-live) .goo-body { visibility: hidden; }
 .pgrid .pbtn .nm { text-align: center; }
 html:lang(ja) .pgrid .pbtn .nm { word-break: auto-phrase; }      /* 일본어: 글자 중간이 아니라 말마디에서 줄을 바꾼다 */
 html:lang(ja) .phgrid .ltile .nm { word-break: keep-all; }      /* 휴대폰 탭의 고정 이름은 문구에 넣어 둔 자리(보이지 않는 줄바꿈 허용 문자)에서만 줄을 바꾼다: 「ファイル転/送」처럼 끊기지 않게 */
+
+/* ========================================================
+   머리줄 오른쪽의 단추·정보: 고정(핀) 단추와 같은 모양으로 통일
+   24px, 바탕·테두리·유리 그림자 없음, 흐린 흰색, 올리면 핀과 같은 옅은 바탕(모서리 8px). 핀(오른쪽 18px, 폭 24) 왼쪽 4px 자리(오른쪽 46px)부터 놓고
+   모두 위에서 28px 가운데 줄에 맞춘다. (.lg = 리퀴드 글래스가 붙이는 클래스: 머리줄 단추에는 유리 효과를 얹지 않는다)
+   ======================================================== */
+#island .hbtn, #island .hbtn.lg { height: 24px; min-width: 24px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: var(--dim); font-size: 11px; font-weight: 600; flex: none; }
+#island .hbtn::before, #island .hbtn::after { display: none; }
+#island .hbtn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+#island .hbtn.icon { width: 24px; padding: 0; }
+#island .hbtn svg { width: 14px; height: 14px; }
+#island .shtools .hbtn.hidden { display: none; }
+.l-todo .thead, .l-clip .thead, .l-agenda .thead, .l-launcher .thead, .l-sys .thead, .l-power .thead, .l-phone .thead, .l-perf .thead, .l-weather .thead { right: 46px; }
+.l-sys .thead .sysbat, .l-phone .thead .spk-hint.ph-info { margin-right: 4px; font-size: 11px; color: var(--dim); }
+.l-phone .thead .ph-batt svg { width: 17px; height: 17px; }
+.l-sys .thead .sysbat.chg, .l-phone .thead .ph-batt.chg { color: var(--dim); }          /* 충전 중: 글자는 다른 머리줄 정보와 같은 색, 배터리 그림만 초록 */
+.l-sys .thead .sysbat.chg svg, .l-phone .thead .ph-batt.chg svg { color: #5de39a; }
+.l-weather .thead .cnt { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* 물 탭은 상태 문구와 단추 사이에 숨 쉴 자리를 두려고 조금 더 높다 */
+.island[data-s="water"] { --h: 154px; }
+.island[data-s="water"] .dots { top: 147px; }
+
+/* 켠 직후 미리 그려 두는 동안(app.js warmUp): 그리기는 그대로 하되 화면에는 보이지 않게(0 으로 하면 그리기를 건너뛴다) */
+html.warming body { opacity: 0.004; }

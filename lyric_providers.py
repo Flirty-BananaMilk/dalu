@@ -125,6 +125,96 @@ def _has_word_sync(lines):
     return len(starts) > 3
 
 
+# ---------------------------------------------------------------- 보조 가사(백그라운드 보컬)
+# 소괄호로 감싼 가사 '(oh oh)', '사랑해 (사랑해)' 는 보조 가사다. Cider 는 보조 가사를 따로 알려 주지만 NetEase·LRCLIB 은 본 가사와 같은 줄에 괄호로만 적혀 있어서,
+# 여기서 떼어 lyrics["bg"] 로 옮긴다(Cider 가사와 같은 모양: 화면이 본 가사 아래에 작게 보여 준다).
+_OPEN, _CLOSE = "(（", ")）"
+_SECTION_RE = re.compile(r"^\s*(?:chorus|verse|bridge|intro|outro|instrumental|solo|interlude|hook|pre-?chorus|refrain|repeat|x\s*\d+|间奏|前奏|尾奏|간주|전주|후주|후렴|間奏|前奏)[\s\d:.\-]*$", re.I)
+
+
+def _paren_groups(text):
+    """소괄호 묶음의 (시작, 끝, 안쪽 글) 목록. 겹친 괄호는 가장 바깥 것 하나로 본다. 짝이 안 맞으면 빈 목록(손대지 않는다)."""
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in _OPEN:
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch in _CLOSE:
+            if depth == 0:
+                return []
+            depth -= 1
+            if depth == 0:
+                out.append((start, i + 1, text[start + 1:i].strip()))
+    return out if depth == 0 else []
+
+
+def _norm_space(t):
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _split_line_bg(line):
+    """줄 하나 -> (본 가사 줄 또는 None, 보조 가사 줄 목록). 소괄호 묶음이 없거나 '(Chorus)' 같은 구간 표시뿐이면 그대로 둔다."""
+    text = str(line.get("text", ""))
+    groups = [g for g in _paren_groups(text) if g[2] and not _SECTION_RE.match(g[2])]
+    if not groups:
+        return line, []
+    words = line.get("words") or []
+    pieces, pos = [], 0
+    for a, b, _ in groups:
+        pieces.append(text[pos:a]); pos = b
+    pieces.append(text[pos:])
+    main_text = _norm_space(" ".join(pieces))
+    bg_text = _norm_space(" ".join(g[2] for g in groups))
+    start, end = float(line.get("start", 0.0)), float(line.get("end", 0.0))
+    main_words, bg_words = [], []
+    if words:
+        depth = 0
+        for w in words:
+            wt, kept, inside = str(w.get("text", "")), [], None
+            for ch in wt:
+                if ch in _OPEN:
+                    depth += 1
+                elif ch in _CLOSE:
+                    depth = max(0, depth - 1)
+                else:
+                    kept.append(ch)
+                    if inside is None:
+                        inside = depth > 0
+            word = dict(w, text="".join(kept).strip())
+            if not word["text"]:
+                continue
+            (bg_words if inside else main_words).append(word)
+    bg = {"start": start, "end": end, "text": bg_text, "words": [], "bg": True}
+    if bg_words:
+        bg["words"] = bg_words
+        bg["start"] = min(w["start"] for w in bg_words)
+        bg["end"] = max(max(w["end"], w["start"]) for w in bg_words)
+        if bg["end"] <= bg["start"]:
+            bg["end"] = max(end, bg["start"] + 0.5)
+    if not main_text:
+        return None, [bg]
+    main = dict(line, text=main_text, words=main_words if words else [])
+    return main, [bg]
+
+
+def apply_background(lyrics):
+    """소괄호로 감싼 가사를 보조 가사(lyrics['bg'])로 옮긴다(NetEase·LRCLIB 와 Cider·Apple Music 모두). 싱크 없는 가사는 건드리지 않는다.
+    Cider 가사는 보조 보컬(x-bg)을 이미 따로 갖고 있지만, 본 줄 안에 'Can we just talk? (Ooh)' 처럼 괄호로 들어온 것은 그대로라서 여기서 옮긴다
+    (이미 있는 보조 가사 줄에는 합친다). 본 가사가 하나도 남지 않으면(전부 괄호) 그대로 둔다. 옮긴 가사에는 bgv 표시를 남겨 다시 처리하지 않는다."""
+    if not isinstance(lyrics, dict) or lyrics.get("bgv") or lyrics.get("unsynced"):
+        return lyrics
+    main, bg = [], []
+    for ln in lyrics.get("lines") or []:
+        m, b = _split_line_bg(ln)
+        if m is not None:
+            main.append(m)
+        bg.extend(b)
+    if bg and main:
+        return dict(lyrics, lines=main, bg=sorted(list(lyrics.get("bg") or []) + bg, key=lambda x: x["start"]), bgv=1)
+    return lyrics          # 옮길 괄호가 없으면 그대로(가사 모양을 바꾸지 않는다)
+
+
 # ---------------------------------------------------------------- 곡 대조
 def guess_queries(title, artist):
     """유튜브처럼 'Artist - Title' 이 제목에 들어 있거나 아티스트가 '… - Topic' 인 경우를 보정한 (제목, 아티스트) 후보."""
@@ -385,6 +475,7 @@ def fetch_lyrics(title, artist, album="", duration=0.0, timeout=9.0, cache_dir=N
     if status == "hit" and is_placeholder(cached):          # 예전 버전이 저장해 둔 '纯音乐' 안내 문구: 버리고 다시 찾는다
         status = "miss"
     if status == "hit":
+        cached = apply_background(cached)          # 예전 버전이 저장해 둔 가사도 괄호 가사를 보조 가사로 옮긴다
         info.update(cached=True, source=cached.get("source"))
         return cached, info
     if status == "miss_cached":
@@ -433,6 +524,7 @@ def fetch_lyrics(title, artist, album="", duration=0.0, timeout=9.0, cache_dir=N
         if quality(val) > quality(best):
             best = val
     if best:
+        best = apply_background(best)
         cache_store(title, artist, best, cache_dir)
         log(f"external lyrics: {best['source']} ({best['timingType']}{', unsynced' if best.get('unsynced') else ''}, {len(best['lines'])} lines) for {title} - {artist}")
         return best, info

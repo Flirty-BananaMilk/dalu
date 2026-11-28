@@ -67,6 +67,11 @@ try {
     $cur = (Get-ItemProperty -Path $RunKey -Name $RunName -ErrorAction Stop).$RunName
     if ($cur -and $cur.ToLowerInvariant().Contains($prefix)) { Remove-ItemProperty -Path $RunKey -Name $RunName -ErrorAction SilentlyContinue }
 } catch {}
+# PC로 통화 구성요소(희소 패키지 Dalu.PcCall)의 등록을 푼다. 진짜 설치(기본 제거 프로그램 위치)이고 이 설치본이 구성요소를 들여왔을 때만: 시험용 임시 설치는 이 PC 의 등록을 건드리지 않는다.
+# 인증서 신뢰(LocalMachine\TrustedPeople)는 관리자 권한이 필요해서 그대로 둔다(윈도우 '인증서 관리'에서 지울 수 있다).
+if ($RegistryRoot -eq 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -and (Test-Path (Join-Path $InstallDir 'app\pccall\DaluCall.msix'))) {
+    try { Get-AppxPackage -Name 'Dalu.PcCall' -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}
+}
 # 바로가기 / 제거 프로그램 등록
 Remove-Item -Path (Join-Path $StartMenuDir "$AppName.lnk") -Force -ErrorAction SilentlyContinue
 Remove-Item -Path (Join-Path $StartMenuDir "Startup\$AppName.lnk") -Force -ErrorAction SilentlyContinue          # 예전 버전이 시작 프로그램 폴더에 둔 바로가기

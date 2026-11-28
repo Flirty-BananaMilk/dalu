@@ -149,8 +149,8 @@
     </div>
     <div class="a szone-phone" id="shPhone"><svg viewBox="0 0 24 24"></svg><span data-i18n="shPhoneDrop">-</span></div>
     <div class="a shtools">
-      <button class="pill icon" id="shAdd" data-i18n-title="shAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
-      <button class="pill hidden" id="shClear" data-i18n="shClear">-</button>
+      <button class="pill icon hbtn" id="shAdd" data-i18n-title="shAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+      <button class="pill hidden hbtn" id="shClear" data-i18n="shClear">-</button>
     </div>
   </div>
 
@@ -159,7 +159,7 @@
     <div class="glow glow-todo"></div>
     <div class="a thead">
       <span class="ttl" data-i18n="todoTitle">-</span><span class="cnt" id="todoCount">0/0</span>
-      <button class="pill icon" id="todoAddBtn" data-i18n-title="todoAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+      <button class="pill icon hbtn" id="todoAddBtn" data-i18n-title="todoAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
     </div>
     <div class="a tlist" id="todoList"></div>
     <div class="a tempty" id="todoEmpty" data-i18n="todoEmpty">-</div>
@@ -220,7 +220,7 @@
 
   <!-- 클립보드 기록 -->
   <div class="ly l-clip" id="clipLayer">
-    <div class="a thead"><span class="ttl" data-i18n="clipTitle">-</span><span class="cnt" id="clipCount"></span><button class="pill" id="clipClear" data-i18n="clipClear">-</button></div>
+    <div class="a thead"><span class="ttl" data-i18n="clipTitle">-</span><span class="cnt" id="clipCount"></span><button class="pill hbtn" id="clipClear" data-i18n="clipClear">-</button></div>
     <div class="a tlist" id="clipList"></div>
     <div class="a tempty" id="clipEmpty"></div>
   </div>
@@ -230,7 +230,7 @@
     <div class="glow glow-agenda"></div>
     <div class="a thead"><span class="ttl" data-i18n="agendaTitle">-</span><span class="cnt" id="agendaCount"></span>
       <div class="aseg" id="agendaSeg"><button data-v="list" data-i18n="agendaViewList">-</button><button data-v="week" data-i18n="agendaViewWeek">-</button><button data-v="month" data-i18n="agendaViewMonth">-</button></div>
-      <button class="pill icon" id="agendaRefresh" data-i18n-title="agendaRefreshTitle"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button></div>
+      <button class="pill icon hbtn" id="agendaRefresh" data-i18n-title="agendaRefreshTitle"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button></div>
     <div class="a tlist" id="agendaList"></div>
     <div class="a tempty" id="agendaEmpty"></div>
     <div class="a acal" id="agendaCal"><div class="agl" id="agGrid"></div><div class="agd"><div class="agdh" id="agDayHead"></div><div class="agdl" id="agDayList"></div></div></div>
@@ -239,7 +239,7 @@
   <!-- 사용자 바로가기 -->
   <div class="ly l-launcher" id="launcherLayer">
     <div class="a thead"><span class="ttl" data-i18n="launcherTitle">-</span><span class="cnt" id="launcherCount"></span>
-      <button class="pill icon" id="launcherEdit" data-i18n-title="launcherEditTitle"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+      <button class="pill icon hbtn" id="launcherEdit" data-i18n-title="launcherEditTitle"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
     <div class="a lgrid" id="launcherGrid"></div>
     <div class="a tempty" id="launcherEmpty"></div>
   </div>
@@ -300,11 +300,13 @@
       <div class="ph-card-head"><span class="ph-card-app" id="phCardApp"></span><span class="ph-card-who" id="phCardWho"></span><span class="ph-snzs" id="phSnz" hidden><button type="button" class="ph-snz" data-h="1"></button><button type="button" class="ph-snz" data-h="6"></button><button type="button" class="ph-snz" data-h="24"></button></span><button class="sysic ph-card-x ph-card-mute" id="phCardMute" type="button" data-i18n-title="phoneMuteApp" hidden><svg viewBox="0 0 24 24"></svg></button><button class="sysic ph-card-x" id="phCardX" type="button" data-i18n-title="phoneDismiss"><svg viewBox="0 0 24 24"></svg></button></div>
       <div class="ph-card-body" id="phCardBody"></div>
       <div class="ph-card-reply"><input type="text" id="phCardIn" maxlength="500" autocomplete="off" spellcheck="false" data-i18n-ph="phoneReplyPh"><button class="pill" id="phCardSend" type="button" data-i18n="phoneSend">-</button></div>
+      <div class="ph-card-acts" id="phCardActs" hidden></div>
     </div>
     <div class="a ph-call" id="phCall" hidden>
       <div class="ph-call-head"><span class="ph-call-st" id="phCallSt"></span><span class="ph-call-who" id="phCallWho"></span></div>
-      <div class="ph-call-num" id="phCallNum"></div>
-      <div class="ph-call-btns"><button class="pill ph-ans" id="phAns" type="button" data-i18n="phoneAnswer">-</button><button class="pill ph-ctl" id="phSpk" type="button" data-i18n="phoneSpeaker" hidden>-</button><button class="pill ph-ctl" id="phMute" type="button" data-i18n="phoneMute" hidden>-</button><button class="pill ph-ctl" id="phRec" type="button" data-i18n="phoneRecord" hidden>-</button><button class="pill ph-end" id="phEnd" type="button">-</button></div>
+      <div class="ph-call-numrow"><div class="ph-call-num" id="phCallNum"></div><div class="ph-call-typed" id="phTyped" role="status" hidden></div></div>
+      <div class="ph-call-btns"><button class="pill ph-ans" id="phAns" type="button" data-i18n="phoneAnswer">-</button><button class="pill ph-ctl ph-ico" id="phMute" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneMute">-</span></button><button class="pill ph-ctl ph-ico" id="phKeyBtn" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneKeypad">-</span></button><button class="pill ph-ctl ph-ico" id="phSpk" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneSpeaker">-</span></button><button class="pill ph-ctl ph-ico" id="phRec" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneRecord">-</span></button><button class="pill ph-end" id="phEnd" type="button">-</button></div>
+      <div class="ph-keys" id="phKeys" hidden></div>
     </div>
     <div class="a ph-dial" id="phDial" hidden>
       <div class="ph-dial-row"><input type="text" id="phDialIn" maxlength="40" autocomplete="off" spellcheck="false" inputmode="tel" data-i18n-ph="phoneDialPh"><button class="pill" id="phDialGo" type="button" data-i18n="phoneDialGo">-</button><button class="sysic ph-card-x" id="phDialX" type="button" data-i18n-title="phoneDismiss"><svg viewBox="0 0 24 24"></svg></button></div>
@@ -327,7 +329,7 @@
   <!-- 날씨: 현재 날씨 + 3일 예보 (설정에서 켜고 도시를 고른 경우만) -->
   <div class="ly l-weather" id="weatherLayer">
     <div class="a thead"><span class="ttl" id="wxCity">-</span><span class="cnt" id="wxUpd"></span>
-      <button class="pill icon" id="wxRefresh" data-i18n-title="wxRefresh"><svg viewBox="0 0 24 24" id="wxRefreshIc"></svg></button></div>
+      <button class="pill icon hbtn" id="wxRefresh" data-i18n-title="wxRefresh"><svg viewBox="0 0 24 24" id="wxRefreshIc"></svg></button></div>
     <div class="a wxbody" id="wxBody">
       <div class="wxnow"><span class="wxic"><svg viewBox="0 0 24 24" id="wxIc"></svg></span><b class="wxtemp" id="wxTemp">--</b>
         <div class="wxmeta"><span id="wxCond"></span><span id="wxFeels"></span><span id="wxHiLo"></span><span id="wxAir"></span></div></div>

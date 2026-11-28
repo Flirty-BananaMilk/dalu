@@ -20,7 +20,7 @@ let satLastView = null;
 let satReadyAt = 0;
 let satReadyTimer = null;
 
-// 새 정보 항목(D-day·날씨·성능)은 시계보다 앞선다: 많이 켜면 시계 같은 뒤 순서가 밀려난다(설정 > 모양·동작 > 작은 노치에 띄울 정보에 경고가 있다)
+// 새 정보 항목(D-day·날씨·성능)은 시계보다 앞선다: 많이 켜면 시계 같은 뒤 순서가 밀려난다(설정 > 모양 > 보조 노치에 띄울 정보에 경고가 있다)
 const SAT_PRIORITY = { notif: 4, pomo: 3, timer: 2, stopwatch: 1, dday: 0.7, 'phone-file': 4.5, 'phone-miss': 0.8, weather: 0.6, 'perf-cpu': 0.5, 'perf-gpu': 0.45, 'perf-mem': 0.4, 'perf-net': 0.3, 'phone-batt': 0.35, clock: 0 };
 const SAT_TEXT_KINDS = ['perf', 'weather', 'dday', 'phone'];          // 링 없이 글자만 있는 항목
 function satExtraItems() {
@@ -306,7 +306,18 @@ function satRenderSlot(slot, items, v, g, h) {
     slot.width = Math.round(w);
     if (slot.shown && prevW > 0 && Math.abs(prevW - slot.width) > 2) satResizeFx(slot, e);          // 자리 잡은 채 폭만 바뀔 때: 글자가 잘려 보이지 않게
     e.sat.dataset.kind = items[0].kind;
+    const prevTone = e.sat.dataset.tone || '';
     if (items[0].tone) e.sat.dataset.tone = items[0].tone; else delete e.sat.dataset.tone;
+    // 받기(초록) -> 끊기(빨강)처럼 단추 색이 바뀔 때: 색을 섞으면 탁한 갈색이 되므로, 새 색이 왼쪽에서 오른쪽으로 쓸고 지나가게 한다(전에는 한 프레임에 갑자기 바뀌었다)
+    if (slot.shown && prevTone && items[0].tone && prevTone !== items[0].tone && typeof anim === 'function') {
+      const col = { ans: 'rgba(38, 201, 112, 0.96)', end: 'rgba(240, 70, 86, 0.96)' };
+      if (col[prevTone] && col[items[0].tone]) {
+        e.sat.style.setProperty('--sat-from', col[prevTone]);
+        const done = () => e.sat.style.removeProperty('--sat-from');
+        const wa = anim(e.sat, [{ '--sat-p': '-16%' }, { '--sat-p': '120%' }], { duration: 380, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'none' });
+        if (wa) wa.finished.then(done, done); else done();
+      }
+    }
     e.sat.dataset.run = items[0].running ? '1' : '0';
     e.sat.dataset.n = String(items.length);
     // 폭은 이 자리의 레이어마다 따로 둔다 (두 자리가 서로 다른 폭을 가질 수 있다)

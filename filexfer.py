@@ -20,7 +20,8 @@ import threading
 import time
 
 CHUNK_BYTES = 192 * 1024
-WINDOW = 4                          # 확인(ack)을 받지 못한 채 보낼 수 있는 조각 수
+WINDOW = 16                         # 확인(ack)을 받지 못한 채 보낼 수 있는 조각 수(약 3MB). 4개였을 때는 폰 응답이 늦으면(화면 꺼짐 등) 속도가 그 대기에 묶였다
+SENT_MEMORY = 15 * 60                # 보낸 파일을 기억하는 시간(초)
 ACK_TIMEOUT = 40                    # 이 시간 동안 확인이 없으면 실패
 ACCEPT_TIMEOUT = 25
 DONE_TIMEOUT = 90
@@ -183,6 +184,7 @@ class Manager:
         self._lock = threading.Lock()
         self._in = {}
         self._out = {}
+        self._sent_recent = []          # [(크기, 확장자, 시각)] 최근에 폰으로 보낸 파일: 폰이 이것을 '새 사진'이라고 알려도 무시한다
         self._slots = threading.BoundedSemaphore(SLOTS)
 
     # ------------------------------------------------------------ 이벤트
@@ -217,8 +219,17 @@ class Manager:
             if len(self._out) >= MAX_QUEUED:
                 return False, "busy", ""
             self._out[fid] = o
+            self._sent_recent = [x for x in self._sent_recent if time.time() - x[2] < SENT_MEMORY][-99:]
+            self._sent_recent.append((size, os.path.splitext(path)[1].lower(), time.time()))
         threading.Thread(target=self._run_out, args=(o,), daemon=True, name="filexfer-out").start()
         return True, "", fid
+
+    def recently_sent(self, name, size):
+        """폰이 알려 온 새 사진·동영상이 방금 이 PC 가 보낸 파일인가(크기와 확장자가 같다). 폰에서는 같은 이름이 'x (1).mp4' 로 바뀔 수 있어 이름은 보지 않는다."""
+        ext = os.path.splitext(str(name or ""))[1].lower()
+        now = time.time()
+        with self._lock:
+            return any(sz == int(size or 0) and e == ext and now - t < SENT_MEMORY for sz, e, t in self._sent_recent)
 
     def _fail_out(self, o, error):
         with self._lock:

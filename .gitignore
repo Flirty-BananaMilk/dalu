@@ -28,3 +28,4 @@ dalu_api_keys.txt
 
 # 폰 앱 설치 파일(dalu-link 프로젝트에서 빌드해 복사한다): 바이너리는 저장소에 넣지 않고 설치 파일에만 넣는다
 dalu-link.apk
+pccall/build/

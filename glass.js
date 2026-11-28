@@ -54,7 +54,9 @@ const LG = (() => {
     const r = fr * MAP_RES, bezel = fbezel * MAP_RES;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
+    // willReadFrequently: 캔버스를 그래픽카드가 아닌 메모리에 둔다. 아래 toDataURL 이 그래픽카드에서 그림을 되읽으며 기다리지 않게 한다
+    // (확장 애니메이션 중 크기마다 부르는데, 첫 확장이나 그래픽카드가 바쁠 때 한 번에 250ms 까지 화면이 멈췄다).
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     const img = ctx.createImageData(w, h);
     const d = img.data;
     for (let y = 0; y < h; y++) {

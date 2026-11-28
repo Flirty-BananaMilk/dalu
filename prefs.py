@@ -10,6 +10,7 @@ import copy
 import json
 import os
 import sys
+import re
 import threading
 
 # 파이썬이 직접 읽는 설정 키와 기본값 (화면 전용 키는 여기에 없어도 된다: 저장은 통째로 병합해서 한다)
@@ -22,15 +23,16 @@ PY_DEFAULTS = {
     "extLrclib": True,
     "smtcOn": True,             # Cider 외 앱(윈도우 미디어 세션)의 곡을 표시/제어
     "mediaPriority": "auto",    # 둘 다 재생 중일 때: auto(보던 쪽 유지) | cider | other
-    "fullscreenMode": "yield",  # 전체화면 앱이 켜졌을 때: yield(항상 위를 풀어 비켜남) | hide(완전히 숨김) | hidepeek(숨기되 미디어 키를 누르면 잠깐 표시) | show(그대로)
+    "fullscreenMode": "yield",  # 전체화면 앱이 켜졌을 때: yield(노치 숨기기: 항상 위를 풀어 전체화면 앱 뒤로 물러남) | show(그대로 위에 둠)
     "winNotify": False,         # 윈도우 알림이 오면 보조 노치(작은 동그라미)로 알린다 (알림 내용은 읽지 않는다). 기본은 꺼짐
     "linkOn": False,            # Dalu Link(폰 앱) 연결을 쓴다: 켤 때만 이 PC 가 같은 네트워크의 폰 연결을 받는다
+    "presenceLock": False,      # 폰이 블루투스 범위를 벗어나면(30초 뒤 알리고 10초 뒤) 화면을 잠근다
+    "linkBt": True,             # 윈도우와 페어링된 폰이 블루투스로 접속해 오면 가까이 있다고 본다(자리 확인만: 알림·파일은 보내지 않는다)
     "linkRelayOn": False,       # 모바일 데이터 등 같은 네트워크가 아닌 폰도 중계 서버(암호화된 길)로 연결한다
     "linkRelay": "",            # (쓰지 않음: 예전 버전이 저장한 값이 있어도 읽기만 한다) 중계 서버는 기본 서버만 쓴다. 내용은 폰과 PC 사이에서 끝까지 암호화돼 서버는 읽지 못한다
     "linkClipPush": True,       # 이 PC 에서 복사한 글을 연결된 폰의 클립보드로도 보낸다(텍스트만, 비밀번호 관리자 '제외' 표시가 있으면 보내지 않음)
     "linkClipPull": True,       # 폰이 보낸 클립보드 글을 이 PC 의 클립보드에 넣는다
     "linkFileDir": "",          # 폰에서 받은 파일을 저장할 폴더(비우면 내 다운로드\Dalu)
-    "linkRemote": False,        # 폰 앱에서 이 PC 를 조작(재생·볼륨·잠금·화면 끄기·절전)하는 것을 허용한다(기본 꺼짐)
     "phoneNotifyOff": "",        # 노치에 띄우지 않을 폰 앱(패키지 이름을 쉼표로): 표시 방식이 '모두'일 때
     "phoneNotifyMode": "all",    # 폰 알림 표시 방식: all(모든 앱, 위에서 끈 앱만 뺀다) | picked(아래 '고른 앱'만)
     "phoneNotifyOn": "",         # 표시 방식이 '고른 앱만'일 때 띄울 폰 앱(패키지 이름을 쉼표로)
@@ -43,6 +45,9 @@ PY_DEFAULTS = {
     "phoneNotifyQuiet": False,   # 소리·진동이 없는(중요도 낮은) 폰 알림은 띄우지 않는다
     "linkNewPhoto": True,       # 폰에 새 사진·동영상이 생기면 노치로 알린다
     "linkFileAuto": True,       # 폰이 보낸 파일을 묻지 않고 받는다(연결된 내 폰만 보낼 수 있다)
+    "linkPcCallAuto": True,     # PC로 통화 중 소리 자동 선택: 폰에서 걸고 받은 통화는 폰으로, Dalu 에서 걸고 받은 통화는 PC 로
+    "pcCallMic": "",            # PC로 통화에 쓸 마이크(윈도우 녹음 장치 id). 비우면 윈도우 기본 통신 장치를 그대로 쓴다. 통화 중에만 바꾸고 끝나면 되돌린다
+    "linkPcCall": False,        # PC로 통화: 폰의 블루투스 핸즈프리를 윈도우에 등록해 폰에 온 전화를 이 PC 의 스피커·마이크로 받고 건다(구성요소 설치와 윈도우 승인 1회 필요). 기본 꺼짐
     "phoneCallMedia": "duck",   # 전화가 오거나 통화 중일 때 PC 소리: off(그대로) | duck(볼륨을 20% 로 줄임) | pause(재생 중이면 멈춤). 끝나면 되돌린다
     "phoneNotify": True,        # 폰(휴대폰과 연결)의 알림을 노치에 띄운다: 알림 내용을 이 PC 안에서만 보여 준다(저장·전송 없음)
     "winNotifyIgnore": "",      # 윈도우 알림을 동그라미로 알리지 않을 앱 이름(쉼표로 구분, 부분 일치, 예: chrome, discord)
@@ -62,8 +67,6 @@ PY_DEFAULTS = {
     "updateCheck": True,        # 앱을 켤 때와 6시간마다 공개 웹사이트의 version.json 하나를 읽어 새 버전이 나왔는지 알려 준다(설치 파일은 사용자가 누를 때만 받는다)
     "airpodsScan": False,       # 에어팟이 연결돼 있을 때 주변 블루투스 광고 신호를 들어 왼쪽/오른쪽/케이스 배터리를 읽는다(기본 꺼짐)
     "upNext": True,             # Cider 대기열의 다음 곡을 읽는다
-    "appFilterMode": "off",      # 다른 앱 미디어 필터: off | allow | block
-    "appFilterList": "",        # 쉼표로 구분한 앱 이름(부분 일치, 예: spotify, chrome)
     "pluginsEnabled": "",   # 사용자가 추가한 플러그인 id(쉼표). 기본은 비어 있어 플러그인 탭이 보이지 않는다
     "glassNotch": "controls",   # 노치 리퀴드 글래스: off | controls(안의 버튼·타일만) | full(+본체가 뒤 화면을 비춤)
     "monitor": 0,               # 노치를 띄울 모니터의 식별 번호 (0 = 주 모니터, 기본). 그 번호가 없으면 주 모니터
@@ -168,6 +171,29 @@ def clean_patch(patch):
     return out
 
 
+IMPORT_SKIP = ("calendarUrl", "pluginsEnabled", "linkFileDir")          # 남이 만든 설정 파일로 바뀌면 안 되는 것: 접속할 주소, 켤 플러그인, 받은 파일이 저장될 폴더
+
+
+def clean_imported(patch):
+    """가져온 설정 파일(clean_patch 를 거친 것)에서 위험할 수 있는 값을 뺀다. 알림음 파일은 이 PC 의 드라이브 경로(C: 로 시작)만 남긴다:
+    네트워크 공유 폴더 주소는 여는 것만으로 윈도우 로그인 정보가 그 서버에 전해질 수 있다."""
+    out = dict(patch)
+    s = out.get("settings")
+    if isinstance(s, dict):
+        s = {k: v for k, v in s.items() if k not in IMPORT_SKIP}
+        sound = s.get("soundFile")
+        if "soundFile" in s and sound != "" and not (isinstance(sound, str) and LOCAL_DRIVE_RE.match(sound)):
+            del s["soundFile"]
+        if s:
+            out["settings"] = s
+        else:
+            del out["settings"]
+    return out
+
+
+LOCAL_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/](?![\\/])")
+
+
 class Prefs:
     """파이썬 쪽이 읽는 설정의 메모리 사본. 스레드 안전."""
 
@@ -184,7 +210,7 @@ class Prefs:
                 merged.update(s)
             if "fullscreenMode" not in (s or {}) and isinstance(s, dict) and s.get("fullscreenYield") is False:
                 merged["fullscreenMode"] = "show"        # 예전 설정(전체화면 양보 끔)을 새 방식으로 옮긴다
-            if merged.get("fullscreenMode") not in ("yield", "hide", "hidepeek", "show"):
+            if merged.get("fullscreenMode") not in ("yield", "show"):          # 예전의 hide·hidepeek(숨기기) 는 yield(전체화면 앱 뒤로 물러남)로 옮긴다
                 merged["fullscreenMode"] = "yield"
             for hk in ("calendarUrl", "pluginsEnabled", "soundFile"):
                 merged[hk] = str(merged.get(hk) or "")[:MAX_STRING]
@@ -202,9 +228,6 @@ class Prefs:
                 merged["soundVolume"] = max(10, min(200, int(round(float(merged.get("soundVolume", 80))))))
             except Exception:
                 merged["soundVolume"] = 80
-            if merged.get("appFilterMode") not in ("off", "allow", "block"):
-                merged["appFilterMode"] = "off"
-            merged["appFilterList"] = str(merged.get("appFilterList") or "")[:MAX_STRING]
             merged["winNotifyIgnore"] = str(merged.get("winNotifyIgnore") or "")[:MAX_STRING]
             if merged.get("lang") not in LANGS:
                 merged["lang"] = "ko"

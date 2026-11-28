@@ -59,19 +59,6 @@ def is_excluded(aumid, exclude=EXCLUDE_APPS):
     return any(x in low for x in exclude)
 
 
-def parse_filter_list(text):
-    """'spotify, chrome ; vlc' -> ['spotify', 'chrome', 'vlc'] (소문자, 빈 항목 제외)"""
-    return [p.strip().lower() for p in re.split(r"[,;\n]", text or "") if p.strip()]
-
-
-def passes_filter(aumid, mode, names):
-    """앱 필터. mode: 'off' | 'allow'(목록에 있는 앱만) | 'block'(목록에 있는 앱은 제외). 목록이 비면 필터 없음과 같다."""
-    if mode not in ("allow", "block") or not names:
-        return True
-    hit = any(n in (aumid or "").lower() or n in app_label(aumid).lower() for n in names)
-    return hit if mode == "allow" else not hit
-
-
 def pick_session(entries, current_id=None):
     """entries: [(app_id, is_playing)]. 재생 중인 세션이 있으면 그중(지금 쓰던 게 아직 재생 중이면 그것, 아니면 첫 번째),
     없으면 지금 쓰던 세션(일시정지 상태로 계속 보여 준다), 그것도 없으면 첫 번째. 비어 있으면 None."""
@@ -158,8 +145,6 @@ class MediaSessionService:
         self._art = ""
         self._art_tries = 0
         self._manager = None
-        self.filter_mode = "off"       # 설정에서 바꾼다 (다른 스레드에서 대입해도 안전: 단순 참조 교체)
-        self.filter_names = []
 
     # ------------------------------------------------------------------ 외부 API
     def start(self):
@@ -296,7 +281,7 @@ class MediaSessionService:
         for s in manager.get_sessions():
             try:          # 세션 하나가 막 사라지는 중이라 읽기에 실패해도 다른 세션까지 못 보지 않게
                 app_id = s.source_app_user_model_id
-                if is_excluded(app_id, self._exclude) or not passes_filter(app_id, self.filter_mode, self.filter_names):
+                if is_excluded(app_id, self._exclude):
                     continue
                 playing = s.get_playback_info().playback_status == PlaybackStatus.PLAYING
             except Exception:

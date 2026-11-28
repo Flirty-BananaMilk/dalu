@@ -12,6 +12,7 @@
 자세한 규약은 dalu-link/DESIGN.md.
 """
 import asyncio
+import btlink
 import datetime
 import hashlib
 import hmac
@@ -374,7 +375,7 @@ class ApkServer:
 class LinkServer:
     """asyncio TLS 서버를 별도 스레드에서 돌린다. on_event(dict) 는 폰이 보낸 메시지(notif / notif_gone / battery ...)와 연결 변화를 받는다."""
 
-    def __init__(self, directory, on_event=None, log=None, pc_name=None, discovery_port=DISCOVERY_PORT):
+    def __init__(self, directory, on_event=None, log=None, pc_name=None, discovery_port=DISCOVERY_PORT, bt=True):
         self._dir = directory
         self._disc_port = discovery_port
         self._disc_stop = threading.Event()
@@ -393,6 +394,9 @@ class LinkServer:
         self._room_lock = threading.Lock()
         self._relay_task = None
         self._relay_pipes = 0
+        self._presence = {}                           # id -> 블루투스 연결 표식(가까이 있는 폰)
+        self._bt_wanted = bool(bt)                    # 블루투스(페어링된 폰)로도 받을지
+        self._bt = None                               # btlink.BtListener
         self._unauth = 0                              # 인증 전인 연결 수
         self._relay_pipe_tasks = set()                # 열려 있는 중계 데이터 연결 작업(중계를 끄면 함께 끊는다)
         self.relay_state = "off"                      # off | connecting | online | offline | error
@@ -489,6 +493,8 @@ class LinkServer:
             loop.call_soon_threadsafe(self._shutdown)
 
     def _shutdown(self):
+        if self._bt is not None:
+            self._bt.stop()
         if self._server is not None:
             self._server.close()
         for s in list(self._sessions.values()):
@@ -530,6 +536,7 @@ class LinkServer:
             self._log(f"link: listening on port {self.port}")
             self._ready.set()
             self._relay_apply()
+            self._bt_apply()
             loop.run_forever()
         except Exception as e:
             self.error = repr(e)
@@ -541,6 +548,27 @@ class LinkServer:
             except Exception:
                 pass
             self._loop = None
+
+    # ---- 블루투스(선택): 같은 네트워크도 중계도 없을 때 윈도우와 페어링된 폰이 직접 접속
+    def set_bt(self, on):
+        """블루투스로 받기를 켜고 끈다(어느 스레드에서든)."""
+        self._bt_wanted = bool(on)
+        loop = self._loop
+        if loop is not None:
+            loop.call_soon_threadsafe(self._bt_apply)
+
+    def bt_info(self):
+        b = self._bt
+        return {"state": b.state if b is not None else "off", "address": b.address if b is not None else ""}
+
+    def _bt_apply(self):
+        if self._bt_wanted:
+            if self._bt is None:
+                self._bt = btlink.BtListener(self._loop, lambda: self.port, self._log)
+            if self._bt.state != "on":
+                self._loop.create_task(self._bt.start())
+        elif self._bt is not None:
+            self._bt.stop()
 
     # ---- 중계 서버(선택): 모바일 데이터처럼 직접 닿지 않는 폰을 위해
     def _room_id(self):
@@ -758,10 +786,16 @@ class LinkServer:
                 await _write(writer, {"t": "deny", "reason": "id"})
                 return
             welcome = {"t": "welcome", "v": PROTOCOL, "pc": self._pc_name}
+            if self._bt is not None and self._bt.state == "on" and self._bt.address:
+                welcome["bt"] = self._bt.address
             if self._relay_url:
                 welcome["relay"] = {"url": self._relay_url, "room": self._room_id()}
             token = hello.get("token")
             secret = hello.get("secret")
+            presence = hello.get("via") == "bt"          # 블루투스로 온 연결은 '폰이 가까이 있다'는 신호만 나른다(알림·클립보드·파일은 받지도 보내지도 않는다)
+            if presence and token:
+                await _write(writer, {"t": "deny", "reason": "bt-pair"})          # 페어링은 블루투스로 하지 않는다
+                return
             if token:
                 with self._lock:
                     now = time.time()
@@ -790,6 +824,9 @@ class LinkServer:
             await _write(writer, welcome)
             self._unauth -= 1          # 인증을 마쳤다: 이제 인증 전 연결 수에서 뺀다
             counted = False
+            if presence:
+                await self._presence_session(dev_id, name, reader, writer)
+                return
             old = self._sessions.get(dev_id)
             sess = _Session(dev_id, name, writer)
             try:                                                  # 폰 앱의 버전(없으면 0: 업데이트 기능이 없는 옛 버전)
@@ -839,6 +876,31 @@ class LinkServer:
                 writer.close()
             except Exception:
                 pass
+
+
+    async def _presence_session(self, dev_id, name, reader, writer):
+        """블루투스로 이어진 폰: 연결돼 있는 동안 '가까이 있음'. ping 에만 답하고 그 밖의 메시지는 모두 버린다."""
+        token = object()
+        self._presence[dev_id] = token
+        self._on_event({"t": "presence", "id": dev_id, "name": name, "near": True})
+        try:
+            while True:
+                line = await asyncio.wait_for(reader.readline(), IDLE_TIMEOUT)
+                if not line:
+                    break
+                try:
+                    m = json.loads(line.decode("utf-8"))
+                except Exception:
+                    continue
+                if isinstance(m, dict) and m.get("t") == "ping":
+                    await _write(writer, {"t": "pong"})
+        finally:
+            if self._presence.get(dev_id) is token:
+                del self._presence[dev_id]
+                self._on_event({"t": "presence", "id": dev_id, "name": name, "near": False})
+
+    def presence_ids(self):
+        return list(self._presence)
 
 
 class _Session:

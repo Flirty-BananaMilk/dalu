@@ -969,6 +969,9 @@ function handleSysEvent(e) {
     case 'prefs':
       applyPrefPatch(e.patch);
       break;
+    case 'warmup':
+      warmUp();
+      break;
     case 'prefs_reset':
       reloadPrefs();
       break;
@@ -1031,6 +1034,15 @@ function handleSysEvent(e) {
       break;
     case 'phone_notify':
       if (typeof phoneNotifyIn === 'function') phoneNotifyIn(e);
+      break;
+    case 'phone_away':          // 폰이 멀어졌다: 곧 화면을 잠근다고 알린다(폰이 돌아오면 phone_back 으로 취소)
+      notify({ icon: 'phone', tone: 'red', title: t('phoneAway'), sub: t('phoneAwaySub', { n: Math.max(1, e.sec | 0) }), ms: Math.max(3000, (e.sec | 0) * 1000), key: 'phone_away' });
+      break;
+    case 'phone_back':
+      notify({ icon: 'phone', tone: 'blue', title: t('phonePresBack'), sub: t('phonePresBackSub'), ms: 2600, key: 'phone_away' });
+      break;
+    case 'pc_call':          // PC로 통화(윈도우 핸즈프리) 상태가 바뀜: 2초 폴링을 기다리지 않고 바로 반영한다(받은 직후 보류·키패드가 늦게 튀어나오지 않게)
+      if (typeof phonePcIn === 'function') phonePcIn(e);
       break;
     case 'phone_notify_gone':
       if (typeof phoneNotifyGone === 'function') phoneNotifyGone(e);
@@ -1097,6 +1109,7 @@ let upNextShownFor = '';
 function checkUpNext(res) {
   const s = store.settings;
   if (!s.upNext || !res.next || !res.isPlaying || isExpanded || !state.trackId) return;
+  if ((res.repeat || state.repeat) === 'one') return;          // 한 곡 반복 중에는 다음 곡이 나오지 않으니 알리지 않는다
   const left = (res.duration || 0) - (res.currentTime || 0);
   if (!(res.duration > 30) || left > clampN(s.upNextSec, 5, 60, 12) || left < 1.5) return;
   if (upNextShownFor === state.trackId) return;

@@ -688,6 +688,10 @@ function updateSourceBtn(res) {
 }
 
 function initSource() {
+  // 버튼 폭은 처음 한 번만 재면 그 뒤에 바뀐 폭(글자 교체 연출 중, 글래스 렌즈 적용, 글자 크기·시스템 글꼴)을 놓친다 → 폭이 바뀔 때마다 --srcw 를 다시 맞춘다
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => { const w = $('srcBtn').offsetWidth; if (w > 0) document.documentElement.style.setProperty('--srcw', Math.ceil(w) + 'px'); }).observe($('srcBtn'));
+  }
   $('srcBtn').addEventListener('click', async (e) => {
     e.stopPropagation();
     const next = $('srcBtn').dataset.next;

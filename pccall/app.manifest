@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <!-- 희소 패키지 신원: 이 exe 가 어느 패키지·앱 항목으로 실행되는지 알려 준다(pkg\AppxManifest.xml 의 Identity·Application 과 일치해야 함) -->
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1" publisher="CN=Dalu PcCall" packageName="Dalu.PcCall" applicationId="DaluCall" />
+</assembly>

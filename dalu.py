@@ -77,6 +77,14 @@ try:
 except Exception:      # 없어도 앱은 돌아간다 (폰 화면 보기만 빠진다)
     phonemirror = None
 try:
+    import micdev
+except Exception:      # 없어도 앱은 돌아간다 (통화 마이크 고르기만 빠진다)
+    micdev = None
+try:
+    import pccall
+except Exception:      # 없어도 앱은 돌아간다 (PC로 통화만 빠진다)
+    pccall = None
+try:
     import filexfer
 except Exception:      # 없어도 앱은 돌아간다 (폰과 파일 주고받기만 빠진다)
     filexfer = None
@@ -227,7 +235,9 @@ def topmost_buried(hwnd, user32=None):
     return False
 
 
-APP_VERSION = "1.1.1"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
+PRESENCE_AWAY_SEC = 30          # 폰과 블루투스가 끊긴 뒤 이만큼 지나야 '멀어졌다'고 본다(잠깐 끊김은 무시)
+PRESENCE_LOCK_SEC = 10          # 멀어졌다고 알린 뒤 화면을 잠그기까지(그 사이 폰이 돌아오면 취소)
+APP_VERSION = "1.2.0"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
 SETTINGS_W = 980
 SETTINGS_H = 680
 
@@ -385,7 +395,6 @@ class IslandAPI:
         self._mon_key = None
         self._boost_until = 0.0
         self._forced_source = None      # 사용자가 노치에서 직접 고른 소스('cider'|'smtc'). 그 소스에 곡이 없어지면 해제
-        self._peek_hide_timer = None
         # 클립보드 기록 (설정에서 켠 경우에만 읽는다)
         self._clip = clipwatch.ClipHistory()
         self._call_media = None         # 통화 중 PC 소리를 줄이거나 멈춘 기록(끝나면 되돌린다)
@@ -421,7 +430,22 @@ class IslandAPI:
         self._copy_job = None           # 폰 사진 '복사' 진행 중인 작업(받은 파일을 모아 클립보드에 올린다)
         self._copy_lock = threading.Lock()
         self._link = None               # Dalu Link(폰 앱) 서버: 설정에서 켰을 때만 만든다
-        self._apk = None                # 폰 앱 설치 파일을 LAN 으로 내려 주는 작은 서버(설정 화면에서 요청했을 때만)
+        self._pc = None                 # PC로 통화(블루투스 핸즈프리) 도우미 관리자: 설정에서 켰을 때만 만든다
+        self._pc_lock = threading.RLock()
+        self._mic_orig = None           # 통화 중 마이크를 바꾸기 전의 기본 통신 녹음 장치 id(바꾸지 않았으면 None)
+        self._mic_busy = False
+        self._mic_lock = threading.Lock()          # 마이크 바꾸기/되돌리기가 서로 겹치지 않게
+        self._pc_plan = None            # 지금 통화의 소리 자동 선택 상태(_pc_route_policy)
+        self._pc_manual = False         # 이 통화에서 소리 단추를 눌렀다: 자동 선택 안 함
+        self._pc_idle_at = None
+        self._pc_ended_at = 0.0         # 폰이 통화 끝을 알린 시각: 직후에 늦게 오는 윈도우 이벤트는 무시
+        self._pc_call_sig = ""
+        self._pc_origin_until = 0.0     # Dalu 에서 걸거나 받은 직후 이 시각까지는 '소리를 PC 로' 원하는 통화다(그 밖의 통화는 폰에서 시작한 것)
+        self._pc_routed_id = None       # 소리 위치를 이미 정한 통화(통화마다 한 번만 정한다: 통화 중에 사용자가 바꾼 것을 덮어쓰지 않는다)
+        self._pc_auto_tried = False     # 켜고 나서 자동 설치를 이미 시도했는가(승인 창이 끝없이 뜨지 않게 켤 때마다 한 번만)
+        self._pc_setup = {"busy": False, "ok": None, "step": "", "error": ""}      # 구성요소 설치(승인 포함) 진행 상황
+        self._pc_state = {"t": 0.0, "files": False, "trusted": False, "registered": False, "version": ""}   # 설치 상태 캐시(파워셸이라 느림)
+        self._apk = None               # 폰 앱 설치 파일을 LAN 으로 내려 주는 작은 서버(설정 화면에서 요청했을 때만)
         self._link_info = {"battery": None, "charging": None, "name": "", "ringer": None, "dnd": None, "policy": None, "missed": 0, "missed_ack": 0, "call": None}
         self._phone_asked = 0.0         # JS 가 마지막으로 휴대폰 상태를 물어본 시각
         self._capwatch = None
@@ -430,7 +454,7 @@ class IslandAPI:
                                                       enabled=lambda: self._prefs.get("captureNotch") == "auto" and self._desk._on, log=log)
             self._capwatch.start()
         self._apply_prefs()            # 위에서 만든 서비스(클립보드/캘린더/버즈/SMTC)에 설정을 반영
-        self._monitor.start()          # 시스템 감시는 맨 나중에 시작한다: 시작하자마자 부르는 콜백이 아직 안 만들어진 필드(_peek_hide_timer, _desk 등)를 건드리지 않게
+        self._monitor.start()          # 시스템 감시는 맨 나중에 시작한다: 시작하자마자 부르는 콜백이 아직 안 만들어진 필드(_desk 등)를 건드리지 않게
         threading.Thread(target=self._monitor_watch, daemon=True, name="monitor-watch").start()
 
         # Start low-latency background polling thread
@@ -550,8 +574,14 @@ class IslandAPI:
 
             time.sleep(POLL_BOOST_INTERVAL if time.monotonic() < self._boost_until else POLL_INTERVAL)
 
-    def _refresh_up_next(self, track_id):
-        """Cider 대기열의 다음 곡. 곡이 바뀐 직후와 이후 15초마다 갱신한다(대기열이 바뀔 수 있으므로)."""
+    def _refresh_up_next(self, track_id, repeat="none"):
+        """Cider 대기열의 다음 곡. 곡이 바뀐 직후와 이후 15초마다 갱신한다(대기열이 바뀔 수 있으므로).
+        한 곡 반복 중에는 다음 곡이 나오지 않으므로 '다음 곡'을 비우고 다음 곡 가사도 미리 받지 않는다(반복을 풀면 바로 다시 읽는다)."""
+        if repeat == "one":
+            self._next_for = None
+            with self._lock:
+                self._last_state["next"] = None
+            return
         now = time.monotonic()
         if track_id == self._next_for and now - self._next_at < 15:
             return
@@ -639,7 +669,7 @@ class IslandAPI:
         elif src == "cider" and cider:
             self._apply_playback(cider)
             if hasattr(self._client, "get_up_next"):          # '다음 곡' 표시를 꺼 두어도 다음 곡 가사는 미리 받아 둔다(표시만 끈다)
-                self._refresh_up_next(cider.get("trackId"))
+                self._refresh_up_next(cider.get("trackId"), cider.get("repeat"))
         elif self._last_state.get("source") in ("smtc", "phone"):
             self._clear_track()          # 보던 앱이 꺼졌다: 곡 정보를 비워 시계로 돌아가게 한다
         elif self._misses == MISS_LIMIT:
@@ -702,6 +732,11 @@ class IslandAPI:
                              daemon=True, name="ext-lyrics").start()
         elif track_changed:
             hit = self._lyrics_cache.get(lyricscache.key_for(t_id, pb.get("catalogId", "")))
+            if hit is not None and lyric_providers is not None:
+                try:
+                    hit = lyric_providers.apply_background(hit)
+                except Exception:
+                    pass
             if hit is not None and self._commit_lyrics(t_id, hit):
                 log(f"Track changed: {title} - {artist} (id: {t_id}) -> lyrics from memory ({len(hit.get('lines', []))} lines, no request)")
             else:
@@ -777,6 +812,11 @@ class IslandAPI:
         except Exception as e:
             log(f"get_lyrics error for {title}: {e!r}")
             return "fail"
+        if lyrics and lyric_providers is not None:
+            try:
+                lyrics = lyric_providers.apply_background(lyrics)          # 본 줄 안의 소괄호 가사('... (Ooh)')도 보조 가사로
+            except Exception as e:
+                log(f"lyrics background split error: {type(e).__name__}")
         if lyrics:
             self._lyrics_cache.put(lyricscache.key_for(track_id, catalog_id), lyrics)
             if self._commit_lyrics(track_id, lyrics):
@@ -875,8 +915,6 @@ class IslandAPI:
     # 시스템 이벤트 / 전체화면
     # ------------------------------------------------------------------
     def _push_event(self, event):
-        if event.get("type") == "media_key":
-            self._peek_over_fullscreen()
         with self._events_lock:
             self._events.append(event)
             del self._events[:-EVENT_QUEUE_MAX]
@@ -999,53 +1037,29 @@ class IslandAPI:
             if not hwnd:
                 return
             if self._game:
-                self._cancel_peek_hide()
                 ctypes.windll.user32.ShowWindow(hwnd, SW_HIDE)
             else:
-                # 전체화면 숨김 모드로 이미 숨겨 둔 경우는 그 규칙을 따른다
-                if not (self._fullscreen and self._prefs.get("fullscreenMode") in ("hide", "hidepeek")):
-                    ctypes.windll.user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+                ctypes.windll.user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
                 self._apply_desk()
             log(f"Game {'detected: ' + self._game if self._game else 'gone'}; notch {'hidden' if self._game else 'shown'}.")
         except Exception as e:
             log(f"_on_game error: {e!r}")
 
     def _on_fullscreen(self, is_fullscreen):
-        """전체화면 앱이 켜졌을 때의 동작(설정 fullscreenMode):
-        yield 항상 위를 풀어 비켜남 / hide 완전히 숨김 / hidepeek 숨기되 미디어 키를 누르면 잠깐 표시 / show 그대로."""
+        """전체화면 앱이 켜졌을 때의 동작(설정 fullscreenMode): yield 노치 숨기기(항상 위를 풀어 전체화면 앱 뒤로 물러남) / show 그대로 위에 둠."""
         self._fullscreen = is_fullscreen
         mode = self._prefs.get("fullscreenMode")
         try:
             hwnd = self._get_hwnd()
             if not hwnd:
                 return
-            hidden = is_fullscreen and mode in ("hide", "hidepeek")
             yielded = is_fullscreen and mode == "yield"
-            if not hidden:
-                self._cancel_peek_hide()
-                self._show_window(True)
+            self._show_window(True)
             set_topmost(hwnd, not yielded)
-            if hidden:
-                self._show_window(False)
             log(f"Full-screen app {'detected' if is_fullscreen else 'gone'} (mode={mode}): "
-                + ("hidden." if hidden else "stepping aside." if yielded else "on top."))
+                + ("stepping aside." if yielded else "on top."))
         except Exception as e:
             log(f"_on_fullscreen error: {e!r}")
-
-    def _cancel_peek_hide(self):
-        t, self._peek_hide_timer = self._peek_hide_timer, None
-        if t is not None:
-            t.cancel()
-
-    def _peek_over_fullscreen(self):
-        """hidepeek: 전체화면 중에 미디어 키를 눌렀을 때 노치를 4초 보여 준다."""
-        if not (self._fullscreen and self._prefs.get("fullscreenMode") == "hidepeek"):
-            return
-        self._cancel_peek_hide()
-        self._show_window(True)
-        self._peek_hide_timer = threading.Timer(4.0, lambda: self._fullscreen and self._show_window(False))
-        self._peek_hide_timer.daemon = True
-        self._peek_hide_timer.start()
 
     # ------------------------------------------------------------------
     # 저장소 (설정, 할 일, 물 기록, 선반) — 이 PC 의 data.json 에만 저장한다
@@ -1143,6 +1157,7 @@ class IslandAPI:
                 self._bt.set_enabled(bool(self._prefs.get("btDevices")))
                 self._bt.set_airpods_scan(bool(self._prefs.get("airpodsScan")))
             self._link_sync()
+            self._pccall_sync()
             self._link_push_filter()
             self._link_push_media()
             if not (self._prefs.get("linkOn") and self._prefs.get("linkMirror")) and self._mirror_win is not None:
@@ -1153,9 +1168,6 @@ class IslandAPI:
                     self._mirror_send({"t": "scr_start", "control": False})
             self._clipwatch.enabled = bool(self._prefs.get("clipboardOn")) and not self._tab_hidden("clip")      # 클립보드 탭이 꺼져 있으면 기록도 하지 않는다(보이지 않는 곳에서 모으지 않게)
             self._cal.set_source(self._prefs.get("calendarUrl"))
-            if self._smtc is not None and smtc is not None:
-                self._smtc.filter_mode = self._prefs.get("appFilterMode")
-                self._smtc.filter_names = smtc.parse_filter_list(self._prefs.get("appFilterList"))
             self._apply_desk()
             if getattr(self, "_mon_key", None) is not None and abs(self._ui_scale() - getattr(self, "_ui_scale_applied", 1.0)) > 1e-6:
                 threading.Thread(target=self.apply_ui_scale, daemon=True, name="ui-scale").start()
@@ -1170,14 +1182,14 @@ class IslandAPI:
     # 노치 본체 유리(glassNotch = full): 노치 뒤의 화면을 찍어 화면(HTML)에 넘긴다 (deskcap.py)
     # ------------------------------------------------------------------
     def _desk_rect(self):
-        """노치 뒤 화면에서 찍을 영역(물리 픽셀): 창 가운데 위쪽의 1040x210(CSS px = 창 너비. 탭 아이콘 독이 열린 가장 큰 노치와, 옆으로 나온 폭이 넓은 보조 노치까지 덮는다). 창이 숨겨져 있으면 None."""
+        """노치 뒤 화면에서 찍을 영역(물리 픽셀): 창 가운데 위쪽의 1040x280(CSS px = 창 너비. 탭 아이콘 독이 열린 가장 큰 노치와, 옆으로 나온 폭이 넓은 보조 노치까지 덮는다). 창이 숨겨져 있으면 None."""
         hwnd = self._get_hwnd()
         if not hwnd or not ctypes.windll.user32.IsWindowVisible(hwnd):
             return None
         rc = wintypes.RECT()
         ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rc))
         dpr = self._notch_scale()
-        w, h = int(1040 * dpr), int(210 * dpr)
+        w, h = int(1040 * dpr), int(280 * dpr)
         return int((rc.left + rc.right) / 2 - w / 2), rc.top, w, h
 
     def _desk_push(self, url):
@@ -1481,6 +1493,17 @@ class IslandAPI:
 
     AUTO_RECORD_SECONDS = 1800             # 엔비디아 녹화 단축키(Alt+F9)로 켠 캡처 모드의 안전 한도
 
+    def ui_slow(self, worst, frames, since):
+        """노치 확장 애니메이션이 끊겼을 때 화면이 알려 주는 숫자를 로그에 남긴다(원인 추적용, 5초에 한 번까지)."""
+        try:
+            now = time.monotonic()
+            if now - getattr(self, "_ui_slow_at", -99.0) < 5:
+                return
+            self._ui_slow_at = now
+            log(f"ui: notch expand stuttered: worst frame {int(worst)} ms, {int(frames)} slow frames, {int(since)} s since the last expand")
+        except Exception:
+            pass
+
     def capture_mode(self, seconds=15):
         """리퀴드 글래스 '전체'는 노치 창을 화면 캡처에서 빼 둔다(자기 자신을 비추지 않으려고). 스크린샷/녹화가 시작되면(capturewatch)
         seconds 초 동안 뒤 화면을 얼려 두고 노치가 캡처에 보이게 한 뒤, 자동으로 원래대로 돌아간다. 조용히(알림 없이) 동작한다.
@@ -1635,7 +1658,7 @@ class IslandAPI:
         """파일에서 읽은 설정을 검증해 적용한다 (clean_patch 가 허용한 섹션/값 형태만). 가져온 키 개수를 돌려준다."""
         if not isinstance(payload, dict) or payload.get("format") != self.EXPORT_MARK:
             return {"status": "error", "message": "not a settings file"}
-        patch = prefs.clean_patch({k: payload.get(k) for k in ("settings", "pomo", "water")})
+        patch = prefs.clean_imported(prefs.clean_patch({k: payload.get(k) for k in ("settings", "pomo", "water")}))          # 주소·플러그인·저장 폴더처럼 위험할 수 있는 값은 가져오지 않는다
         if not patch:
             return {"status": "error", "message": "nothing to import"}
         res = self.settings_patch(patch)
@@ -2384,6 +2407,7 @@ class IslandAPI:
         """폰이 보낸 재생 정보(phone_media). 설정에서 꺼 두었으면 버린다."""
         if not self._prefs.get("phoneMedia"):
             return
+        self._pm_dev = e.get("device")
         if e.get("none"):
             self._pm = None
             return
@@ -2645,7 +2669,7 @@ class IslandAPI:
           with self._link_lock:
             want = bool(self._prefs.get("linkOn"))
             if want and self._link is None:
-                srv = linkserver.LinkServer(os.path.join(ISLAND_DIR, "link"), on_event=self._on_link_event, log=log, pc_name=os.environ.get("COMPUTERNAME") or "PC")
+                srv = linkserver.LinkServer(os.path.join(ISLAND_DIR, "link"), on_event=self._on_link_event, log=log, pc_name=os.environ.get("COMPUTERNAME") or "PC", bt=bool(self._prefs.get("linkBt", True)))
                 srv.set_relay(self._relay_wanted())
                 srv.start()
                 if srv.port:
@@ -2654,6 +2678,7 @@ class IslandAPI:
                     log(f"link: the server did not start ({srv.error})")
             elif want and self._link is not None:
                 self._link.set_relay(self._relay_wanted())
+                self._link.set_bt(bool(self._prefs.get("linkBt", True)))
             elif not want and self._link is not None:
                 self._link.stop()
                 self._link = None
@@ -2666,6 +2691,66 @@ class IslandAPI:
         if not self._prefs.get("linkRelayOn"):
             return ""
         return linkserver.RELAY_DEFAULT
+
+    @staticmethod
+    def _notif_picture(raw):
+        """폰 알림에 실려 온 사진·스티커(작은 JPEG/PNG, base64) -> 화면에 쓸 data URL. 형식(앞부분 바이트)과 크기를 확인하고, 이상하면 ''(사진 없음).
+        화면에만 쓰고 저장하지 않으며, 로그에는 길이만 남긴다."""
+        if not isinstance(raw, str) or not raw or len(raw) > 120000 or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", raw):
+            return ""
+        try:
+            head = base64.b64decode(raw[:24] + "=" * (-len(raw[:24]) % 4))[:8]
+        except Exception:
+            return ""
+        if head[:3] == b"\xff\xd8\xff":
+            mime = "image/jpeg"
+        elif head[:8] == b"\x89PNG\r\n\x1a\n":
+            mime = "image/png"
+        else:
+            return ""                                          # 사진으로 보이지 않는 것(다른 형식·깨진 값)은 버린다
+        return f"data:{mime};base64,{raw}"
+
+    _phone_near = False             # 블루투스로 이어져 있는지(폰이 가까이 있는지)
+    _presence_timer = None
+    _presence_warned = False
+
+    def _presence_changed(self, near):
+        """폰의 블루투스 자리 확인 연결이 생기거나 끊겼다. 설정 presenceLock 이 켜져 있으면: 30초 동안 멀어져 있으면 알리고, 10초 뒤 화면을 잠근다(폰이 돌아오면 취소)."""
+        was = self._phone_near
+        self._phone_near = near
+        t = self._presence_timer
+        if t is not None:
+            t.cancel()
+            self._presence_timer = None
+        if near:
+            if self._presence_warned:
+                self._presence_warned = False
+                self._push_event({"type": "phone_back"})
+            return
+        if was and self._prefs.get("presenceLock") and getattr(self, "_link", True) is not None:          # Dalu Link 를 끄면서 끊긴 경우(_link 가 None)는 멀어진 게 아니다
+            self._presence_timer = threading.Timer(PRESENCE_AWAY_SEC, self._presence_warn)
+            self._presence_timer.daemon = True
+            self._presence_timer.start()
+
+    def _presence_warn(self):
+        if self._phone_near or not self._prefs.get("presenceLock"):
+            return
+        self._presence_warned = True
+        self._push_event({"type": "phone_away", "sec": PRESENCE_LOCK_SEC})
+        self._presence_timer = threading.Timer(PRESENCE_LOCK_SEC, self._presence_lock)
+        self._presence_timer.daemon = True
+        self._presence_timer.start()
+
+    def _presence_lock(self):
+        self._presence_timer = None
+        self._presence_warned = False
+        if self._phone_near or not self._prefs.get("presenceLock"):
+            return
+        try:
+            ctypes.windll.user32.LockWorkStation()          # 화면 잠금만 한다(로그인 해제·로그아웃은 하지 않는다)
+            log("presence: the phone moved away, the screen was locked")
+        except Exception as ex:
+            log(f"presence: lock failed ({type(ex).__name__})")
 
     def _on_link_event(self, e):
         """폰 앱이 보낸 것: 알림은 노치의 알림 팝업(답장 카드)으로, 배터리·연결 변화는 상태로. 알림 내용은 저장하지 않고 로그에는 길이만 남긴다."""
@@ -2682,17 +2767,20 @@ class IslandAPI:
                     return                                    # 연결할 때 지금 떠 있는 알림을 한꺼번에 보내 준다: 팝업은 새 알림만(설정에서 끄면 띄우지 않는다)
                 title, text, app = str(e.get("title", "")), str(e.get("text", "")), str(e.get("app", ""))
                 msgs = []
-                for m in (e.get("messages") if isinstance(e.get("messages"), list) else [])[-12:]:
-                    if isinstance(m, dict) and str(m.get("text", "")).strip():
-                        msgs.append({"sender": str(m.get("sender", ""))[:80], "text": str(m.get("text", ""))[:500]})
+                raw_msgs = (e.get("messages") if isinstance(e.get("messages"), list) else [])[-12:]
+                img_aware = any(isinstance(m, dict) and "img" in m for m in raw_msgs)          # 새 폰 앱: 메시지마다 '이미지 메시지인가'를 알려 준다(옛 폰 앱은 안 알려 준다)
+                for m in raw_msgs:
+                    if isinstance(m, dict) and (str(m.get("text", "")).strip() or m.get("img") is True):
+                        msgs.append({"sender": str(m.get("sender", ""))[:80], "text": str(m.get("text", ""))[:500], "img": m.get("img") is True})
                 icon = ""
                 raw_icon = str(e.get("icon", ""))
                 if raw_icon and len(raw_icon) <= 32000 and re.fullmatch(r"[A-Za-z0-9+/=]+", raw_icon):          # 앱 아이콘(PNG): base64 글자만 통과시킨다
                     icon = "data:image/png;base64," + raw_icon
-                log(f"link notification: app_len={len(app)} title_len={len(title)} text_len={len(text)} messages={len(msgs)} conv_len={len(str(e.get('conv', '')))} group={bool(e.get('group'))} reply={bool(e.get('canReply'))}")
+                pic = self._notif_picture(e.get("pic"))
+                log(f"link notification: app_len={len(app)} title_len={len(title)} text_len={len(text)} messages={len(msgs)} conv_len={len(str(e.get('conv', '')))} group={bool(e.get('group'))} reply={bool(e.get('canReply'))} pic={len(pic)}")
                 self._push_event({"type": "phone_notify", "id": abs(hash(str(e.get("key", "")) + str(e.get("time", 0)))) % 1000000007, "app": app, "sender": title, "body": text,
                                   "kind": "app", "lines": [app, title, text], "key": str(e.get("key", "")), "pkg": str(e.get("pkg", ""))[:120], "canReply": bool(e.get("canReply")), "source": "link",
-                                  "messages": msgs, "group": bool(e.get("group")), "conv": str(e.get("conv", ""))[:120], "icon": icon})
+                                  "messages": msgs, "group": bool(e.get("group")), "conv": str(e.get("conv", ""))[:120], "icon": icon, "pic": pic, "imgAware": img_aware, "acts": self._notif_acts(e.get("acts"))})
             elif t == "notif_gone":
                 self._push_event({"type": "phone_notify_gone", "key": str(e.get("key", ""))})
             elif t == "phone_media":
@@ -2708,8 +2796,6 @@ class IslandAPI:
             elif t == "battery":
                 self._link_info["battery"] = int(e.get("level", 0))
                 self._link_info["charging"] = bool(e.get("charging"))
-            elif t == "pc_cmd":
-                threading.Thread(target=self._on_pc_cmd, args=(e,), daemon=True, name="link-pc-cmd").start()      # 연결을 처리하는 스레드를 붙잡지 않는다
             elif t == "new_media":
                 if not self._prefs.get("linkNewPhoto"):
                     return
@@ -2721,6 +2807,11 @@ class IslandAPI:
                                           "dur": int(it.get("dur") or 0), "th": ("data:image/jpeg;base64," + str(it["th"])[:60000]) if it.get("th") else ""})
                         except (TypeError, ValueError, KeyError):
                             pass
+                if items and self._files is not None:          # 방금 이 PC 에서 보낸 파일(폰의 다운로드/Dalu)은 '새 사진'이 아니다
+                    kept = [it for it in items if not self._files.recently_sent(it["name"], it["size"])]
+                    if len(kept) != len(items):
+                        log(f"link new media: {len(items) - len(kept)} item(s) skipped (files this PC just sent)")
+                    items = kept
                 if items:
                     log(f"link new media: {len(items)} item(s)")
                     self._push_event({"type": "phone_new_media", "items": items})
@@ -2742,6 +2833,10 @@ class IslandAPI:
                     number, name = str(e.get("number", ""))[:40], str(e.get("name", ""))[:80]
                     incoming = bool(e.get("incoming"))
                     self._link_info["call"] = None if st == "idle" else {"state": st, "incoming": incoming, "number": number, "name": name}
+                    self._link_call_dev = e.get("device")
+                    if st == "idle":
+                        self._pc_session_reset()
+                        self._pc_ended_at, self._pc_origin_until = time.time(), 0.0
                     if st == "idle":
                         self._link_info["call_audio"] = None
                         self._link_info["call_rec"] = None
@@ -2749,7 +2844,7 @@ class IslandAPI:
                         self._call_media_end()
                     else:
                         self._call_media_begin()
-                    log(f"link call: {st} incoming={incoming} (number {len(number)} chars)")          # 번호·이름은 기록하지 않고 길이만
+                    log(f"link call: {st} incoming={incoming} (number {len(number)} chars, contact name {len(name)} chars)")          # 번호·이름은 기록하지 않고 길이만
                     self._push_event({"type": "phone_call", "state": st, "incoming": incoming, "number": number, "name": name, "missed": bool(e.get("missed"))})
             elif t == "missed":
                 try:
@@ -2770,7 +2865,12 @@ class IslandAPI:
                 self._link_info["dnd"] = bool(e.get("dnd"))
                 self._link_info["policy"] = bool(e.get("policy"))
                 self._push_event({"type": "phone_state"})
+            elif t == "presence":
+                self._presence_changed(bool(e.get("near")))
             elif t == "link_connected":
+                order = list(getattr(self, "_link_order", []))          # 연결된 차례(보내기는 맨 앞의 폰으로 간다: linkserver.send_any)
+                if e.get("id") not in order:
+                    self._link_order = order + [e.get("id")]
                 self._link_info["name"] = str(e.get("name", ""))
                 self._link_push_filter(force=True)                        # 이 폰에 알림 거르기 설정을 알려 준다(폰에서 먼저 거른다)
                 self._link_push_media(force=True)                         # 폰 미디어를 보여 주는 설정도 알려 준다
@@ -2788,6 +2888,13 @@ class IslandAPI:
                 if m is not None:
                     m.handle(e)
             elif t == "link_disconnected":
+                gone = e.get("id")
+                order = list(getattr(self, "_link_order", []))
+                self._link_order = [i for i in order if i != gone]
+                others = [i for i in (self._link.connected_ids() if self._link is not None else []) if i != gone]
+                if others:          # 다른 폰이 아직 연결돼 있다: 끊긴 폰의 것만 치운다
+                    self._link_one_left(gone, others, not order or order[0] == gone)
+                    return
                 if self._files is not None:
                     self._files.link_lost()
                 self._link_info.update({"battery": None, "charging": None, "ringer": None, "dnd": None, "policy": None, "call": None, "call_audio": None, "call_rec": None, "missed": 0, "missed_ack": 0, "app_code": 0, "app_name": ""})
@@ -2800,6 +2907,33 @@ class IslandAPI:
                 self._push_event({"type": "link_state", "connected": False})
         except Exception as ex:
             log(f"link event error: {type(ex).__name__}")
+
+    def _link_one_left(self, gone, others, was_first):
+        """폰 여러 대 중 하나가 끊겼다. was_first: 보내기(파일·화면·조작)를 받던 맨 앞의 폰이었는가. 남은 폰의 연결 표시는 그대로 둔다."""
+        if was_first:
+            if self._files is not None:
+                self._files.link_lost()
+            self._mirror_set_state({"state": "stopped", "why": "link"})
+            self._link_info.update({"battery": None, "charging": None, "ringer": None, "dnd": None, "policy": None, "missed": 0, "missed_ack": 0})
+        call = self._link_info.get("call")
+        if call and getattr(self, "_link_call_dev", None) == gone:
+            self._link_info.update({"call": None, "call_audio": None, "call_rec": None})
+            self._call_media_end()
+            self._push_event({"type": "phone_call", "state": "idle", "incoming": bool(call.get("incoming")), "number": "", "name": "", "missed": False})
+        if getattr(self, "_pm_dev", None) == gone:
+            self._pm = None
+        if was_first:
+            self._pm_clock = None
+        try:
+            names = {d["id"]: d["name"] for d in self._link.devices()}
+            self._link_info["name"] = str(names.get(others[0], ""))
+            if was_first:          # 이제 맨 앞이 된 폰의 지금 상태를 받는다
+                self._link_push_media(force=True)
+                self._link.send(others[0], {"t": "sync"})
+        except Exception as ex:
+            log(f"link handover error: {type(ex).__name__}")
+        log(f"link: one phone disconnected ({len(others)} still connected)")
+        self._push_event({"type": "phone_state"})
 
     # ------------------------------------------------------------------
     # 폰 앱(Dalu Link) 업데이트: Dalu 에 들어 있는 앱 파일이 폰의 것보다 새 버전이면 알리고, 폰이 요청하면 그 파일을 보낸다
@@ -2877,7 +3011,7 @@ class IslandAPI:
         return {"apk": ({"code": meta["code"], "name": meta["name"]} if meta else None), "enabled": bool(self._prefs.get("linkOn")), "available": linkserver is not None, "listening": s is not None, "port": getattr(s, "port", 0) if s else 0,
                 "error": getattr(s, "error", "") if s else "", "devices": s.devices() if s else [], "connected": bool(s and s.connected_ids()),
                 "battery": self._link_info.get("battery"), "charging": self._link_info.get("charging"),
-                "relay": ({"url": s.relay_info()["url"], "state": s.relay_info()["state"]} if s else {"url": "", "state": "off"}), "relayWanted": bool(self._prefs.get("linkRelayOn"))}
+                "relay": ({"url": s.relay_info()["url"], "state": s.relay_info()["state"]} if s else {"url": "", "state": "off"}), "relayWanted": bool(self._prefs.get("linkRelayOn")), "bt": (s.bt_info() if s else {"state": "off", "address": ""})}
 
     def link_pair_start(self):
         """새 폰을 연결하려고 QR 을 만든다(5분 동안 한 번만 쓸 수 있다)."""
@@ -2921,6 +3055,40 @@ class IslandAPI:
         if self._link is not None:
             self._link.forget(str(device_id))
         return {"ok": True}
+
+    @staticmethod
+    def _notif_acts(raw):
+        """알림 버튼 목록 검증: [{i: 0~2, t: 이름(24자 이하)}] 최대 3개. 모양이 이상한 항목은 버린다."""
+        out = []
+        if not isinstance(raw, list):
+            return out
+        for it in raw[:3]:
+            if not isinstance(it, dict):
+                continue
+            i, t = it.get("i"), it.get("t")
+            if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i <= 2 or not isinstance(t, str):
+                continue
+            t = " ".join(t.split())[:24]
+            if t:
+                out.append({"i": i, "t": t, "k": "a" if it.get("k") == "a" else "b"})          # a = 폰 화면에서 앱이 열리는 버튼(되는지는 실험), b = 그 밖의 버튼
+        return out
+
+    def link_notif_act(self, key, i):
+        """폰 알림의 버튼(해제·읽음으로 처리·다시 알림 …)을 폰에서 누른 것처럼 실행한다. -> {ok, error}"""
+        try:
+            if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i <= 2:
+                return {"ok": False, "error": "bad_index"}
+            s = self._link
+            ids = s.connected_ids() if s else []
+            if not ids:
+                return {"ok": False, "error": "nolink"}
+            r = s.request(ids[0], {"t": "notif_act", "key": str(key)[:300], "i": i}, "act_result", timeout=8)
+            if r is None:
+                return {"ok": False, "error": "timeout"}
+            return {"ok": bool(r.get("ok")), "error": str(r.get("error", ""))}
+        except Exception as e:
+            log(f"link_notif_act error: {type(e).__name__}")
+            return {"ok": False, "error": "exception"}
 
     def link_reply(self, key, text):
         """폰 알림에 답장한다(폰 앱이 그 알림의 답장 동작을 실행). 보낸 글은 저장·기록하지 않는다."""
@@ -3349,7 +3517,8 @@ class IslandAPI:
             return {"state": "nolink", "enabled": bool(self._prefs.get("linkOn"))}
         i = self._link_info
         return {"state": "ok", "link": True, "battery": i.get("battery"), "charging": i.get("charging"), "ringer": i.get("ringer"), "dnd": i.get("dnd"),
-                "policy": i.get("policy"), "missed": max(0, int(i.get("missed") or 0) - int(i.get("missed_ack") or 0)), "name": i.get("name", ""), "call": i.get("call"), "callAudio": i.get("call_audio"), "callRec": i.get("call_rec")}
+                "policy": i.get("policy"), "missed": max(0, int(i.get("missed") or 0) - int(i.get("missed_ack") or 0)), "name": i.get("name", ""), "call": i.get("call"), "callAudio": i.get("call_audio"), "callRec": i.get("call_rec"),
+                "pc": (self._pc.status() if (self._pc is not None and self._prefs.get("linkPcCall")) else None)}
 
     def _link_command(self, msg, result_type, timeout=6):
         """연결된 폰에 명령을 보내고 답을 기다린다. -> (답 dict | None, 오류 코드)"""
@@ -3413,9 +3582,335 @@ class IslandAPI:
             return {"ok": False, "error": err}
         return {"ok": bool(r.get("ok")), "error": str(r.get("error", ""))}
 
+    # ---- PC로 통화: 폰의 블루투스 핸즈프리를 윈도우에 등록해 폰에 온 전화를 이 PC 의 스피커·마이크로 받고 건다(pccall.py). 소리는 윈도우가 처리한다.
+    PC_ORIGIN_SEC = 25.0            # Dalu 에서 걸거나 받은 뒤 통화가 이어지기까지 기다려 주는 시간
+
+    PC_ROUTE_WINDOW = 4.0          # 통화가 이어진 직후 이 동안만, 윈도우가 알아서 옮긴 소리를 원하는 쪽으로 되돌린다(실측: 윈도우는 1~3초 안에 한 번 옮긴다)
+    PC_ROUTE_MAX_MOVES = 1         # 한 통화에 딱 한 번만 되돌린다. 그 뒤의 변화는 사용자가 폰에서 누른 것으로 보고 그대로 둔다(두 번까지 되돌리니 폰 버튼이 안 먹었다)
+    PC_ROUTE_IDLE = 4.0            # 통화가 끝난 것처럼 보여도 이 안에 다시 이어지면 같은 통화로 본다(윈도우는 통화 하나의 ID 를 바꿔 가며 알려 준다)
+
+    def _pc_session_reset(self):
+        """통화 한 건의 소리 자동 선택 상태를 지운다(통화가 끝났거나 Dalu 에서 새로 걸고 받을 때)."""
+        self._pc_routed_id, self._pc_plan, self._pc_manual, self._pc_idle_at = None, None, False, None
+
+    def _pc_route_policy(self, st):
+        """통화 소리 자동 선택: Dalu 에서 걸거나 받은 통화는 PC(핸즈프리), 폰에서 걸거나 받은 통화는 폰(수화부). 블루투스 핸즈프리가 이어져 있으면
+        윈도우가 연결 직후 소리를 PC 로 옮기므로, 연결 직후 딱 한 번만 원하는 쪽으로 되돌린다.
+        통화 중에 소리 단추를 누르면 그 통화에서는 자동 선택을 완전히 끈다. 윈도우가 통화 ID 를 바꿔도 같은 통화로 본다."""
+        call = st.get("call")
+        status = str((call or {}).get("status") or "")
+        audio = str((call or {}).get("audio") or "")
+        sig = status + "|" + audio if call else ""
+        if sig and sig != self._pc_call_sig:          # 원인을 알 수 있게 상태·소리 위치가 바뀔 때마다 남긴다(번호·이름 없음)
+            log(f"pccall: call {status or '?'}, sound on {'the PC' if audio == 'LocalDevice' else 'the phone' if audio == 'RemoteDevice' else audio or '?'}")
+        self._pc_call_sig = sig
+        now = time.time()
+        if not call or status == "Ended":
+            if self._pc_idle_at is None:
+                self._pc_idle_at = now
+            return
+        if status not in ("Dialing", "Talking") or now - self._pc_ended_at < 3.0:
+            return
+        if self._pc_idle_at is not None and now - self._pc_idle_at > self.PC_ROUTE_IDLE:
+            self._pc_session_reset()
+        self._pc_idle_at = None
+        if self._pc_manual or not self._prefs.get("linkPcCallAuto", True):
+            return
+        plan = self._pc_plan
+        if plan is None:
+            self._pc_routed_id = call.get("id") or "x"
+            target = "local" if now < self._pc_origin_until else "remote"
+            plan = self._pc_plan = {"target": target, "until": now + self.PC_ROUTE_WINDOW, "moves": 0, "talking": False, "busy": False}
+            log(f"pccall: wanted sound: {'the PC (started from Dalu)' if target == 'local' else 'the phone (started on the phone)'}")
+        if status == "Talking" and not plan["talking"]:
+            plan["talking"] = True
+            plan["until"] = now + self.PC_ROUTE_WINDOW          # 실제로 이어진 때부터 다시 센다
+        if now > plan["until"] or audio not in ("LocalDevice", "RemoteDevice") or (audio == "LocalDevice") == (plan["target"] == "local"):
+            return
+        if plan["busy"] or plan["moves"] >= self.PC_ROUTE_MAX_MOVES:
+            return
+        plan["busy"] = True
+        plan["moves"] += 1
+        threading.Thread(target=self._pc_auto_route, args=(plan["target"], plan), daemon=True).start()
+
+    def _pc_auto_route(self, target, plan=None):
+        try:
+            for i in range(4):
+                try:
+                    m = self._pc
+                    if m is None or self._pc_manual:
+                        return
+                    r = m.route(target)
+                    if r.get("ok"):
+                        log(f"pccall: call sound moved to the {'PC' if target == 'local' else 'phone'} (by where the call started)")
+                        return
+                    if r.get("error") != "no_call":
+                        log(f"pccall: could not move the call sound ({r.get('error')})")
+                        return
+                except Exception as e:
+                    log(f"pccall auto route error: {type(e).__name__}")
+                    return
+                time.sleep(0.3)
+        finally:
+            if plan is not None:
+                plan["busy"] = False
+
+    # ---- 통화용 마이크: 윈도우가 폰 통화의 마이크로 '기본 통신 녹음 장치'를 쓰므로, 통화 중에만 그것을 고른 마이크로 바꿨다가 끝나면 되돌린다.
+    #      (통화가 어떤 마이크를 실제로 쓰는지는 윈도우가 정한다: 바꾼 뒤 통화에서 상대에게 들리는지는 직접 확인해야 한다)
+    def _mic_state_path(self):
+        return os.path.join(DATA_DIR, "mic_restore.json")
+
+    def _pc_mic_apply(self, dev_id):
+        with self._mic_lock:
+            return self._pc_mic_apply_locked(dev_id)
+
+    def _pc_mic_apply_locked(self, dev_id):
+        """통화 중 기본 통신 마이크를 dev_id 로. 처음 바꿀 때 원래 장치를 파일에도 적어 둔다(도중에 꺼져도 다음 실행에서 되돌린다)."""
+        if micdev is None or not dev_id:
+            return False
+        cur = micdev.default_id()
+        if cur == dev_id:
+            return True
+        if self._mic_orig is None:
+            self._mic_orig = cur
+            try:
+                os.makedirs(DATA_DIR, exist_ok=True)
+                with open(self._mic_state_path(), "w", encoding="utf-8") as f:
+                    json.dump({"orig": cur}, f)
+            except Exception:
+                pass
+        ok = micdev.set_default_communications(dev_id)
+        log(f"pccall: call microphone {'changed' if ok else 'could not be changed'}")
+        return ok
+
+    def _pc_mic_restore(self):
+        with self._mic_lock:
+            self._pc_mic_restore_locked()
+
+    def _pc_mic_restore_locked(self):
+        orig, self._mic_orig = self._mic_orig, None
+        if micdev is None:
+            return
+        try:
+            if orig and micdev.default_id() != orig:
+                ok = micdev.set_default_communications(orig)
+                log(f"pccall: call microphone {'restored' if ok else 'restore failed'}")
+            os.remove(self._mic_state_path())
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log(f"pccall mic restore error: {type(e).__name__}")
+
+    def _pc_mic_recover(self):
+        """지난 실행이 통화 중에 꺼졌다면 원래 마이크로 되돌린다(시작할 때 한 번)."""
+        try:
+            with open(self._mic_state_path(), encoding="utf-8") as f:
+                self._mic_orig = str((json.load(f) or {}).get("orig") or "") or None
+            self._pc_mic_restore()
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log(f"pccall mic recover error: {type(e).__name__}")
+
+    def _pc_mic_policy(self, st):
+        call = st.get("call")
+        if not call or call.get("status") not in ("Dialing", "Talking"):
+            if self._mic_orig is not None:
+                threading.Thread(target=self._pc_mic_restore, daemon=True).start()
+            return
+        want = str(self._prefs.get("pcCallMic") or "")
+        if want and call.get("audio") == "LocalDevice" and not self._mic_busy:
+            self._mic_busy = True
+            def work():
+                try:
+                    self._pc_mic_apply(want)
+                finally:
+                    self._mic_busy = False
+            threading.Thread(target=work, daemon=True).start()
+
+    def list_call_mics(self):
+        """설정·통화 카드용: 쓸 수 있는 마이크 [{id, name}]와 지금 고른 값(''=윈도우 기본). -> {mics, selected}"""
+        try:
+            return {"mics": micdev.list_capture() if micdev is not None else [], "selected": str(self._prefs.get("pcCallMic") or "")}
+        except Exception as e:
+            log(f"list_call_mics error: {type(e).__name__}")
+            return {"mics": [], "selected": ""}
+
+    def set_call_mic(self, dev_id):
+        """통화용 마이크를 고른다(''=윈도우 기본). 설정에 저장하고, 통화 중이면 바로 바꾼다. -> {ok, selected}"""
+        try:
+            dev_id = str(dev_id or "")
+            if dev_id and (micdev is None or dev_id not in {d["id"] for d in micdev.list_capture()}):
+                return {"ok": False, "selected": str(self._prefs.get("pcCallMic") or "")}
+            res = self.settings_patch({"settings": {"pcCallMic": dev_id}})
+            if res.get("status") != "ok":
+                return {"ok": False, "selected": str(self._prefs.get("pcCallMic") or "")}
+            if self._mic_orig is not None or (self._pc_ready() and self._pc_call_status() in ("Dialing", "Talking")):          # 통화 중이면 바로 바꾼다(고르지 않음으로 돌리면 원래대로)
+                if dev_id:
+                    threading.Thread(target=self._pc_mic_apply, args=(dev_id,), daemon=True).start()
+                else:
+                    threading.Thread(target=self._pc_mic_restore, daemon=True).start()
+            return {"ok": True, "selected": dev_id}
+        except Exception as e:
+            log(f"set_call_mic error: {type(e).__name__}")
+            return {"ok": False, "selected": ""}
+
+    def _pc_event(self, ev):
+        self._push_event(ev)
+        try:
+            st = ev.get("status") or {}
+            if ev.get("type") == "pc_call":
+                self._pc_route_policy(st)
+                try:
+                    self._pc_mic_policy(st)          # 마이크 쪽이 실패해도 아래 자동 설치는 계속 된다
+                except Exception as e:
+                    log(f"pccall mic policy error: {type(e).__name__}")
+            if ev.get("type") == "pc_call" and st.get("error") == "no_identity" and not self._pc_auto_tried and self._prefs.get("linkPcCall"):
+                self._pc_auto_tried = True                # 통화 구성요소가 없거나 다른 위치에 등록돼 있다: 켜면 자동으로 설치한다(실패하면 스위치를 껐다 켜야 다시 시도)
+                self.pccall_setup()
+        except Exception as e:
+            log(f"pccall auto setup error: {type(e).__name__}")
+
+    def _pccall_sync(self):
+        """설정 linkPcCall 에 맞춰 도우미를 띄우거나 내린다(설정이 저장될 때마다 부른다)."""
+        if pccall is None:
+            return
+        try:
+            with self._pc_lock:
+                want = bool(self._prefs.get("linkPcCall"))
+                if want and self._pc is None:
+                    cdir = pccall.component_dir(BASE_DIR)
+                    self._pc = pccall.Manager(os.path.join(cdir, "DaluCall.exe"), self._pc_event, log)
+                if want:
+                    if not self._pc_setup.get("busy"):          # 구성요소 설치 중에는 도우미를 띄우지 않는다(설치가 끝나면 알아서 다시 띄운다)
+                        self._pc.start()
+                elif self._pc is not None:
+                    self._pc.stop()
+                    self._pc = None
+                if not want:
+                    self._pc_auto_tried = False
+                    self._pc_setup = {"busy": False, "ok": None, "step": "", "error": ""}
+        except Exception as e:
+            log(f"pccall sync error: {type(e).__name__}")
+
+    def _pc_ready(self):
+        m = self._pc
+        return bool(m is not None and self._prefs.get("linkPcCall") and m.status().get("ready"))
+
+    def _pc_call_status(self):
+        m = self._pc
+        return (m.status().get("call") or {}).get("status", "") if m is not None else ""
+
+    def pccall_status(self):
+        """설정 화면·휴대폰 탭용: {available, enabled, setup:{files,trusted,registered,version}, install:{busy,ok,step,error}, status}. 설치 상태는 10초 캐시."""
+        try:
+            if pccall is None:
+                return {"available": False}
+            s = self._pc_state
+            if time.time() - s["t"] > 10:
+                s["t"] = time.time()
+                threading.Thread(target=self._pc_refresh_state, daemon=True).start()
+            m = self._pc
+            return {"available": True, "enabled": bool(self._prefs.get("linkPcCall")), "setup": {k: s[k] for k in ("files", "trusted", "registered", "version")},
+                    "install": dict(self._pc_setup), "status": m.status() if m is not None else None}
+        except Exception as e:
+            log(f"pccall_status error: {type(e).__name__}")
+            return {"available": False}
+
+    def _pc_refresh_state(self):
+        try:
+            st = pccall.setup_state(pccall.component_dir(BASE_DIR))
+            self._pc_state.update(st)
+            self._pc_state["t"] = time.time()
+        except Exception as e:
+            log(f"pccall state error: {type(e).__name__}")
+
+    def pccall_setup(self):
+        """구성요소 설치 시작(백그라운드): 윈도우 승인 창이 한 번 뜬다(인증서 신뢰). 끝나면 pc_call_setup 이벤트. -> {ok, started}"""
+        try:
+            if pccall is None:
+                return {"ok": False, "error": "unavailable"}
+            with self._pc_lock:
+                if self._pc_setup.get("busy"):
+                    return {"ok": True, "started": False}
+                self._pc_setup = {"busy": True, "ok": None, "step": "", "error": ""}
+            threading.Thread(target=self._pc_install_job, daemon=True, name="pccall-install").start()
+            return {"ok": True, "started": True}
+        except Exception as e:
+            log(f"pccall_setup error: {type(e).__name__}")
+            return {"ok": False, "error": "exception"}
+
+    def _pc_install_job(self):
+        try:
+            m0 = self._pc
+            if m0 is not None:
+                m0.stop()                                # 실행 중인 도우미가 패키지 신원을 쥐고 있으면 다시 등록할 수 없다: 먼저 내린다
+            r = pccall.install(pccall.component_dir(BASE_DIR), log)
+        except Exception as e:
+            r = {"ok": False, "step": "exception", "error": type(e).__name__}
+        self._pc_setup = {"busy": False, "ok": bool(r.get("ok")), "step": str(r.get("step", "")), "error": str(r.get("error", ""))[:120]}
+        self._pc_state["t"] = 0.0
+        if r.get("ok"):
+            try:
+                m = self._pc
+                if m is not None:                        # 이미 떠 있던 도우미는 신원 없이 시작했을 수 있으니 다시 띄운다
+                    m.stop()
+                self._pccall_sync()
+            except Exception:
+                pass
+        self._push_event({"type": "pc_call_setup", "install": dict(self._pc_setup)})
+
+    def phone_dial_clip(self):
+        """전화 걸기 화면을 열 때만: 지금 클립보드에 전화번호가 있으면 그 번호(정리한 것)를 돌려준다. 없으면 ''. 암호 관리자 등이 제외 표시한 복사본은 읽지 않는다."""
+        try:
+            if clipwatch is None:
+                return {"number": ""}
+            text, excluded = clipwatch.read_text()
+            if excluded or not text:
+                return {"number": ""}
+            n = self._clean_number(str(text).strip()[:40])
+            return {"number": n or ""}
+        except Exception as e:
+            log(f"phone_dial_clip error: {type(e).__name__}")
+            return {"number": ""}
+
+    def phone_call_dtmf(self, key):
+        """PC로 통화 중 키패드 한 글자(0-9 * #: ARS 번호 입력). -> {ok, error}"""
+        try:
+            k = str(key)
+            if len(k) != 1 or k not in "0123456789*#":
+                return {"ok": False, "error": "bad_arg"}
+            if not self._pc_ready() or self._pc_call_status() != "Talking":
+                return {"ok": False, "error": "unavailable"}
+            return self._pc.dtmf(k)
+        except Exception as e:
+            log(f"phone_call_dtmf error: {type(e).__name__}")
+            return {"ok": False, "error": "exception"}
+
+    def phone_call_route(self, to):
+        """통화 소리를 폰('phone')이나 이 PC('pc')로 옮긴다(PC로 통화가 켜져 있을 때). -> {ok, error}"""
+        try:
+            if not self._pc_ready() or not self._pc_call_status():
+                return {"ok": False, "error": "unavailable"}
+            self._pc_manual = True          # 소리 단추로 직접 바꿨다: 이 통화에서는 자동 선택이 다시 옮기지 않는다
+            r = self._pc.route("remote" if to == "phone" else "local")
+            log(f"pccall: sound button -> {'phone' if to == 'phone' else 'PC'}: {'ok' if r.get('ok') else r.get('error')}")
+            return r
+        except Exception as e:
+            log(f"phone_call_route error: {type(e).__name__}")
+            return {"ok": False, "error": "exception"}
+
     def phone_call_audio(self, speaker=None, mute=None):
         """통화 중 스피커폰·음소거. 폰이 실제로 바뀌었는지 다시 읽어서 알려 준다: {ok, error, speaker, mute}. 안드로이드가 막으면 ok=False, error='refused'."""
         try:
+            if mute is not None and speaker is None and self._pc_ready() and self._pc_call_status() == "Talking":     # PC로 통화 중 음소거 = PC 마이크 음소거(윈도우가 처리)
+                r = self._pc.mute(bool(mute))
+                if r.get("ok"):
+                    audio = dict(self._link_info.get("call_audio") or {}, mute=bool(mute))
+                    audio.setdefault("speaker", False)
+                    self._link_info["call_audio"] = audio
+                    return {"ok": True, "error": "", "speaker": bool(audio.get("speaker")), "mute": bool(mute)}
+                log(f"pccall mute failed: {r.get('error')}; falling back to the phone app")
             msg = {"t": "call_audio"}
             if speaker is not None:
                 msg["speaker"] = bool(speaker)
@@ -3452,10 +3947,29 @@ class IslandAPI:
             log(f"phone_call_record error: {type(e).__name__}")
             return {"ok": False, "error": "exception"}
 
+    def _pc_mark_origin(self):
+        """지금 Dalu 에서 걸거나 받는다: 이 통화의 소리는 PC 로. 응답보다 먼저 표시해야 통화 상태 이벤트와 엇갈리지 않는다.
+        PC 로 받든(윈도우 핸즈프리) 폰 앱을 거쳐 받든 똑같이 표시해야 한다(안 하면 '폰에서 받은 통화'로 보고 소리를 폰에 둔다)."""
+        self._pc_session_reset()
+        self._pc_ended_at = 0.0
+        self._pc_origin_until = time.time() + self.PC_ORIGIN_SEC
+
     def phone_call_answer(self):
         """걸려 오는 전화를 받는다. 폰에서 '전화·연락처' 권한이 필요하다."""
         try:
-            return self._call_cmd({"t": "call_answer"})
+            self._pc_mark_origin()
+            if self._pc_ready() and self._pc_call_status() == "Incoming":          # PC로 통화: 윈도우 핸즈프리로 받는다(소리가 이 PC 로 나온다). 실패하면 아래 폰 앱
+                r = self._pc.answer()
+                if r.get("ok"):
+                    log("phone_call_answer: answered through the PC")
+                    return {"ok": True, "error": ""}
+                log(f"pccall answer failed: {r.get('error')}; falling back to the phone app")
+            else:
+                log(f"phone_call_answer: asking the phone to answer (PC calls ready: {self._pc_ready()}, PC call: {self._pc_call_status() or 'none'})")
+            r = self._call_cmd({"t": "call_answer"})
+            if not r.get("ok"):
+                self._pc_origin_until = 0.0
+            return r
         except Exception as e:
             log(f"phone_call_answer error: {type(e).__name__}")
             return {"ok": False, "error": "exception"}
@@ -3463,6 +3977,11 @@ class IslandAPI:
     def phone_call_end(self):
         """걸려 오는 전화는 거절, 통화 중이면 끊는다."""
         try:
+            if self._pc_ready() and self._pc_call_status():                         # PC로 통화 중이거나 걸려 오는 중: 거절·끊기도 같은 경로로
+                r = self._pc.end()
+                if r.get("ok"):
+                    return {"ok": True, "error": ""}
+                log(f"pccall end failed: {r.get('error')}; falling back to the phone app")
             return self._call_cmd({"t": "call_end"})
         except Exception as e:
             log(f"phone_call_end error: {type(e).__name__}")
@@ -3474,8 +3993,18 @@ class IslandAPI:
             n = self._clean_number(number)
             if n is None:
                 return {"ok": False, "error": "number"}
+            self._pc_mark_origin()                                                    # Dalu 에서 건다: 소리는 PC 로
+            if self._pc_ready():                                                    # PC로 통화: 윈도우 핸즈프리로 건다(소리가 이 PC 로 나온다)
+                log(f"phone_dial: dialing a number of {len(n)} digits through the PC")
+                r = self._pc.dial(n)
+                if r.get("ok"):
+                    return {"ok": True, "error": ""}
+                log(f"pccall dial failed: {r.get('error')}; falling back to the phone app")
             log(f"phone_dial: asked the phone to call a number of {len(n)} digits")
-            return self._call_cmd({"t": "dial", "number": n})
+            r = self._call_cmd({"t": "dial", "number": n})
+            if not r.get("ok"):
+                self._pc_origin_until = 0.0
+            return r
         except Exception as e:
             log(f"phone_dial error: {type(e).__name__}")
             return {"ok": False, "error": "exception"}
@@ -3682,55 +4211,6 @@ class IslandAPI:
                 self._copy_cancel(job)
             return {"ok": False, "error": "exception", "started": 0}
 
-    # ---- 폰에서 이 PC 조작: 허용 목록에 있는 동작만, 설정에서 켰을 때만(종료·다시 시작·로그아웃은 넣지 않았다)
-    PC_CMDS = ("status", "prev", "toggle", "next", "vol_down", "vol_up", "mute", "lock", "screen_off", "sleep")
-
-    def _on_pc_cmd(self, e):
-        rid = str(e.get("rid", ""))
-        cmd = str(e.get("cmd", ""))
-        dev = e.get("device")
-        def reply(ok, err="", **extra):
-            if self._link is not None and dev is not None:
-                self._link.send(dev, dict({"t": "pc_result", "rid": rid, "ok": bool(ok), "error": err}, **extra))
-
-        def snapshot():
-            """폰 화면에 보여 줄 지금 상태: 재생 중인지, 볼륨, 음소거."""
-            try:
-                with self._lock:
-                    playing = bool(self._last_state.get("isPlaying"))
-                m = audiomix.master_get() or {}
-                return {"playing": playing, "vol": int(round(float(m.get("volume", 0)) * 100)), "muted": bool(m.get("muted"))}
-            except Exception:
-                return {}
-        if not self._prefs.get("linkRemote"):
-            return reply(False, "off")
-        if cmd not in self.PC_CMDS:
-            return reply(False, "unknown")
-        ok = False
-        try:
-            if cmd == "status":
-                return reply(True, "", **snapshot())
-            if cmd in ("prev", "toggle", "next"):
-                self.media_action(cmd)
-                ok = True
-            elif cmd == "vol_up":
-                ok = audiomix.master_step(0.05) is not None
-            elif cmd == "vol_down":
-                ok = audiomix.master_step(-0.05) is not None
-            elif cmd == "mute":
-                ok = sysctl.volume_toggle_mute() is not None
-            elif cmd == "lock":
-                ok = bool(sysctl.power("lock"))
-            elif cmd == "screen_off":
-                ok = bool(sysctl.power("screenoff"))
-            elif cmd == "sleep":
-                ok = bool(sysctl.power("sleep"))
-        except Exception as ex:
-            log(f"pc command {cmd} failed: {type(ex).__name__}")
-        log(f"pc command from the phone: {cmd} {'ok' if ok else 'failed'}")
-        time.sleep(0.25)                                              # 바뀐 상태를 읽을 시간
-        reply(ok, "" if ok else "failed", **snapshot())
-
     # ---- 폰 앱별로 노치에 띄울지 고른다(설정 › Dalu Link): 알림을 한 번이라도 보낸 앱이 목록에 생긴다
     def _phone_apps_file(self):
         return os.path.join(ISLAND_DIR, "phone_apps.json")
@@ -3908,6 +4388,36 @@ class IslandAPI:
         self._snoozed()
         self._link_push_filter()
         self._snooze_arm()
+
+    def phone_snooze_list(self):
+        """설정 화면용: 지금 임시 차단 중인 앱 [{pkg, name, until}] (먼저 풀리는 순)."""
+        try:
+            self._note_phone_app("", "", True)          # 앱 이름을 파일에서 읽어 둔다
+            self._snoozed()          # 시간이 지난 것은 버린다
+            out = [{"pkg": k, "name": str((self._phone_apps.get(k) or {}).get("name") or k), "until": float(v)} for k, v in list(self._snooze.items())]
+            out.sort(key=lambda x: (x["until"], x["name"].lower()))
+            return {"items": out}
+        except Exception as e:
+            log(f"phone_snooze_list error: {type(e).__name__}")
+            return {"items": []}
+
+    def phone_notify_unsnooze(self, pkg=""):
+        """임시 차단을 지금 푼다(pkg 가 비어 있으면 모두). 폰에도 바로 알려 그 앱의 알림이 다시 오게 한다. -> {ok, removed}"""
+        try:
+            pkg = str(pkg or "")
+            if pkg and (len(pkg) > 120 or not re.fullmatch(r"[A-Za-z0-9._-]+", pkg)):
+                return {"ok": False, "error": "pkg", "removed": 0}
+            self._snooze_load()
+            keys = [pkg] if pkg else list(self._snooze)
+            removed = sum(1 for k in keys if self._snooze.pop(k, None) is not None)
+            if removed:
+                self._snooze_save()
+                self._snooze_arm()
+                self._link_push_filter()
+            return {"ok": True, "removed": removed}
+        except Exception as e:
+            log(f"phone_notify_unsnooze error: {type(e).__name__}")
+            return {"ok": False, "error": "exception", "removed": 0}
 
     def phone_notify_snooze(self, pkg, hours):
         """노치 알림 카드의 '1시간·6시간·24시간 차단': 이 앱의 알림을 그 시간 동안 띄우지 않는다. -> {ok, app, until}"""
@@ -4127,6 +4637,11 @@ class IslandAPI:
         except Exception:
             pass
         try:
+            if self._pc is not None:
+                self._pc.stop()                  # PC로 통화 도우미 종료(핸즈프리 등록은 윈도우에 남아 있어 다음에 다시 켜면 바로 이어진다)
+        except Exception:
+            pass
+        try:
             self._mirror_set_state({"state": "stopped", "why": "quit"})
             if getattr(self, "_mirror", None) is not None:
                 self._mirror.stop()
@@ -4225,6 +4740,7 @@ def main():
     log("Initializing CiderClient...")
     client = CiderClient()
     api = IslandAPI(client)
+    threading.Thread(target=api._pc_mic_recover, daemon=True).start()          # 지난 실행이 통화 중에 꺼졌다면 마이크를 원래대로
 
     primary = IslandAPI._primary_screen()
 
@@ -4283,6 +4799,14 @@ def main():
 
     def on_loaded():
         api._apply_zoom()
+        # 켠 직후 한 번 미리 그려 둔다(그동안 노치는 보이지 않고 약 1.6초 뒤 나타난다): 첫 확장이 끊기지 않게
+        try:
+            w.evaluate_js("typeof warmHide === 'function' && warmHide()")
+        except Exception as e:
+            log(f"warm hide failed: {type(e).__name__}")
+        warm = threading.Timer(0.6, lambda: api._push_event({"type": "warmup"}))
+        warm.daemon = True
+        warm.start()
         # 파일 드롭: 탐색기에서 끌어온 파일의 전체 경로는 pywebview DOM 이벤트로만 받을 수 있다
         try:
             from webview.dom import DOMEventHandler
@@ -4298,6 +4822,10 @@ def main():
     log("Starting webview event loop...")
     webview.start()
     log("Webview closed.")
+    try:
+        api._pc_mic_restore()          # 통화 중에 닫았다면 마이크를 원래대로
+    except Exception:
+        pass
 
 if __name__ == '__main__':
     main()
