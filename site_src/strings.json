@@ -106,7 +106,7 @@
   "gt_h": "Dalu, 무료예요.",
   "gt_p": "Windows 10(2004 이상) 또는 11. 계정도 추적도 없어요.",
   "cp_h": "그냥 검정, 아니면 리퀴드 글래스.",
-  "cp_p": "스크롤하면 두 모습이 오가요.",
+  "cp_p": "스크롤하면 두 모습이 오가요. 리퀴드 글래스를 켜도 스크린샷·녹화·화면 공유에 보여요(알림 내용도 함께 보이며, 설정에서 가릴 수 있어요).",
   "cp_off": "글래스 끔",
   "cp_on": "글래스 켬",
   "cp_alt_off": "배경화면 위의 검은 노치, 뒤가 비치지 않는다",
@@ -202,7 +202,7 @@
    ]
   ],
   "pos_h": "내 자리에, 내 방식으로.",
-  "pos_p": "화면 위쪽을 다섯 칸으로 나눠 노치를 옮겨요. 맨 끝에서는 보조 노치가 안쪽에 모여요.",
+  "pos_p": "화면 위쪽을 다섯 칸으로 나눠 노치를 옮겨요. 맨 끝에서는 보조 노치가 안쪽에 모여요. 창을 최대화하면 가는 선으로 줄어들게 할 수도 있어요.",
   "pos_legend": "노치 위치",
   "pos_names": [
    "맨 왼쪽",
@@ -345,7 +345,7 @@
   "gt_h": "Get Dalu. It's free.",
   "gt_p": "Windows 10 (2004 or later) or 11. No account, no tracking.",
   "cp_h": "Plain black. Or liquid glass.",
-  "cp_p": "Scroll to slide between the two.",
+  "cp_p": "Scroll to slide between the two. With Liquid Glass on, the notch still shows in screenshots, recordings and screen sharing (notification text too; you can hide it in Settings).",
   "cp_off": "Glass off",
   "cp_on": "Glass on",
   "cp_alt_off": "The notch as a plain black pill over the wallpaper, nothing showing through",
@@ -441,7 +441,7 @@
    ]
   ],
   "pos_h": "Put it where you want.",
-  "pos_p": "Split the top of the screen into five columns and slide the notch along. At the far ends the satellite pills gather on the inner side.",
+  "pos_p": "Split the top of the screen into five columns and slide the notch along. At the far ends the satellite pills gather on the inner side. It can also shrink to a thin line when a window is maximized.",
   "pos_legend": "Notch position",
   "pos_names": [
    "Far left",
@@ -584,7 +584,7 @@
   "gt_h": "获取 Dalu，|免费。",
   "gt_p": "Windows 10（2004 及以上）或 11。没有账号，没有追踪。",
   "cp_h": "纯黑，|或液态玻璃。",
-  "cp_p": "滚动页面，在两种外观之间切换。",
+  "cp_p": "滚动页面，在两种外观之间切换。开启液态玻璃后，截图、录屏和屏幕共享中依然能看到刘海（通知内容也可见，可在设置中隐藏）。",
   "cp_off": "关闭玻璃",
   "cp_on": "开启玻璃",
   "cp_alt_off": "壁纸上的纯黑刘海，看不到背后的画面",
@@ -680,7 +680,7 @@
    ]
   ],
   "pos_h": "放到你想要的位置。",
-  "pos_p": "把屏幕顶部分成五列，刘海可以左右移动。在最边缘时，辅助刘海会聚到内侧。",
+  "pos_p": "把屏幕顶部分成五列，刘海可以左右移动。在最边缘时，辅助刘海会聚到内侧。窗口最大化时，还可以让它缩成一条细线。",
   "pos_legend": "刘海位置",
   "pos_names": [
    "最左",
@@ -823,7 +823,7 @@
   "gt_h": "Dalu は無料です。",
   "gt_p": "Windows 10（2004 以降）または 11。アカウントも追跡もありません。",
   "cp_h": "ただの黒か、|リキッドグラスか。",
-  "cp_p": "スクロールすると、2つの見た目を行き来します。",
+  "cp_p": "スクロールすると、2つの見た目を行き来します。リキッドグラスをオンにしても、スクリーンショット・録画・画面共有に映ります（通知の内容も映ります。設定で隠せます）。",
   "cp_off": "ガラスなし",
   "cp_on": "ガラスあり",
   "cp_alt_off": "壁紙の上の真っ黒なノッチ。背後は見えない",
@@ -919,7 +919,7 @@
    ]
   ],
   "pos_h": "好きな場所に。",
-  "pos_p": "画面の上端を 5 つに分けて、ノッチを動かせます。いちばん端では、サブノッチが内側に集まります。",
+  "pos_p": "画面の上端を 5 つに分けて、ノッチを動かせます。いちばん端では、サブノッチが内側に集まります。ウィンドウを最大化したときは、細い線に縮めることもできます。",
   "pos_legend": "ノッチの位置",
   "pos_names": [
    "左端",
