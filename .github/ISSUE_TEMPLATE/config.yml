@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "계정 없이 보내기 / Without an account / 无需账号 / アカウントなしで"
+    url: https://flirty-bananamilk.github.io/dalu/en/feedback.html
+    about: "웹사이트의 신고 양식 / The form on the website / 网站上的表单 / Web サイトのフォーム"
+  - name: "보안 문제 / Security / 安全问题 / セキュリティ"
+    url: https://github.com/Flirty-BananaMilk/dalu/security/advisories/new
+    about: "비공개로 알려 주세요 / Report it privately / 请私下报告 / 非公開で報告してください"

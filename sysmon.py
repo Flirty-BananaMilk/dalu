@@ -9,6 +9,7 @@
 """
 
 import ctypes
+import os
 import re
 import threading
 import time
@@ -344,6 +345,93 @@ def fullscreen_foreground_hwnd(own_hwnd=None):
 
 
 # ----------------------------------------------------------------------
+# 최대화한 창 감지(설정 slimOnMaximized): 노치 자리 바로 아래의 창이 최대화돼 있는가
+# ----------------------------------------------------------------------
+_WS_EX_TOPMOST, _WS_EX_TRANSPARENT, _WS_EX_TOOLWINDOW = 0x00000008, 0x00000020, 0x00000080
+
+
+def maximized_under(windows, point, own_pid):
+    """windows: 위에 있는 것부터의 창 정보(dict: rect, visible, iconic, cloaked, pid, cls, exstyle, zoomed).
+    point(노치 자리) 를 덮는 첫 번째 '보통 창'이 최대화돼 있으면 True. 우리 창, 바탕화면·작업 표시줄, 숨은 창,
+    도구 창·클릭이 통과하는 덧창(녹화·그래픽 오버레이)은 건너뛰고, 항상 위에 떠 있는 작은 창은 최대화된 것만 센다."""
+    x, y = point
+    for w in windows:
+        l, t, r, b = w['rect']
+        if not (l <= x < r and t <= y < b):
+            continue
+        if not w['visible'] or w['iconic'] or w['cloaked'] or w['pid'] == own_pid or w['cls'] in _SHELL_CLASSES:
+            continue
+        if w['exstyle'] & (_WS_EX_TRANSPARENT | _WS_EX_TOOLWINDOW):
+            continue
+        if w['exstyle'] & _WS_EX_TOPMOST and not w['zoomed']:
+            continue
+        return bool(w['zoomed'])
+    return False
+
+
+_winapi = None
+
+
+def _window_api():
+    """창 목록을 읽는 함수들(형식 지정은 한 번만)."""
+    global _winapi
+    if _winapi is None:
+        u = ctypes.WinDLL('user32')
+        u.GetTopWindow.argtypes = [wintypes.HWND]
+        u.GetTopWindow.restype = wintypes.HWND
+        u.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+        u.GetWindow.restype = wintypes.HWND
+        for name in ('IsWindowVisible', 'IsIconic', 'IsZoomed'):
+            getattr(u, name).argtypes = [wintypes.HWND]
+        u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        u.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+        u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        dwm = ctypes.WinDLL('dwmapi')
+        dwm.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+        _winapi = (u, dwm)
+    return _winapi
+
+
+def _top_windows(point):
+    """point 를 덮는 최상위 창들의 정보를 위에 있는 것부터 내놓는다(필요한 만큼만 읽는다)."""
+    u, dwm = _window_api()
+    x, y = point
+    hwnd, seen = u.GetTopWindow(None), 0
+    while hwnd and seen < 2000:
+        seen += 1
+        rc = wintypes.RECT()
+        if u.IsWindowVisible(hwnd) and u.GetWindowRect(hwnd, ctypes.byref(rc)) and rc.left <= x < rc.right and rc.top <= y < rc.bottom:
+            cls = ctypes.create_unicode_buffer(64)
+            u.GetClassNameW(hwnd, cls, 64)
+            pid = wintypes.DWORD()
+            u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            cloaked = ctypes.c_int()
+            dwm.DwmGetWindowAttribute(hwnd, 14, ctypes.byref(cloaked), ctypes.sizeof(cloaked))
+            yield {'rect': (rc.left, rc.top, rc.right, rc.bottom), 'visible': True, 'iconic': bool(u.IsIconic(hwnd)), 'cloaked': bool(cloaked.value),
+                   'pid': pid.value, 'cls': cls.value, 'exstyle': u.GetWindowLongW(hwnd, -20) & 0xFFFFFFFF, 'zoomed': bool(u.IsZoomed(hwnd))}
+        hwnd = u.GetWindow(hwnd, 2)          # GW_HWNDNEXT: 한 칸 아래
+
+
+def is_maximized_under_notch(own_hwnd=None):
+    """노치 창의 가로 가운데, 노치가 있는 모니터의 맨 위 바로 아래 지점을 덮는 창이 최대화돼 있는가. 알 수 없으면 False."""
+    try:
+        if not own_hwnd:
+            return False
+        rc = wintypes.RECT()
+        mi = _MONITORINFO()
+        mi.cbSize = ctypes.sizeof(mi)
+        mon = user32.MonitorFromWindow(own_hwnd, 2)
+        if not mon or not user32.GetMonitorInfoW(mon, ctypes.byref(mi)) or not user32.GetWindowRect(own_hwnd, ctypes.byref(rc)):
+            return False
+        m = mi.rcMonitor
+        point = (max(m.left, min(m.right - 1, (rc.left + rc.right) // 2)), m.top + 20)
+        return maximized_under(_top_windows(point), point, os.getpid())
+    except Exception:
+        return False
+
+
+# ----------------------------------------------------------------------
 # 감시기
 # ----------------------------------------------------------------------
 def default_readers():
@@ -359,6 +447,7 @@ def default_readers():
         'power': read_power,
         'online': read_online,
         'fullscreen': is_fullscreen_foreground,
+        'maximized': is_maximized_under_notch,
     }
 
 
@@ -371,12 +460,16 @@ class SysMonitor:
 
     # 항목별 점검 주기(초)
     PERIODS = {'caps': 0.15, 'num': 0.15, 'scroll': 0.15, 'insert': 0.05, 'mediakeys': 0.0, 'lang': 0.4, 'volume': 0.15, 'device': 1.5, 'brightness': 1.0,
-               'power': 2.0, 'online': 2.0, 'fullscreen': 0.5, 'game': 1.0}
+               'power': 2.0, 'online': 2.0, 'fullscreen': 0.5, 'maximized': 0.3, 'game': 1.0}
     BATTERY_LOW = 20
     BATTERY_RECOVER = 25
 
-    def __init__(self, push, on_fullscreen=None, own_hwnd=None, readers=None, on_game=None, game_check=None):
+    def __init__(self, push, on_fullscreen=None, own_hwnd=None, readers=None, on_game=None, game_check=None, on_maximized=None, maximized_enabled=None):
         self._push = push
+        self._on_maximized = on_maximized          # on_maximized(bool): 노치 아래 창의 최대화 여부가 바뀌었다
+        self._maximized_enabled = maximized_enabled or (lambda: True)
+        self._maximized_seen = None          # 직전에 읽은 값(두 번 연달아 같아야 알린다: 창을 바꾸는 순간의 깜빡임을 거른다)
+        self._maximized_sent = False
         self._on_game = on_game          # on_game(name): 게임이 앞에 생기면 실행 파일 이름, 사라지면 ''
         self._game_check = game_check    # game_check(own_hwnd) -> 이름 또는 ''
         self._on_fullscreen = on_fullscreen
@@ -534,6 +627,19 @@ class SysMonitor:
             if self._changed('fullscreen', v) or ('fullscreen_sent' not in self._prev):
                 self._prev['fullscreen_sent'] = True
                 self._on_fullscreen(v)
+
+        if self._on_maximized and 'maximized' in r and self._due('maximized', now):
+            if not self._maximized_enabled():
+                self._maximized_seen = None
+                if self._maximized_sent:
+                    self._maximized_sent = False
+                    self._on_maximized(False)
+            else:
+                v = bool(r['maximized'](self._own_hwnd()))
+                if v == self._maximized_seen and v != self._maximized_sent:
+                    self._maximized_sent = v
+                    self._on_maximized(v)
+                self._maximized_seen = v
 
         if self._on_game and self._game_check and self._due('game', now):
             g = self._game_check(self._own_hwnd()) or ''

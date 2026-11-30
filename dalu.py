@@ -32,6 +32,8 @@ import calendar_ics
 import plugins
 import dnd
 import deskcap
+import feedback
+import whatsnew
 try:
     import audiolevels
 except Exception:   # 비주얼라이저 없이도 앱은 떠야 한다
@@ -162,6 +164,7 @@ LYRICS_SHOW_NONE_AFTER = 5   # 이 번째 시도까지 못 받으면 먼저 '가
 LYRICS_SLOW_DELAY = 20      # '가사 없음'으로 표시한 뒤에도 곡이 계속되는 동안 이 간격(초)으로 다시 시도
 LYRICS_SLOW_RETRIES = 6
 LYRICS_SLOW_RETRIES_NF = 2   # Cider 가 '가사 없음'을 확답한 곡
+LYRICS_PEEK_SEC = 1.0        # 다음 시도를 기다리는 동안, Cider 가 가사를 준비했는지 이 간격(초)으로 가볍게 확인한다(준비되면 바로 보인다)
 EXTERNAL_LYRICS_DELAYS = (0, 3, 10)   # Cider 외 앱 곡의 외부 가사 조회: 네트워크 오류 시 재시도 간격(초)
 
 SWP_NOSIZE = 0x0001
@@ -237,7 +240,7 @@ def topmost_buried(hwnd, user32=None):
 
 PRESENCE_AWAY_SEC = 30          # 폰과 블루투스가 끊긴 뒤 이만큼 지나야 '멀어졌다'고 본다(잠깐 끊김은 무시)
 PRESENCE_LOCK_SEC = 10          # 멀어졌다고 알린 뒤 화면을 잠그기까지(그 사이 폰이 돌아오면 취소)
-APP_VERSION = "1.2.0"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
+APP_VERSION = "1.2.1"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
 SETTINGS_W = 980
 SETTINGS_H = 680
 
@@ -267,7 +270,13 @@ class _PluginCtx:
 
 class IslandAPI:
     def __init__(self, client: CiderClient):
+        existing_install = os.path.exists(DATA_FILE)          # 무엇이 저장되기 전에 본다: 설정 파일이 이미 있으면 쓰던 PC(업데이트)다
         self._client = client
+        self._news = None
+        try:
+            self._news = whatsnew.WhatsNew(os.path.join(ISLAND_DIR, "whatsnew_state.json"), APP_VERSION, existing_install, log=log)
+        except Exception as e:
+            log(f"whatsnew start failed: {type(e).__name__}")
         self._lock = threading.Lock()
         self._region_lock = threading.Lock()      # 클릭 영역(SetWindowRgn) 호출은 pywebview 가 스레드를 따로 만들어 부르므로, 순서가 뒤바뀌지 않게 하나씩 처리한다
         self._region_seq = 0                      # 가장 최근에 적용한 호출 번호: 더 낮은 번호(= 늦게 도착한 옛 호출)는 버린다
@@ -301,7 +310,9 @@ class IslandAPI:
         self._data_lock = threading.Lock()
         self._link_lock = threading.RLock()          # 폰 연결 서버를 켜고 끄는 동안(설정 변경과 QR 페어링이 겹쳐도) 서버가 둘 뜨지 않게
         self._monitor = sysmon.SysMonitor(push=self._push_event, on_fullscreen=self._on_fullscreen,
-                                         own_hwnd=self._get_hwnd, on_game=self._on_game, game_check=self._game_check)
+                                         own_hwnd=self._get_hwnd, on_game=self._on_game, game_check=self._game_check, on_maximized=self._on_maximized,
+                                         maximized_enabled=lambda: bool(self._prefs.get("slimOnMaximized")) and not self._prefs.get("slimNotch"))
+        self._maximized = False          # 노치 아래의 창이 최대화돼 있다(설정 slimOnMaximized)
         # 비주얼라이저용 오디오 레벨 (루프백). 화면이 get_levels() 를 호출할 때만 계산한다.
         self._buds = None
         if buds is not None:
@@ -356,6 +367,7 @@ class IslandAPI:
         # 아래 값들은 모두 self._lock 으로 보호
         self._current_track_id = ""
         self._cached_lyrics = None
+        self._lyrics_since = {}          # 곡 ID -> 가사를 찾기 시작한 때(걸린 시간을 로그에 남긴다)
         self._lyrics_version = 0  # 가사가 바뀔 때마다 증가. 프론트는 이 값이 바뀔 때만 가사를 받는다.
 
         # Precision Audio Clock Projection
@@ -410,7 +422,8 @@ class IslandAPI:
         self._cal_notified = set()
         threading.Thread(target=self._calendar_worker, daemon=True, name="calendar").start()
         self._next_for, self._next_at = None, 0.0
-        self._desk = deskcap.DeskCapture(self._get_hwnd, self._desk_rect, self._desk_push, log=log)
+        self._desk = deskcap.DeskCapture(self._get_hwnd, self._desk_rect, self._desk_push, log=log,
+                                         guard_path=os.path.join(ISLAND_DIR, "glass_capture.json"), version=APP_VERSION)
         self._winnotif = None
         if winnotif is not None:
             self._winnotif = winnotif.NotificationWatch(lambda apps: self._push_event({"type": "win_notify", "apps": list(apps)[:8]}),
@@ -451,7 +464,7 @@ class IslandAPI:
         self._capwatch = None
         if capturewatch is not None:
             self._capwatch = capturewatch.CaptureWatch(lambda sec, why: self._capture_auto(sec, why),
-                                                      enabled=lambda: self._prefs.get("captureNotch") == "auto" and self._desk._on, log=log)
+                                                      enabled=lambda: self._desk.needs_capture_watch, log=log)
             self._capwatch.start()
         self._apply_prefs()            # 위에서 만든 서비스(클립보드/캘린더/버즈/SMTC)에 설정을 반영
         self._monitor.start()          # 시스템 감시는 맨 나중에 시작한다: 시작하자마자 부르는 콜백이 아직 안 만들어진 필드(_desk 등)를 건드리지 않게
@@ -804,6 +817,38 @@ class IslandAPI:
             waited += step
         return self._is_current_track(track_id)
 
+    def _use_lyrics(self, track_id, title, catalog_id, lyrics, how=""):
+        """Cider 에서 받은 가사를 기억하고, 지금 곡이면 화면에 붙인다."""
+        if lyric_providers is not None:
+            try:
+                lyrics = lyric_providers.apply_background(lyrics)          # 본 줄 안의 소괄호 가사('... (Ooh)')도 보조 가사로
+            except Exception as e:
+                log(f"lyrics background split error: {type(e).__name__}")
+        self._lyrics_cache.put(lyricscache.key_for(track_id, catalog_id), lyrics)
+        if self._commit_lyrics(track_id, lyrics):
+            took = time.monotonic() - self._lyrics_since.get(track_id, time.monotonic())
+            log(f"Lyrics bound for {title} (source: {lyrics.get('source')}, timing: {lyrics.get('timingType')}, "
+                f"lines: {len(lyrics.get('lines', []))}{', unsynced' if lyrics.get('unsynced') else ''}) after {took:.1f}s{how}")
+
+    def _wait_for_lyrics(self, track_id, title, catalog_id, seconds):
+        """다음 시도까지 기다린다. 그 사이 Cider 가 가사를 준비하면 바로 받아 붙인다.
+        'ok'(받음) | 'wait'(시간이 다 됨: 다시 시도) | 'gone'(곡이 바뀜)."""
+        peek = getattr(self._client, "peek_current_lyrics", None)
+        left = seconds
+        while left > LYRICS_PEEK_SEC and peek is not None:
+            if not self._wait_on_track(track_id, LYRICS_PEEK_SEC):
+                return "gone"
+            left -= LYRICS_PEEK_SEC
+            try:
+                lyrics = peek(track_id, catalog_id)
+            except Exception as e:
+                log(f"lyrics peek failed for {title}: {type(e).__name__}")
+                break
+            if lyrics:
+                self._use_lyrics(track_id, title, catalog_id, lyrics, " (seen while waiting)")
+                return "ok"
+        return "wait" if self._wait_on_track(track_id, left) else "gone"
+
     def _try_lyrics(self, track_id, title, artist, catalog_id, has_lyrics, last=False):
         """한 번 조회한다. 'ok'(성공) | 'none'(Cider 가 가사 없음을 확답) | 'fail'(타임아웃 등 불확실).
         실패 이유(trace)는 마지막 시도 또는 확답을 받았을 때 로그로 남긴다."""
@@ -812,16 +857,8 @@ class IslandAPI:
         except Exception as e:
             log(f"get_lyrics error for {title}: {e!r}")
             return "fail"
-        if lyrics and lyric_providers is not None:
-            try:
-                lyrics = lyric_providers.apply_background(lyrics)          # 본 줄 안의 소괄호 가사('... (Ooh)')도 보조 가사로
-            except Exception as e:
-                log(f"lyrics background split error: {type(e).__name__}")
         if lyrics:
-            self._lyrics_cache.put(lyricscache.key_for(track_id, catalog_id), lyrics)
-            if self._commit_lyrics(track_id, lyrics):
-                log(f"Lyrics bound for {title} (source: {lyrics.get('source')}, timing: {lyrics.get('timingType')}, "
-                    f"lines: {len(lyrics.get('lines', []))}{', unsynced' if lyrics.get('unsynced') else ''})")
+            self._use_lyrics(track_id, title, catalog_id, lyrics)
             return "ok"
         if last or info.get("not_found"):
             log(f"Lyrics lookup failed for {title} (id={track_id}, catalog={catalog_id}, hasLyrics={has_lyrics}, "
@@ -833,8 +870,9 @@ class IslandAPI:
         delays = LYRICS_RETRY_DELAYS if has_lyrics is not False else LYRICS_RETRY_DELAYS[:3]
         not_found_streak = 0
         shown_none = False
+        self._lyrics_since = {track_id: time.monotonic()}
         for i, delay in enumerate(delays):
-            if not self._wait_on_track(track_id, delay):
+            if self._wait_for_lyrics(track_id, title, catalog_id, delay) != "wait":
                 return
             result = self._try_lyrics(track_id, title, artist, catalog_id, has_lyrics, last=(i == len(delays) - 1))
             if result == "ok":
@@ -853,7 +891,7 @@ class IslandAPI:
             log(f"No lyrics for {title} (confirmed by Cider: {not_found_streak >= 2}); showing 'none'.")
         retries = LYRICS_SLOW_RETRIES_NF if not_found_streak >= 2 else LYRICS_SLOW_RETRIES
         for j in range(retries):
-            if not self._wait_on_track(track_id, LYRICS_SLOW_DELAY):
+            if self._wait_for_lyrics(track_id, title, catalog_id, LYRICS_SLOW_DELAY) != "wait":
                 return
             if self._try_lyrics(track_id, title, artist, catalog_id, has_lyrics, last=(j == retries - 1)) == "ok":
                 return
@@ -931,6 +969,28 @@ class IslandAPI:
             return {"version": snap["version"], "download": bool(snap.get("download")), **st}
         except Exception:
             return None
+
+    def _announce_news(self):
+        """업데이트 뒤 처음 켰을 때 노치 알림 한 번(설정에서 끌 수 있다)."""
+        try:
+            if self._news and self._prefs.get("whatsNewNotify") and self._news.announce():
+                self._push_event({"type": "whats_new", "version": self._news.version})
+        except Exception as e:
+            log(f"whatsnew announce failed: {type(e).__name__}")
+
+    def whatsnew_get(self):
+        """설정 › 정보의 '새로운 기능' 내용: {"version", "notes": {ko, en, zh, ja}}"""
+        return self._news.get() if self._news else {"version": APP_VERSION, "notes": whatsnew.notes_for(APP_VERSION)}
+
+    def open_changelog(self):
+        """GitHub 의 전체 변경 기록을 기본 브라우저로 연다(주소는 여기서 정한다)."""
+        try:
+            import webbrowser
+            webbrowser.open(whatsnew.CHANGELOG_URL)
+            return {"status": "ok"}
+        except Exception as e:
+            log(f"open_changelog failed: {e!r}")
+            return {"status": "error"}
 
     def _bt_skip(self):
         """갤럭시 버즈가 연결돼 있으면 그 이름은 따로 다루므로 일반 목록에서 뺀다."""
@@ -1045,6 +1105,12 @@ class IslandAPI:
         except Exception as e:
             log(f"_on_game error: {e!r}")
 
+    def _on_maximized(self, on):
+        """노치 아래의 창이 최대화됐다/풀렸다: 화면(HTML)이 슬림 노치로 바꾸거나 되돌린다."""
+        self._maximized = bool(on)
+        self._push_event({"type": "auto_slim", "on": self._maximized})
+        log(f"Maximized window under the notch {'detected: slim notch' if on else 'gone: normal notch'}.")
+
     def _on_fullscreen(self, is_fullscreen):
         """전체화면 앱이 켜졌을 때의 동작(설정 fullscreenMode): yield 노치 숨기기(항상 위를 풀어 전체화면 앱 뒤로 물러남) / show 그대로 위에 둠."""
         self._fullscreen = is_fullscreen
@@ -1080,6 +1146,9 @@ class IslandAPI:
                     data = json.load(f)
                 if isinstance(data, dict):
                     self._migrate_monitor_numbering(data)
+                    st = data.get("settings")
+                    if isinstance(st, dict) and "captureNotch" in st and st["captureNotch"] not in ("hide", "show"):
+                        st["captureNotch"] = "show"          # 1.2.0 까지의 "자동"은 "보이기"가 이어받는다
                     return data
             if not os.path.exists(DATA_FILE):
                 return {"settings": {"lang": self._system_lang()}}        # 처음 실행: 저장된 설정이 없다
@@ -1200,8 +1269,9 @@ class IslandAPI:
         """설정(glassNotch)에 따라 뒤 화면 캡처를 켜고 끈다. 창이 아직 없으면(시작 중) on_shown 이 다시 부른다."""
         try:
             want = self._prefs.get("glassNotch") == "full"
+            self._desk.set_fps(self._prefs.get("glassFps"))
+            self._desk.set_visible(self._prefs.get("captureNotch") != "hide")
             self._desk.enable(want)
-            self._desk.set_visible(self._prefs.get("captureNotch") == "show")
             if not want and webview.windows:
                 try:
                     webview.windows[0].evaluate_js("setDesk(null)")
@@ -1209,6 +1279,14 @@ class IslandAPI:
                     pass
         except Exception as e:
             log(f"_apply_desk error: {e!r}")
+
+    def desk_capture_status(self):
+        """설정 화면의 '캡처·녹화' 상태 줄: {"on", "method": "wgc" | "mag" | "gdi" | "", "visible"}."""
+        try:
+            return self._desk.status()
+        except Exception as e:
+            log(f"desk_capture_status error: {e!r}")
+            return {"on": False, "method": "", "visible": True}
 
     def settings_get(self):
         """설정 창이 처음 열릴 때: 저장된 값 + 시작 프로그램 등록 상태 + 정보."""
@@ -1832,6 +1910,30 @@ class IslandAPI:
             return {"status": "ok"}
         except Exception as e:
             log(f"open_update_page failed: {e!r}")
+            return {"status": "error"}
+
+    def feedback_info(self):
+        """설정 › 정보의 신고 창에 보여 줄, 함께 보내는 정보."""
+        return {"version": APP_VERSION, "os": feedback.windows_version()}
+
+    def feedback_send(self, kind, text, contact=""):
+        """사용자가 '보내기'를 눌렀을 때만: 버그·제안 한 건을 접수 서버로 보낸다(feedback.py). 글 내용은 로그에 남기지 않는다."""
+        try:
+            res = feedback.send(kind, text, contact, APP_VERSION, self._prefs.get("lang"))
+            log(f"feedback: {'sent' if res.get('ok') else 'not sent (' + res.get('error', '') + ')'}")
+            return res
+        except Exception as e:
+            log(f"feedback_send error: {type(e).__name__}")
+            return {"ok": False, "error": "network"}
+
+    def open_feedback_issues(self):
+        """GitHub 의 작성 양식을 기본 브라우저로 연다(주소는 여기서 정한다)."""
+        try:
+            import webbrowser
+            webbrowser.open(feedback.ISSUES_URL)
+            return {"status": "ok"}
+        except Exception as e:
+            log(f"open_feedback_issues failed: {e!r}")
             return {"status": "error"}
 
     def clear_lyrics_cache(self):
@@ -3832,7 +3934,10 @@ class IslandAPI:
             if pccall is None:
                 return {"available": False}
             s = self._pc_state
-            if time.time() - s["t"] > 10:
+            # 설치 상태는 파워셸 두 번을 돌려 알아내서 비싸다(한 번에 CPU 약 1초). 기능을 켰거나 설치 중일 때만, 준비가 끝났으면 드물게 확인한다
+            wanted = bool(self._prefs.get("linkPcCall")) or bool(self._pc_setup.get("busy"))
+            every = 300 if s.get("trusted") and s.get("registered") else 15
+            if wanted and time.time() - s["t"] > every:
                 s["t"] = time.time()
                 threading.Thread(target=self._pc_refresh_state, daemon=True).start()
             m = self._pc
@@ -4829,9 +4934,12 @@ def main():
             w.evaluate_js("typeof warmHide === 'function' && warmHide()")
         except Exception as e:
             log(f"warm hide failed: {type(e).__name__}")
-        warm = threading.Timer(0.6, lambda: api._push_event({"type": "warmup"}))
+        warm = threading.Timer(0.6, lambda: (api._push_event({"type": "warmup"}), api._push_event({"type": "auto_slim", "on": api._maximized})))          # 화면이 늦게 떠도 지금 상태를 알게
         warm.daemon = True
         warm.start()
+        news = threading.Timer(4.0, api._announce_news)          # 켠 직후의 준비(안 보이게 한 번 펼치기)가 끝난 뒤에 알린다
+        news.daemon = True
+        news.start()
         # 파일 드롭: 탐색기에서 끌어온 파일의 전체 경로는 pywebview DOM 이벤트로만 받을 수 있다
         try:
             from webview.dom import DOMEventHandler

@@ -1,0 +1,43 @@
+name: "버그 신고 / Bug report / 反馈问题 / 不具合報告"
+description: "잘못 동작하는 것 / Something does not work / 有功能异常 / うまく動かないもの"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        한국어·English·中文·日本語 어느 것으로 써도 돼요. Any of these four languages is fine. 可以用这四种语言中的任意一种。この4言語のどれでもかまいません。
+        보안 문제는 여기 적지 말고 Security 탭의 비공개 제보를 써 주세요. Please report security problems privately via the Security tab. 安全问题请通过 Security 标签页私下报告。セキュリティの問題は Security タブから非公開で報告してください。
+        이 글은 모두에게 공개돼요. 화면 캡처에 알림·메시지 같은 개인 정보가 없는지 확인해 주세요. Issues are public: check screenshots for private notifications or messages. Issue 是公开的，请确认截图里没有私人通知或消息。Issue は公開されます。スクリーンショットに個人の通知やメッセージがないか確認してください。
+  - type: textarea
+    id: what
+    attributes:
+      label: "무엇이 잘못됐나요? / What happened? / 出了什么问题？ / 何が起きましたか？"
+      description: "어떤 상황에서 무엇이 어떻게 됐는지 / What you were doing and what went wrong"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "다시 일어나게 하는 방법 / Steps to reproduce / 复现步骤 / 再現手順"
+      placeholder: "1.\n2.\n3."
+  - type: input
+    id: dalu
+    attributes:
+      label: "Dalu 버전 / Dalu version / 版本 / バージョン"
+      description: "설정 › 정보 / Settings › About / 设置 › 关于 / 設定 › 情報"
+      placeholder: "1.2.1"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: "Windows 버전 / Windows version / Windows 版本 / Windows のバージョン"
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: "그 밖에 / Anything else / 其他 / その他"
+      description: "화면 캡처 등 / Screenshots etc. / 截图等 / スクリーンショットなど"

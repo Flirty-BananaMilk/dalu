@@ -287,7 +287,9 @@ def _system_plugin():
     def combo(text):
         return lambda ctx: ok() if keys.send_combo(text) else err("failed")
 
-    return Plugin("system", L("윈도우 도구", "Windows tools"), L("화면 캡처, 바탕화면 보기, 작업 관리자. (볼륨·밝기·Wi-Fi·전원은 시스템/전원 탭에 있어요.)", "Screenshot, show desktop and Task Manager. (Volume, brightness, Wi-Fi and power live in the System and Power tabs.)"), "monitor", [
+    return Plugin("system", L("윈도우 도구", "Windows tools", "Windows 工具", "Windows ツール"), L("화면 캡처, 바탕화면 보기, 작업 관리자. (볼륨·밝기·Wi-Fi·전원은 시스템/전원 탭에 있어요.)", "Screenshot, show desktop and Task Manager. (Volume, brightness, Wi-Fi and power live in the System and Power tabs.)",
+                                            "屏幕截图、显示桌面、任务管理器。（音量、亮度、Wi-Fi 和电源在系统和电源标签页里。）",
+                                            "スクリーンショット、デスクトップの表示、タスクマネージャー。（音量・明るさ・Wi-Fi・電源はシステムと電源のタブにあります。）"), "monitor", [
         action("snip", L("화면 캡처", "Screenshot"), "crop", combo("Win+Shift+S")),
         action("desktop", L("바탕화면", "Desktop"), "monitor", combo("Win+D")),
         action("taskmgr", L("작업 관리자", "Task Manager"), "gauge", combo("Ctrl+Shift+Esc")),
@@ -464,7 +466,9 @@ def _apps_plugin():
     def states(ctx):
         return {i: st(False, L("미설치", "Not installed")) for i, n, ic, proto, uri in apps if not protocol_installed(proto)}
 
-    return Plugin("apps", L("앱 열기", "App launcher"), L("Slack, Notion, Telegram, Obsidian, VS Code, Teams를 바로 엽니다. 설치돼 있지 않은 앱은 '미설치'로 표시돼요.", "Open Slack, Notion, Telegram, Obsidian, VS Code and Teams. Apps that are not installed are marked."), "launch", acts, None, states=states)
+    return Plugin("apps", L("앱 열기", "App launcher"), L("Slack, Notion, Telegram, Obsidian, VS Code, Teams를 바로 엽니다. 설치돼 있지 않은 앱은 '미설치'로 표시돼요.", "Open Slack, Notion, Telegram, Obsidian, VS Code and Teams. Apps that are not installed are marked.",
+                                          "直接打开 Slack、Notion、Telegram、Obsidian、VS Code 和 Teams。未安装的应用会标为“未安装”。",
+                                          "Slack、Notion、Telegram、Obsidian、VS Code、Teams をすぐに開きます。未インストールのアプリは「未インストール」と表示されます。"), "launch", acts, None, states=states)
 
 
 def builtin_plugins():

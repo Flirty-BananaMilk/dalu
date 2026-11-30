@@ -112,7 +112,7 @@ const I18N = {
     menuLang: '언어', exit: '종료',
     settings: '설정', focusStarted: '집중 시작', dndOnSub: '방해 금지를 켰어요', launcherTitle: '바로가기', launcherEmpty: '설정에서 바로가기를 추가해 보세요', launcherFailed: '실행하지 못했어요', launcherEditTitle: '바로가기 편집',
     pluginsEmpty: '설정에서 플러그인을 켜 주세요', pluginFailed: '실행하지 못했어요', pluginDone: '완료',
-    timerMode: '타이머', stopwatchMode: '스톱워치', tmrSetTime: '시간 직접 설정', unitHour: '시간', unitMin: '분', budsOff: '연결 끊김', updChip: '업데이트 {v}', updChipProgress: '받는 중 {p}%', updChipInstalling: '설치 중…', updChipFail: '실패 · 다시 시도', updChipTip: 'Dalu {v}(으)로 업데이트해요. 눌러서 앱 안에서 받아 설치해요.', updTitle: 'Dalu {v} 업데이트가 나왔어요', updSub: '설정 › 정보에서 업데이트할 수 있어요', btBattery: '배터리', btBatteryOnly: '배터리만 표시', btLowMsg: '배터리가 얼마 남지 않았어요', btStale: '신호가 끊겨 {n}초 전 값이에요', lapTitle: '구간 기록', lapEmpty: '깃발 버튼으로 구간 기록', timerDone: '타이머 종료', timerDoneSub: '{n}분이 지났어요',
+    timerMode: '타이머', stopwatchMode: '스톱워치', tmrSetTime: '시간 직접 설정', unitHour: '시간', unitMin: '분', budsOff: '연결 끊김', wnTitle: 'Dalu {v} 업데이트 완료', wnSub: '바뀐 점: 설정 › 정보', updChip: '업데이트 {v}', updChipProgress: '받는 중 {p}%', updChipInstalling: '설치 중…', updChipFail: '실패 · 다시 시도', updChipTip: 'Dalu {v}(으)로 업데이트해요. 눌러서 앱 안에서 받아 설치해요.', updTitle: 'Dalu {v} 업데이트가 나왔어요', updSub: '설정 › 정보에서 업데이트할 수 있어요', btBattery: '배터리', btBatteryOnly: '배터리만 표시', btLowMsg: '배터리가 얼마 남지 않았어요', btStale: '신호가 끊겨 {n}초 전 값이에요', lapTitle: '구간 기록', lapEmpty: '깃발 버튼으로 구간 기록', timerDone: '타이머 종료', timerDoneSub: '{n}분이 지났어요',
     clipTitle: '클립보드', clipClear: '모두 지우기', clipEmpty: '복사한 글이 여기에 쌓여요', clipOff: '클립보드 기록이 꺼져 있어요', openSettings: '설정 열기', clipCopied: '다시 복사했어요',
     delete: '삭제', failed: '실패했어요', agoNow: '방금', agoMin: '{n}분 전', agoHour: '{n}시간 전',
     agendaTitle: '일정', agendaNoTitle: '(제목 없음)', agendaEmpty: '앞으로 7일 동안 일정이 없어요', agendaNoSource: '설정에서 캘린더 주소를 넣어 주세요', agendaError: '캘린더를 불러오지 못했어요',
@@ -154,7 +154,7 @@ const I18N = {
     menuLang: 'Language', exit: 'Quit',
     settings: 'Settings', focusStarted: 'Focus started', dndOnSub: 'Do Not Disturb is on', launcherTitle: 'Shortcuts', launcherEmpty: 'Add shortcuts in Settings', launcherFailed: 'Could not launch it', launcherEditTitle: 'Edit shortcuts',
     pluginsEmpty: 'Turn on plugins in Settings', pluginFailed: 'Could not run it', pluginDone: 'Done',
-    timerMode: 'Timer', stopwatchMode: 'Stopwatch', tmrSetTime: 'Set the time', unitHour: 'h', unitMin: 'min', budsOff: 'Disconnected', updChip: 'Update {v}', updChipProgress: 'Downloading {p}%', updChipInstalling: 'Installing…', updChipFail: 'Failed · retry', updChipTip: 'Update to Dalu {v}. Click to download and install inside the app.', updTitle: 'Dalu {v} is out', updSub: 'Update from Settings › About', btBattery: 'Battery', btBatteryOnly: 'Battery only', btLowMsg: 'Battery is low', btStale: 'No signal; value from {n} s ago', lapTitle: 'Record a lap', lapEmpty: 'Press the flag to record laps', timerDone: 'Timer finished', timerDoneSub: '{n} min have passed',
+    timerMode: 'Timer', stopwatchMode: 'Stopwatch', tmrSetTime: 'Set the time', unitHour: 'h', unitMin: 'min', budsOff: 'Disconnected', wnTitle: 'Updated to Dalu {v}', wnSub: 'What changed: Settings › About', updChip: 'Update {v}', updChipProgress: 'Downloading {p}%', updChipInstalling: 'Installing…', updChipFail: 'Failed · retry', updChipTip: 'Update to Dalu {v}. Click to download and install inside the app.', updTitle: 'Dalu {v} is out', updSub: 'Update from Settings › About', btBattery: 'Battery', btBatteryOnly: 'Battery only', btLowMsg: 'Battery is low', btStale: 'No signal; value from {n} s ago', lapTitle: 'Record a lap', lapEmpty: 'Press the flag to record laps', timerDone: 'Timer finished', timerDoneSub: '{n} min have passed',
     clipTitle: 'Clipboard', clipClear: 'Clear all', clipEmpty: 'Things you copy will pile up here', clipOff: 'Clipboard history is off', openSettings: 'Open settings', clipCopied: 'Copied again',
     delete: 'Delete', failed: 'Failed', agoNow: 'just now', agoMin: '{n} min ago', agoHour: '{n} h ago',
     agendaTitle: 'Agenda', agendaNoTitle: '(No title)', agendaEmpty: 'Nothing on your calendar for the next 7 days', agendaNoSource: 'Add a calendar address in Settings', agendaError: 'Could not load the calendar',
@@ -212,12 +212,12 @@ const DEFAULT_STORE = {
     smtcOn: true, mediaPriority: 'auto', extLyrics: true, extApple: true, extNetease: true, extLrclib: true,
     visualizer: true, vizGain: 100, artGlow: true, glowStrength: 100,
     notify: { volume: true, brightness: true, caps: true, num: true, scroll: true, insert: true, lang: true, power: true, battery_low: true, net: true, audio_device: true, buds: true, buds_low: true, bt_low: true, buds_alert: true, track: true },
-    peekDur: 3200, budsLowPct: 20, btDevices: true, airpodsScan: false, updateCheck: true,
-    theme: 'black', monitor: 0, hoverDelay: 0, collapseDelay: 850, idleMin: 2, fullscreenMode: 'yield', notchPos: 0, slimNotch: false, hideInGames: true, gameAlways: '', gameNever: '',
+    peekDur: 3200, budsLowPct: 20, btDevices: true, airpodsScan: false, updateCheck: true, whatsNewNotify: true,
+    theme: 'black', monitor: 0, hoverDelay: 0, collapseDelay: 850, idleMin: 2, fullscreenMode: 'yield', notchPos: 0, slimNotch: false, slimOnMaximized: false, hideInGames: true, gameAlways: '', gameNever: '',
     animOff: false, animSpeed: 100, bounce: 100, entrance: true, pageAnim: 'slide',
     tabOrder: DEFAULT_TAB_ORDER, tabHidden: '', satPerfCpu: false, satPerfMem: false, satPerfNet: false, satPerfGpu: false, satPhoneBatt: false, satPhoneMissed: false, phoneNotify: true, linkOn: false, linkBt: true, linkPcCallAuto: true, presenceLock: false, linkRelayOn: false, linkRelay: '', linkClipPush: true, linkClipPull: true, linkFileAuto: true, linkPcCall: false, linkNewPhoto: true, phoneNotifyOff: '', phoneButtons: '', powerButtons: '', sysButtons: '', linkFileDir: '', phoneNotifyMode: 'all', phoneNotifyOn: '', phoneNotifyQuiet: false, phoneMedia: false, linkMirror: false, linkMirrorControl: false, pcCallMic: '', phoneCallMedia: 'duck', satWeather: false, satDday: false, weatherCity: '', weatherLat: 0, weatherLon: 0, weatherUnit: 'c', weatherLocate: true, pluginsEnabled: '',
     focusDnd: true,
-    clipboardOn: false, calendarUrl: '', calendarRemindMin: 10, tabDock: true, tabDockDelay: 130, tabDockLeave: 260, tabDockMargin: 10, hkCapture: 'Ctrl+Alt+P', captureSeconds: 15, captureNotch: 'auto',
+    clipboardOn: false, calendarUrl: '', calendarRemindMin: 10, tabDock: true, tabDockDelay: 130, tabDockLeave: 260, tabDockMargin: 10, hkCapture: 'Ctrl+Alt+P', captureSeconds: 15, captureNotch: 'show', glassFps: 60,
     todoRemind: true, todoLeadMin: 0, snoozeMin: 10, weekStart: 'sun', agendaView: 'list', mediaKeys: true, upNext: true, upNextSec: 12,
   },
   pomo: { focusMin: 25, breakMin: 5, doneToday: 0, doneDate: '' },
@@ -480,7 +480,8 @@ function expandedView() {
   return page;
 }
 
-const slimOn = () => !!store.settings.slimNotch;
+let autoSlim = false;          // 노치 아래의 창이 최대화돼 있다(파이썬이 알려 준다, 설정 slimOnMaximized)
+const slimOn = () => !!store.settings.slimNotch || (autoSlim && !!store.settings.slimOnMaximized);
 
 function computeView() {
   if (isExpanded) return expandedView();
@@ -602,7 +603,7 @@ function syncLayerVisibility(activeName) {
 }
 
 function updateView() {
-  const next = computeView();
+  const next = typeof satBeforeSlim === 'function' ? satBeforeSlim(computeView()) : computeView();
   if (typeof renderSat === 'function') renderSat(next);
   if (island.dataset.pk !== peek.kind) island.dataset.pk = peek.kind;
   if (next === view) return;

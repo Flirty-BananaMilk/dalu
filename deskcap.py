@@ -3,13 +3,19 @@
 """노치 뒤의 화면을 작게 찍어 노치 본체를 '유리'처럼 보이게 하는 도구 (설정 > 노치 리퀴드 글래스 > 전체).
 
 - 창이 투명해서 CSS 의 backdrop-filter 로는 바탕화면을 읽을 수 없다. 그래서 노치 뒤의 화면을 직접 찍어 작은 그림으로 화면(HTML)에 넘긴다.
-- 노치 창 자신이 찍히면(노치가 노치를 비춤) 안 되므로 SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)로 이 창만 캡처에서 뺀다.
-  (그 대가로 화면 녹화/스크린샷에 노치가 찍히지 않는다. 설정에서 '전체'를 켰을 때만 적용하고, 끄면 원래대로 되돌린다.)
-- 굴절이 보일 만큼은 선명해야 해서 320px 너비로 줄여 넘긴다(수십 KB). 초당 2번이면 충분하다.
+- 노치 창 자신이 찍히면(노치가 노치를 비춤) 안 된다. 방법은 세 가지이고 위에서부터 되는 것을 쓴다.
+    1) wgc: 윈도우 화면 캡처의 창 제외 목록(최신 윈도우)   2) mag: 돋보기 API 의 창 제외 목록   -> glasscap.py
+       둘 다 노치를 다른 캡처에서 숨기지 않아, 스크린샷·녹화·화면 공유에 살아 있는 유리가 찍힌다.
+    3) gdi: 둘 다 안 되면 SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)로 노치 창을 모든 캡처에서 빼고 읽는다.
+       이때는 캡처 도구가 켜진 동안만 뒤 화면을 얼려 두고 노치를 보이게 한다(capturewatch.py).
+- 설정 '캡처·녹화에서 노치: 숨기기'를 고르면 항상 3) 으로 읽고 얼리지도 않는다.
+- 굴절이 보일 만큼은 선명해야 해서 작은 크기(555x150)로 줄여 넘긴다.
 """
 import base64
 import ctypes
 import http.server
+import json
+import os
 import secrets
 import socketserver
 import sys
@@ -18,6 +24,11 @@ import threading
 import time
 import zlib
 from ctypes import wintypes
+
+try:
+    import glasscap
+except Exception:          # 새 방식 모듈이 없거나 읽지 못해도 예전 방식은 동작한다
+    glasscap = None
 
 WDA_NONE = 0x0
 WDA_EXCLUDEFROMCAPTURE = 0x11
@@ -98,22 +109,21 @@ def grab_rgb(x, y, w, h, out_w, out_h):
 
 
 def to_png(rgb_bgr, w, h):
-    """BGR 바이트를 PNG 로 (표준 라이브러리만 사용). 브라우저가 어디서나 읽는 형식이라 BMP 의 자잘한 호환 문제를 피한다."""
-    rows = []
-    for r in range(h):
-        line = rgb_bgr[r * w * 3:(r + 1) * w * 3]
-        rgb = bytearray(len(line))
-        rgb[0::3] = line[2::3]
-        rgb[1::3] = line[1::3]
-        rgb[2::3] = line[0::3]
-        rows.append(b"\x00" + bytes(rgb))
+    """BGR 바이트를 PNG 로 (표준 라이브러리만 사용). 브라우저가 어디서나 읽는 형식이라 BMP 의 자잘한 호환 문제를 피한다.
+    압축하지 않고(0단계) 담는다: 이 컴퓨터 안에서만 오가는 작은 그림이라 크기보다 만드는 시간이 중요하다(압축하면 한 장에 3~6배 더 걸려
+    뒤 화면이 계속 움직일 때 CPU 를 많이 먹었다)."""
+    rgb = bytearray(rgb_bgr)
+    rgb[0::3] = rgb_bgr[2::3]
+    rgb[2::3] = rgb_bgr[0::3]
+    stride, view = w * 3, memoryview(rgb)
+    raw = b"\x00" + b"\x00".join([view[i:i + stride] for i in range(0, stride * h, stride)])          # 줄마다 앞에 필터 번호 0
 
     def chunk(tag, data):
         body = tag + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
 
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(b"".join(rows), 1)) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", zlib.compress(raw, 0)) + chunk(b"IEND", b""))
 
 
 class FrameStream:
@@ -199,31 +209,90 @@ class FrameStream:
             pass
 
 
-def is_blank(rgb, tol=6):
-    """거의 한 가지 색인 화면(부팅 직후나 그래픽 드라이버가 준비되기 전에 찍힌 빈 화면)인지. 몇 군데만 표본으로 본다."""
-    if not rgb:
-        return True
-    step = max(1, len(rgb) // 997)
-    lo, hi = 255, 0
-    for b in rgb[::step]:
-        if b < lo:
-            lo = b
-        if b > hi:
-            hi = b
-    return (hi - lo) <= tol
+class Waiter:
+    """짧은 시간을 정확히 쉰다. time.sleep 은 파이썬 3.10(윈도우)에서 약 15.6ms 단위라 '16.7ms 쉬기'가 31ms 가 되어
+    60fps 로 읽으려던 것이 32fps 였다. 윈도우의 고해상도 대기 타이머(Windows 10 1803 이상)를 쓰고, 없으면 time.sleep."""
+
+    def __init__(self):
+        self._k = ctypes.WinDLL("kernel32", use_last_error=True)
+        self._k.CreateWaitableTimerExW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+        self._k.CreateWaitableTimerExW.restype = wintypes.HANDLE
+        self._k.SetWaitableTimer.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_longlong), wintypes.LONG, ctypes.c_void_p, ctypes.c_void_p, wintypes.BOOL]
+        self._k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        self._k.CloseHandle.argtypes = [wintypes.HANDLE]
+        try:
+            self.handle = self._k.CreateWaitableTimerExW(None, None, 0x00000002, 0x1F0003)          # HIGH_RESOLUTION, TIMER_ALL_ACCESS
+        except Exception:
+            self.handle = None
+
+    def sleep(self, seconds):
+        if self.handle:
+            due = ctypes.c_longlong(-max(1, int(seconds * 1e7)))          # 음수 = 지금부터 100ns 단위
+            if self._k.SetWaitableTimer(self.handle, ctypes.byref(due), 0, None, None, False):
+                self._k.WaitForSingleObject(self.handle, int(seconds * 1000) + 100)
+                return
+        time.sleep(seconds)
+
+    def close(self):
+        if self.handle:
+            self._k.CloseHandle(self.handle)
+            self.handle = None
+
+
+class Guard:
+    """네이티브 캡처를 여는 도중에 프로그램이 죽으면 다음 실행에서 그 방법을 건너뛴다(켜자마자 죽는 일이 되풀이되지 않게). 새 버전이 되면 다시 시도한다."""
+
+    def __init__(self, path, version):
+        self.path, self.version = path, version
+        self.bad = {}
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
+            self.bad = {k: v for k, v in dict(d.get("bad") or {}).items() if v == version}
+            crashed = d.get("opening")
+            if crashed:
+                self.bad[str(crashed)] = version
+                self._write(None)
+        except Exception:
+            pass
+
+    def blocked(self, name):
+        return name in self.bad
+
+    def opening(self, name):
+        self._write(name)
+
+    def opened(self):
+        self._write(None)
+
+    def _write(self, opening):
+        if not self.path:
+            return
+        try:
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"opening": opening, "bad": self.bad}, f)
+            os.replace(tmp, self.path)
+        except Exception:
+            pass
 
 
 class DeskCapture:
-    """노치 뒤 화면을 주기적으로 찍어 push(data_url) 로 넘긴다. 바뀐 게 없으면 넘기지 않는다."""
+    """노치 뒤 화면을 읽어 바뀐 화면만 스트림으로 넘긴다. 읽는 방법(method)은 "wgc" | "mag" | "gdi"."""
 
     OUT_W, OUT_H = 555, 150         # 1040x280(CSS px) 영역의 축소본 (굴절이 보이려면 너무 뭉개지면 안 된다)
+    MAX_FAILS = 3                   # 새 방식이 이만큼 연달아 실패하면 다음 방식으로 넘어간다
+    SLEEP_GAP = 5.0                 # 반복 사이가 이만큼 벌어졌으면(절전에서 돌아옴) 캡처를 새로 연다
 
-    def __init__(self, get_hwnd, get_rect, push, log=None, interval=0.5):
+    def __init__(self, get_hwnd, get_rect, push, log=None, interval=0.5, guard_path=None, version="", backends=None):
         self._get_hwnd, self._get_rect, self._push = get_hwnd, get_rect, push
         self._log = log or (lambda *_: None)
         self._interval = interval
         self._on = False
-        self._excluded_hwnd = None
+        self._hwnd = None
+        self._excluded_hwnd = None          # SetWindowDisplayAffinity 로 숨겨 둔 창 (gdi 방식일 때만)
         self._thread = None
         self._last = None
         self._stream = None
@@ -231,48 +300,105 @@ class DeskCapture:
         self._frozen_until = 0.0
         self._thaw_timer = None
         self._lock = threading.RLock()          # enable/freeze/thaw 가 서로 다른 스레드(화면·캡처 감시·타이머)에서 불린다
-        self._t_first = None          # '표시'에서 첫 화면이 온 시각
-        self._visible = False        # 설정 '캡처·영상 녹화에서 노치: 표시' — 캡처 모드를 계속 켜 둔다(뒤 화면은 정지 화면)
+        self._visible = True          # 설정 '캡처·녹화에서 노치': 보이기(True) / 숨기기(False)
+        self.method = ""
         self.supported = True
+        self._guard = Guard(guard_path, version)
+        if backends is None:
+            backends = list(glasscap.LIVE) if glasscap is not None else []
+            forced = os.environ.get("DALU_GLASS_BACKEND", "").strip().lower()          # 시험용: wgc | mag | gdi
+            if forced:
+                backends = [b for b in backends if b.name == forced]
+        self._backends = backends
 
+    # ---- 켜고 끄기
     def enable(self, on):
+        thread = None
         with self._lock:
-            return self._enable(on)
+            if not on and self._on:
+                thread = self._thread
+            result = self._enable(on)
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=1.0)          # 네이티브 자원은 만든 스레드가 닫는다(잠금을 놓고 기다린다)
+        return result
 
     def _enable(self, on):
-        """켜면 노치 창을 캡처에서 빼고 찍기 시작, 끄면 되돌리고 멈춘다. 켜기에 성공했는지 돌려준다."""
+        """켜면 읽기 시작, 끄면 멈추고 되돌린다. 켜기에 성공했는지 돌려준다."""
         if on and not self._on:
             hwnd = self._get_hwnd()
             if not hwnd:
                 return False
-            if not set_excluded(hwnd, True):
-                self.supported = False
-                self._log("deskcap: SetWindowDisplayAffinity failed — see-through notch body unavailable")
-                return False
-            self._excluded_hwnd = hwnd
+            self._hwnd = hwnd
+            candidates = [b for b in self._backends if self._visible and not self._guard.blocked(b.name)]
+            if not candidates:
+                if not self._use_gdi(hwnd):
+                    return False
+            else:
+                self.method = ""
+                set_excluded(hwnd, False)          # 이전에 숨겨 두었으면 되돌린다
+                self.supported = True
             self._on = True
             self._last = None
-            self._t_first = None
             self._t_on = time.perf_counter()
             self._stream = FrameStream()
             self._gen = getattr(self, "_gen", 0) + 1          # 껐다 바로 켜도 옛 스레드가 이어 돌지 않게 세대를 올린다
-            self._thread = threading.Thread(target=self._loop, args=(self._gen,), daemon=True, name="desk-capture")
+            self._thread = threading.Thread(target=self._loop, args=(self._gen, candidates), daemon=True, name="desk-capture")
             self._thread.start()
-            self._log("deskcap: on (notch window excluded from screen capture)")
+            self._log("deskcap: on" + ("" if candidates else " (notch window hidden from screen capture)"))
         elif not on and self._on:
             self._on = False
             self._frozen = False
-            if self._thaw_timer is not None:
-                self._thaw_timer.cancel()
-                self._thaw_timer = None
+            self._cancel_thaw()
             if self._stream is not None:
                 self._stream.close()
                 self._stream = None
             if self._excluded_hwnd:
                 set_excluded(self._excluded_hwnd, False)
                 self._excluded_hwnd = None
+            self.method = ""
             self._log("deskcap: off")
         return self._on or not on
+
+    def _use_gdi(self, hwnd):
+        if not set_excluded(hwnd, True):
+            self.supported = False
+            self._log("deskcap: SetWindowDisplayAffinity failed — see-through notch body unavailable")
+            return False
+        self._excluded_hwnd = hwnd
+        self.method = "gdi"
+        self.supported = True
+        return True
+
+    def set_visible(self, on):
+        """설정 '캡처·녹화에서 노치'. 켜 둔 상태에서 바뀌면 읽는 방법을 다시 고른다."""
+        on = bool(on)
+        if on == self._visible:
+            return
+        running = self._on
+        if running:
+            self.enable(False)
+        self._visible = on
+        if running:
+            self.enable(True)
+
+    @property
+    def needs_capture_watch(self):
+        """노치를 숨겨서 읽는 중인데 사용자는 보이기를 원한다: 캡처 도구가 켜지는 동안만 보여 줘야 한다."""
+        return self._on and self._visible and self.method == "gdi"
+
+    def set_fps(self, fps):
+        """설정 '글래스 움직임': 뒤 화면이 움직이는 동안 읽는 빠르기(60 또는 30). 30 이면 CPU 를 덜 쓴다. 켜 둔 채로 바로 바뀐다."""
+        self.ACTIVE_GAP = 1 / 30.0 if fps == 30 else 1 / 60.0
+
+    def status(self):
+        """설정 화면용."""
+        return {"on": self._on, "method": self.method, "visible": self._visible}
+
+    # ---- 캡처 모드 (gdi 방식에서만)
+    def _cancel_thaw(self):
+        if self._thaw_timer is not None:
+            self._thaw_timer.cancel()
+            self._thaw_timer = None
 
     def freeze(self, seconds):
         with self._lock:
@@ -280,17 +406,14 @@ class DeskCapture:
 
     def _freeze(self, seconds):
         """캡처 모드: 지금 화면을 얼려 두고(뒤 화면 갱신 멈춤) 노치 창을 화면 캡처에 다시 보이게 한다. seconds 뒤에 자동으로 원래대로.
-        노치가 자기 자신을 비추는 되먹임은 화면을 얼려 두는 동안 생기지 않는다. 캡처가 꺼져 있으면(전체 모드가 아니면) 할 일이 없다 -> False."""
-        if not self._on or not self._excluded_hwnd:
+        노치가 자기 자신을 비추는 되먹임은 화면을 얼려 두는 동안 생기지 않는다. 새 방식(항상 보임)이거나 숨기기 설정이면 할 일이 없다 -> False."""
+        if not self.needs_capture_watch or not self._excluded_hwnd:
             return False
         was = self._frozen
         self._frozen = True
         set_excluded(self._excluded_hwnd, False)
-        if self._thaw_timer is not None:
-            self._thaw_timer.cancel()
+        self._cancel_thaw()
         now = time.monotonic()
-        if self._visible:
-            return True             # 이미 계속 켜져 있다
         until = max(self._frozen_until if was else 0.0, now + max(1.0, float(seconds)))      # 이미 더 길게 켜 둔 캡처 모드(녹화용)를 짧은 요청이 줄이지 않는다
         self._frozen_until = until
         self._thaw_timer = threading.Timer(until - now, self.thaw)
@@ -300,37 +423,12 @@ class DeskCapture:
             self._log(f"deskcap: capture mode on for {seconds:.0f}s (notch visible to screenshots)")
         return True
 
-    def set_visible(self, on):
-        """'표시': 노치 창을 캡처에서 빼지 않고(스크린샷·녹화에 찍힘, NVIDIA 녹화도 거부하지 않음) 뒤 화면은 마지막으로 찍은 정지 화면으로 둔다.
-        첫 화면이 오기 전에 얼리면 뒤 화면이 영영 안 오므로, 첫 화면이 온 뒤에 적용한다(_loop)."""
-        self._visible = bool(on)
-        if not self._on or not self._excluded_hwnd:
-            return
-        if on:
-            self._t_first = None          # 다음 화면부터 (빈 화면이 아닌지 보고) 얼린다
-        else:
-            self.thaw()
-
-    def _apply_visible(self):
-        if self._thaw_timer is not None:
-            self._thaw_timer.cancel()
-            self._thaw_timer = None
-        if not self._frozen:
-            self._log("deskcap: notch shown in captures (still background)")
-        self._frozen = True
-        self._frozen_until = float("inf")
-        set_excluded(self._excluded_hwnd, False)
-
     def thaw(self):
         with self._lock:
             self._thaw()
 
     def _thaw(self):
-        if self._visible and self._on and self._excluded_hwnd:
-            return                  # '표시' 설정이면 캡처 모드가 끝나지 않는다
-        if self._thaw_timer is not None:
-            self._thaw_timer.cancel()
-            self._thaw_timer = None
+        self._cancel_thaw()
         was = self._frozen
         self._frozen = False
         self._frozen_until = 0.0
@@ -344,7 +442,7 @@ class DeskCapture:
         return self._frozen
 
     def frame(self):
-        """지금 한 장을 찍어 PNG data URL 로 (테스트/진단용)."""
+        """지금 한 장을 찍어 PNG data URL 로 (테스트/진단용, 보통의 화면 읽기)."""
         rect = self._get_rect()
         if not rect:
             return None
@@ -353,56 +451,125 @@ class DeskCapture:
             return None
         return "data:image/png;base64," + base64.b64encode(to_png(rgb, self.OUT_W, self.OUT_H)).decode("ascii")
 
-    BLANK_GRACE = 8.0                # '표시'에서 빈 화면만 계속 올 때 이 시간(초)이 지나면 그대로 얼린다 (바탕이 정말 한 가지 색일 수도 있다)
-
-    def _maybe_freeze_visible(self, rgb, now):
-        """'표시' 설정: 첫 화면이 오면 얼려서 노치를 캡처에 보이게 한다. 다만 그 화면이 거의 한 가지 색(빈 화면)이면 얼리지 않고 진짜 화면이 올 때까지
-        기다린다 — 빈 화면을 얼리면 리퀴드 글래스가 영영 빈 배경을 비춘다(다른 PC 에서 '표시'일 때 글래스가 안 먹던 원인)."""
-        if not (self._visible and self._on and self._excluded_hwnd and not self._frozen) or rgb is None:
-            return
-        if self._t_first is None:
-            self._t_first = now
-        if not is_blank(rgb) or now - self._t_first >= self.BLANK_GRACE:
-            self._apply_visible()
-
-    ACTIVE_GAP = 1 / 60.0            # 화면이 움직이는 동안의 목표 간격 (60fps)
+    # ---- 읽는 반복
+    ACTIVE_GAP = 1 / 60.0            # 화면이 움직이는 동안의 목표 간격 (60fps, set_fps 로 30fps)
     IDLE_GAP = 0.1                   # 한동안 안 바뀌면 10fps 로 낮춰 CPU 를 아낀다
+    IDLE_GAP_EVENT = 1 / 30.0        # wgc 는 새 화면이 있는지만 묻는 것이라 가벼워서 더 자주 본다(다시 움직일 때 늦지 않게)
     IDLE_AFTER = 1.0
+    RETRY_GAP = 0.004                # wgc: 아직 새 화면이 안 왔으면 잠깐 뒤에 다시 본다(다음 박자까지 기다리면 한 장씩 놓친다)
+    CONFIRM_LOOPS = 3                # 새 방식을 연 뒤 이만큼 무사히 돌면 '여는 중' 표시를 지운다
 
-    def _loop(self, gen=None):
-        """뒤 화면이 움직이는 동안은 60fps 로 찍어 바뀐 프레임만 넘기고, 1초 넘게 안 바뀌면 10fps 로 쉰다."""
+    def _current(self, gen):
+        return self._on and (gen is None or gen == getattr(self, "_gen", gen))
+
+    def _open_next(self, gen, candidates):
+        """남은 방법 중 되는 것을 연다. 모두 안 되면 gdi 로 간다. 반환: 새 방식 객체 또는 None(gdi)."""
+        while candidates and self._current(gen):
+            cls = candidates.pop(0)
+            self._guard.opening(cls.name)
+            try:
+                backend = cls(self._hwnd, self.OUT_W, self.OUT_H)
+            except Exception as e:
+                self._guard.opened()
+                self._log(f"deskcap: {cls.name} not usable here ({e})")
+                continue
+            with self._lock:
+                if self._current(gen):
+                    self.method = cls.name
+            self._log(f"deskcap: reading with {cls.name} (notch stays visible to screenshots and recordings)")
+            return backend
+        with self._lock:
+            if self._current(gen) and self.method != "gdi":
+                if not self._use_gdi(self._hwnd):
+                    self.method = ""
+                    self._log("deskcap: no way to read the screen behind the notch")
+        return None
+
+    def _loop(self, gen=None, candidates=()):
+        """뒤 화면이 움직이는 동안은 60fps 로 읽어 바뀐 프레임만 넘기고, 1초 넘게 안 바뀌면 쉰다."""
+        candidates = list(candidates)
         prev, last_change = None, time.perf_counter()
         self._url_at = time.perf_counter()
         self.stats = {"frames": 0, "since": time.perf_counter()}
-        while self._on and (gen is None or gen == getattr(self, "_gen", gen)):
-            t0 = time.perf_counter()
-            try:
-                rect = self._get_rect()
-                rgb = grab_rgb(*rect, self.OUT_W, self.OUT_H) if (rect and not self._frozen) else None      # 캡처 모드 중에는 찍지 않는다(되먹임 방지, 마지막 화면 유지)
-                if rgb is not None and rgb != prev:
-                    prev = rgb
-                    last_change = t0
-                    png = to_png(rgb, self.OUT_W, self.OUT_H)
-                    stream = self._stream
-                    if stream is not None:
-                        stream.publish(png)
-                    first = self._last is None
-                    self._last = True
-                    if first and stream is not None:
-                        self._push(stream.url)          # 화면에 스트림 주소를 한 번 알린다 (이후 프레임은 브라우저가 직접 받는다)
-                        self._log(f"deskcap: streaming at {stream.url.rsplit('/', 1)[0]}/... first frame after {t0 - self._t_on:.2f}s ({len(png)} bytes)")
-                    self.stats["frames"] += 1
-                if self._visible and rgb is not None:
-                    self._maybe_freeze_visible(rgb, t0)           # 새 화면이 없어도(빈 화면이 계속 와도) 시간이 지나면 얼린다
-                st = self._stream          # 한 번만 읽는다(그 사이 다른 스레드가 끄면 None 이 되므로)
-                if st is not None and t0 - self._url_at > 3.0:
-                    self._url_at = t0
-                    self._push(st.url)        # 화면이 새로 고쳐졌어도 다시 연결되도록 주기적으로 알린다 (같은 주소면 화면이 무시한다)
-            except Exception as e:
-                self._log(f"deskcap error: {e!r}")
-            if t0 - self.stats["since"] >= 10.0:
-                if self.stats["frames"] >= 20:                  # 움직임이 있었던 구간만 기록
-                    self._log(f"deskcap: {self.stats['frames'] / (t0 - self.stats['since']):.0f} frames/s over the last {t0 - self.stats['since']:.0f}s")
-                self.stats = {"frames": 0, "since": t0}
-            gap = self.ACTIVE_GAP if (t0 - last_change) < self.IDLE_AFTER else self.IDLE_GAP
-            time.sleep(max(0.001, gap - (time.perf_counter() - t0)))
+        backend, fails, confirm = None, 0, 0
+        if candidates:
+            backend = self._open_next(gen, candidates)
+            confirm = self.CONFIRM_LOOPS
+        last_loop = time.monotonic()
+        waiter = Waiter()
+        try:
+            while self._current(gen):
+                t0 = time.perf_counter()
+                now = time.monotonic()
+                if backend is not None and now - last_loop > self.SLEEP_GAP:          # 절전에서 돌아왔다: 새로 연다
+                    cls = type(backend)
+                    backend.close()
+                    candidates.insert(0, cls)
+                    backend = self._open_next(gen, candidates)
+                    confirm = self.CONFIRM_LOOPS
+                last_loop = now
+                try:
+                    rect = self._get_rect()
+                    rgb = None
+                    if backend is not None:
+                        try:
+                            if rect is None:
+                                backend.pause()
+                            else:
+                                rgb = backend.grab(*rect)
+                                if rgb is not None:
+                                    fails = 0
+                            if confirm:          # 노치가 숨겨진 동안에도 지운다: 그때 강제 종료되면 다음 실행에서 이 방법이 막히던 것
+                                confirm -= 1
+                                if not confirm:
+                                    self._guard.opened()
+                        except Exception as e:
+                            fails += 1
+                            self._log(f"deskcap: {backend.name} failed ({fails}/{self.MAX_FAILS}): {e}")
+                            cls = type(backend)
+                            backend.close()
+                            self._guard.opened()
+                            if fails < self.MAX_FAILS:
+                                candidates.insert(0, cls)          # 같은 방법을 다시 연다
+                                time.sleep(0.3)
+                            else:
+                                fails = 0
+                            backend = self._open_next(gen, candidates)
+                            confirm = self.CONFIRM_LOOPS
+                    elif self.method == "gdi":
+                        rgb = grab_rgb(*rect, self.OUT_W, self.OUT_H) if (rect and not self._frozen) else None      # 캡처 모드 중에는 찍지 않는다(되먹임 방지, 마지막 화면 유지)
+                    if rgb is not None and rgb != prev and self._current(gen):
+                        prev = rgb
+                        last_change = t0
+                        png = to_png(rgb, self.OUT_W, self.OUT_H)
+                        stream = self._stream
+                        if stream is not None:
+                            stream.publish(png)
+                        first = self._last is None
+                        self._last = True
+                        if first and stream is not None:
+                            self._push(stream.url)          # 화면에 스트림 주소를 한 번 알린다 (이후 프레임은 브라우저가 직접 받는다)
+                            self._log(f"deskcap: streaming at {stream.url.rsplit('/', 1)[0]}/... first frame after {t0 - self._t_on:.2f}s ({len(png)} bytes)")
+                        self.stats["frames"] += 1
+                    st = self._stream          # 한 번만 읽는다(그 사이 다른 스레드가 끄면 None 이 되므로)
+                    if st is not None and self._last and t0 - self._url_at > 3.0:
+                        self._url_at = t0
+                        self._push(st.url)        # 화면이 새로 고쳐졌어도 다시 연결되도록 주기적으로 알린다 (같은 주소면 화면이 무시한다)
+                except Exception as e:
+                    self._log(f"deskcap error: {e!r}")
+                if t0 - self.stats["since"] >= 10.0:
+                    if self.stats["frames"] >= 20:                  # 움직임이 있었던 구간만 기록
+                        self._log(f"deskcap: {self.stats['frames'] / (t0 - self.stats['since']):.0f} frames/s over the last {t0 - self.stats['since']:.0f}s ({self.method})")
+                    self.stats = {"frames": 0, "since": t0}
+                idle = self.IDLE_GAP_EVENT if self.method == "wgc" else self.IDLE_GAP
+                active = (t0 - last_change) < self.IDLE_AFTER
+                if active and rgb is None and self.method == "wgc":
+                    waiter.sleep(self.RETRY_GAP)
+                else:
+                    gap = self.ACTIVE_GAP if active else idle
+                    waiter.sleep(max(0.001, gap - (time.perf_counter() - t0)))
+        finally:
+            waiter.close()
+            if backend is not None:
+                backend.close()
+                self._guard.opened()

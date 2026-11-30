@@ -332,7 +332,7 @@ def page(lang):
     names = "".join(f"<p>{escape(n)}</p>" for n in t["wps"])
     rows = "".join(f"<div><dt>{escape(a)}</dt><dd>{escape(b)}</dd></div>" for a, b in t["rows"])
     foot_links = "".join(f'<li><a href="{u}">{escape(n)}</a></li>' for n, u in [
-        (t["f_itch"], ITCH), ("GitHub", GH), (t["f_license"], GH + "/blob/main/LICENSE"), (t["f_privacy"], GH + "/blob/main/PRIVACY.md"), (t["f_trademark"], GH + "/blob/main/TRADEMARK.md")])
+        (t["f_itch"], ITCH), (FEEDBACK[lang]["link"], "feedback.html"), ("GitHub", GH), (t["f_license"], GH + "/blob/main/LICENSE"), (t["f_privacy"], GH + "/blob/main/PRIVACY.md"), (t["f_trademark"], GH + "/blob/main/TRADEMARK.md")])
     dl, srcb = escape(t["dl"]), escape(t["src"])
     return f"""<!doctype html>
 <html lang="{h}">
@@ -450,6 +450,78 @@ def page(lang):
 """
 
 
+FEEDBACK_URL = "https://dalu-feedback.dalu-link-relay.workers.dev/report"          # 앱의 feedback.py 와 같은 곳
+ISSUES = GH + "/issues/new/choose"
+FEEDBACK = {
+    "ko": dict(link="버그·제안", title="버그 신고·개선 제안 | Dalu", h="알려 주세요.", p="버그나 있었으면 하는 기능을 적어 보내면 만든 사람에게 바로 가요. GitHub 계정이 있으면 GitHub 이슈로 남겨도 좋아요.",
+               bug="버그", idea="제안", kind="종류", text="내용", text_ph="어떤 상황에서 무엇이 잘못됐는지, 또는 어떤 기능이 있으면 좋을지 적어 주세요.", version="Dalu 버전 (선택)", contact="답을 받을 연락처 (선택)",
+               note="적은 내용만 보내요. 만든 사람의 서버를 거쳐 비공개 Discord 채널로 전달돼요. 보안 문제는 여기 말고 GitHub 의 비공개 제보를 써 주세요.", send="보내기", gh="GitHub 이슈로 쓰기", back="처음으로",
+               ok="보냈어요. 고마워요!", sending="보내는 중…", bad="내용을 5자 이상 2000자 이하로 써 주세요.", many="너무 여러 번 보냈어요. 나중에 다시 시도해 주세요.", notready="접수 창구가 아직 준비되지 않았어요. GitHub 로 보내 주세요.", fail="보내지 못했어요. 잠시 뒤에 다시 시도해 주세요.", noscript="이 양식은 자바스크립트가 필요해요. GitHub 이슈를 써 주세요."),
+    "en": dict(link="Feedback", title="Report a bug or suggest an idea | Dalu", h="Tell me.", p="Describe a bug or something you would like Dalu to do, and it goes straight to the developer. If you have a GitHub account, an issue there works too.",
+               bug="Bug", idea="Idea", kind="Type", text="Details", text_ph="What were you doing and what went wrong? Or what would you like Dalu to do?", version="Dalu version (optional)", contact="Contact for a reply (optional)",
+               note="Only what you type is sent. It goes through the developer's server to a private Discord channel. For security problems use GitHub's private report instead.", send="Send", gh="Write a GitHub issue", back="Home",
+               ok="Sent. Thank you!", sending="Sending…", bad="Write between 5 and 2000 characters.", many="Too many reports. Please try again later.", notready="The report service is not ready yet. Please use GitHub.", fail="Could not send. Please try again in a moment.", noscript="This form needs JavaScript. Please use a GitHub issue."),
+    "zh": dict(link="反馈", title="反馈问题或提出建议 | Dalu", h="告诉我吧。", p="写下遇到的问题或希望 Dalu 增加的功能，会直接发给开发者。如果有 GitHub 账号，也可以提交 Issue。",
+               bug="问题", idea="建议", kind="类型", text="内容", text_ph="在什么情况下出现了什么问题？或者希望增加什么功能？", version="Dalu 版本（选填）", contact="回复用联系方式（选填）",
+               note="只发送你填写的内容，经开发者的服务器转到私人 Discord 频道。安全问题请使用 GitHub 的私密报告。", send="发送", gh="在 GitHub 提交 Issue", back="首页",
+               ok="已发送，谢谢！", sending="正在发送…", bad="请输入 5 到 2000 个字符。", many="发送次数过多，请稍后再试。", notready="反馈服务尚未就绪，请使用 GitHub。", fail="发送失败，请稍后再试。", noscript="此表单需要 JavaScript，请使用 GitHub Issue。"),
+    "ja": dict(link="フィードバック", title="不具合報告・提案 | Dalu", h="教えてください。", p="不具合や欲しい機能を書いて送ると、開発者に直接届きます。GitHub アカウントがあれば Issue でも大丈夫です。",
+               bug="不具合", idea="提案", kind="種類", text="内容", text_ph="どんな状況で何がうまくいきませんでしたか？欲しい機能でもかまいません。", version="Dalu のバージョン（任意）", contact="返信先（任意）",
+               note="入力した内容だけを送ります。開発者のサーバーを経由して非公開の Discord チャンネルに届きます。セキュリティの問題は GitHub の非公開報告を使ってください。", send="送信", gh="GitHub の Issue を書く", back="ホーム",
+               ok="送信しました。ありがとうございます！", sending="送信中…", bad="5〜2000文字で入力してください。", many="送信が多すぎます。しばらくしてからお試しください。", notready="受付の準備がまだできていません。GitHub をご利用ください。", fail="送信できませんでした。少し待ってからお試しください。", noscript="このフォームには JavaScript が必要です。GitHub の Issue をご利用ください。"),
+}
+
+
+def feedback_page(lang):
+    t, s = FEEDBACK[lang], S[lang]
+    h = s["htmllang"]
+    cjk = {"ko": "Noto+Sans+KR", "zh": "Noto+Sans+SC", "ja": "Noto+Sans+JP"}.get(lang)
+    fonts = "family=Funnel+Display:wght@600&family=Albert+Sans:wght@400;600" + (f"&family={cjk}:wght@400;600" if cjk else "")
+    cur = ' aria-current="page"'
+    nav_langs = "".join('<li><a href="../%s/feedback.html" hreflang="%s" lang="%s"%s>%s</a></li>' % (l, S[l]["htmllang"], S[l]["htmllang"], cur if l == lang else "", escape(S[l]["name"])) for l in LANGS)
+    mark = '<svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" focusable="false"><path d="M0 0h22v6a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="currentColor"/></svg>'
+    data = " ".join(f'data-{k}="{escape(t[k])}"' for k in ("ok", "sending", "bad", "many", "notready", "fail"))
+    e = {k: escape(v) for k, v in t.items()}
+    return f"""<!doctype html>
+<html lang="{h}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e["title"]}</title>
+<meta name="description" content="{e["p"]}">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="{BASE}{lang}/feedback.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M0 0h22v6a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z' fill='%23f1e7d4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{fonts}&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/feedback.js" defer></script>
+</head>
+<body>
+<header class="nav nav--page">
+  <nav class="container nav__row" aria-label="Dalu">
+    <div class="chip-bar"><a class="wordmark" href="./" aria-label="Dalu">{mark}<span>Dalu</span></a></div>
+    <div class="chip-bar"><ul class="langs" aria-label="{escape(s["navlang"])}">{nav_langs}</ul><a class="btn btn--secondary" href="./">{e["back"]}</a></div>
+  </nav>
+</header>
+<main class="container fbpage">
+  <div class="fbpage__head"><h1>{H(t["h"])}</h1><p class="lead">{e["p"]}</p></div>
+  <form id="fb" class="fbform" data-url="{FEEDBACK_URL}" data-lang="{lang}" {data} novalidate>
+    <fieldset><legend>{e["kind"]}</legend><label class="chip"><input type="radio" name="kind" value="bug" checked>{e["bug"]}</label><label class="chip"><input type="radio" name="kind" value="idea">{e["idea"]}</label></fieldset>
+    <label for="fb-text">{e["text"]}</label><textarea id="fb-text" name="text" rows="7" maxlength="2000" required placeholder="{e["text_ph"]}"></textarea>
+    <div class="fbform__row"><label for="fb-ver">{e["version"]}<input id="fb-ver" name="version" inputmode="decimal" maxlength="12" placeholder="1.2.1"></label><label for="fb-contact">{e["contact"]}<input id="fb-contact" name="contact" maxlength="120" autocomplete="off"></label></div>
+    <p class="fbform__trap" aria-hidden="true"><label>website<input name="website" tabindex="-1" autocomplete="off"></label></p>
+    <p class="note note--fine">{e["note"]}</p>
+    <div class="actions"><button type="submit" class="btn btn--primary">{e["send"]}</button><a class="btn btn--secondary" href="{ISSUES}">{e["gh"]}</a></div>
+    <p id="fb-status" class="fbform__status" role="status" aria-live="polite"></p>
+    <noscript><p class="note">{e["noscript"]}</p></noscript>
+  </form>
+</main>
+</body>
+</html>
+"""
+
+
 def root_page():
     links = "".join(f'<li><a href="{l}/" hreflang="{S[l]["htmllang"]}" lang="{S[l]["htmllang"]}">{escape(S[l]["name"])}</a></li>' for l in LANGS)
     alt = "\n".join(f'<link rel="alternate" hreflang="{S[l]["htmllang"]}" href="{BASE}{l}/">' for l in LANGS)
@@ -536,11 +608,13 @@ def main():
     convert_assets()
     (ASSETS / "site.css").write_text(build_css(), encoding="utf-8")
     shutil.copyfile(SRC / "site.js", ASSETS / "site.js")
+    shutil.copyfile(SRC / "feedback.js", ASSETS / "feedback.js")
     for lang in LANGS:
         (OUT / lang).mkdir(exist_ok=True)
     win_h = Image.open(ASSETS / "settings-look-en-1600.webp").height
     for lang in LANGS:
         (OUT / lang / "index.html").write_text(page(lang).replace("WIN_H", str(win_h)), encoding="utf-8")
+        (OUT / lang / "feedback.html").write_text(feedback_page(lang), encoding="utf-8")
     (OUT / "index.html").write_text(root_page(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     used = set()

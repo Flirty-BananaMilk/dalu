@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不具合報告・提案 | Dalu</title>
+<meta name="description" content="不具合や欲しい機能を書いて送ると、開発者に直接届きます。GitHub アカウントがあれば Issue でも大丈夫です。">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://flirty-bananamilk.github.io/dalu/ja/feedback.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M0 0h22v6a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z' fill='%23f1e7d4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600&family=Albert+Sans:wght@400;600&family=Noto+Sans+JP:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/feedback.js" defer></script>
+</head>
+<body>
+<header class="nav nav--page">
+  <nav class="container nav__row" aria-label="Dalu">
+    <div class="chip-bar"><a class="wordmark" href="./" aria-label="Dalu"><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true" focusable="false"><path d="M0 0h22v6a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="currentColor"/></svg><span>Dalu</span></a></div>
+    <div class="chip-bar"><ul class="langs" aria-label="言語"><li><a href="../ko/feedback.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../en/feedback.html" hreflang="en" lang="en">English</a></li><li><a href="../zh/feedback.html" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li><li><a href="../ja/feedback.html" hreflang="ja" lang="ja" aria-current="page">日本語</a></li></ul><a class="btn btn--secondary" href="./">ホーム</a></div>
+  </nav>
+</header>
+<main class="container fbpage">
+  <div class="fbpage__head"><h1>教えてください。</h1><p class="lead">不具合や欲しい機能を書いて送ると、開発者に直接届きます。GitHub アカウントがあれば Issue でも大丈夫です。</p></div>
+  <form id="fb" class="fbform" data-url="https://dalu-feedback.dalu-link-relay.workers.dev/report" data-lang="ja" data-ok="送信しました。ありがとうございます！" data-sending="送信中…" data-bad="5〜2000文字で入力してください。" data-many="送信が多すぎます。しばらくしてからお試しください。" data-notready="受付の準備がまだできていません。GitHub をご利用ください。" data-fail="送信できませんでした。少し待ってからお試しください。" novalidate>
+    <fieldset><legend>種類</legend><label class="chip"><input type="radio" name="kind" value="bug" checked>不具合</label><label class="chip"><input type="radio" name="kind" value="idea">提案</label></fieldset>
+    <label for="fb-text">内容</label><textarea id="fb-text" name="text" rows="7" maxlength="2000" required placeholder="どんな状況で何がうまくいきませんでしたか？欲しい機能でもかまいません。"></textarea>
+    <div class="fbform__row"><label for="fb-ver">Dalu のバージョン（任意）<input id="fb-ver" name="version" inputmode="decimal" maxlength="12" placeholder="1.2.1"></label><label for="fb-contact">返信先（任意）<input id="fb-contact" name="contact" maxlength="120" autocomplete="off"></label></div>
+    <p class="fbform__trap" aria-hidden="true"><label>website<input name="website" tabindex="-1" autocomplete="off"></label></p>
+    <p class="note note--fine">入力した内容だけを送ります。開発者のサーバーを経由して非公開の Discord チャンネルに届きます。セキュリティの問題は GitHub の非公開報告を使ってください。</p>
+    <div class="actions"><button type="submit" class="btn btn--primary">送信</button><a class="btn btn--secondary" href="https://github.com/Flirty-BananaMilk/dalu/issues/new/choose">GitHub の Issue を書く</a></div>
+    <p id="fb-status" class="fbform__status" role="status" aria-live="polite"></p>
+    <noscript><p class="note">このフォームには JavaScript が必要です。GitHub の Issue をご利用ください。</p></noscript>
+  </form>
+</main>
+</body>
+</html>

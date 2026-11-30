@@ -18,6 +18,7 @@ const satScale = (ms) => (typeof PREF !== 'undefined' && PREF.animOff ? 30 : ms 
 let satLastXf = 0;
 let satLastView = null;
 let satReadyAt = 0;
+let satSlimWait = null;          // 슬림으로 가기 전에 보조 노치가 큰 노치로 들어가는 중(타이머) / 'done' = 다 들어갔다
 let satReadyTimer = null;
 
 // 새 정보 항목(D-day·날씨·성능)은 시계보다 앞선다: 많이 켜면 시계 같은 뒤 순서가 밀려난다(설정 > 모양 > 보조 노치에 띄울 정보에 경고가 있다)
@@ -128,6 +129,7 @@ const SAT_RING_COLOR = { pomo: 'var(--red)', 'pomo-break': 'var(--green)', timer
 
 // 지금 보여 줄 후보: 우선순위 순(포모도로 > 타이머 > 스톱워치 > 시계), 최대 네 개
 function satCandidates(v, settled) {
+  if (satSlimWait && satSlimWait !== 'done') return [];          // 슬림이 되기 전: 모두 큰 노치 안으로
   const list = [];
   // 전화가 오거나 통화 중: 원래 띄워져 있던 작은 노치들 대신 받기 / 거절 / 끊기 버튼이 된다(보조 노치 설정과 상관없이)
   const callItems = typeof phoneCallSatItems === 'function' ? phoneCallSatItems() : [];
@@ -279,6 +281,20 @@ function satResizeFx(slot, e) {
     els.forEach((x) => { if (x) { x.classList.remove('rs'); x.classList.add('rsin'); } });
     slot.resizeTimer = setTimeout(() => els.forEach((x) => x && x.classList.remove('rsin')), satScale(400));
   }, satScale(480));
+}
+
+// 접힌 노치가 슬림으로 바뀔 때의 순서: 보조 노치가 나와 있으면 먼저 큰 노치 안으로 흡수시키고, 그다음에 큰 노치가 가는 선이 된다.
+// (한꺼번에 하면 큰 노치가 먼저 줄어 보조 노치가 허공에서 사라져 보였다.) next = 계산된 다음 뷰 -> 지금 보여 줄 뷰.
+function satBeforeSlim(next) {
+  if (next !== 'slim' || view === 'slim') {          // 슬림으로 가는 게 아니거나(펼침·되돌리기) 이미 슬림: 기다리던 것은 그만둔다
+    if (satSlimWait) { clearTimeout(satSlimWait); satSlimWait = null; }
+    return next;
+  }
+  if (satSlimWait === 'done') { satSlimWait = null; return next; }
+  if (satSlimWait) return view;
+  if (!satCollapsedView(view) || !satSlots.some((slot) => slot.shown)) return next;
+  satSlimWait = setTimeout(() => { satSlimWait = 'done'; updateView(); }, satScale(SAT_DROP_MS.in) + 60);
+  return view;
 }
 
 // 한 자리(보조 노치 하나)를 그린다. items: 담을 정보 0~2개. 모양이 바뀌었으면 true

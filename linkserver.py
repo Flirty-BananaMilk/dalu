@@ -256,6 +256,30 @@ APK_MINUTES = 15
 APK_NAME = "dalu-link.apk"
 
 
+# 설치 안내 페이지: 폰 브라우저의 언어(Accept-Language)에 맞춰 보여 준다. (lang 속성, 안내, 단추. 단추의 %.1f 는 파일 크기)
+APK_PAGE = {
+    "ko": ("ko", "Dalu(윈도우 노치)와 이 폰을 잇는 앱이에요. 아래 단추로 받아 설치하세요. 설치할 때 '출처를 알 수 없는 앱' 허용이 필요할 수 있어요.", "앱 받기 (%.1f MB)"),
+    "en": ("en", "This app connects this phone to Dalu (the Windows notch). Download it with the button below and install it. You may need to allow installing apps from unknown sources.", "Download the app (%.1f MB)"),
+    "zh": ("zh-CN", "这个应用用来连接 Dalu（Windows 刘海）和这部手机。请点下面的按钮下载并安装。安装时可能需要允许“安装未知来源应用”。", "下载应用（%.1f MB）"),
+    "ja": ("ja", "Dalu（Windows のノッチ）とこのスマホをつなぐアプリです。下のボタンからダウンロードしてインストールしてください。インストール時に「提供元不明のアプリ」の許可が必要な場合があります。", "アプリをダウンロード（%.1f MB）"),
+}
+
+
+def page_lang(accept):
+    """Accept-Language 에서 가장 앞선(우선순위가 높은) 지원 언어. 없으면 영어."""
+    found = []
+    for i, part in enumerate(str(accept or "").split(",")[:20]):
+        tag, _, q = part.strip().partition(";q=")
+        try:
+            weight = float(q) if q else 1.0
+        except ValueError:
+            weight = 0.0
+        lang = tag.strip().lower().split("-")[0]
+        if lang in APK_PAGE and weight > 0:
+            found.append((-weight, i, lang))
+    return min(found)[2] if found else "en"
+
+
 class ApkServer:
     """설치용 APK 를 같은 네트워크의 폰에 내려 주는 아주 작은 HTTP 서버: 주소 두 개(/ 안내 페이지, /dalu-link.apk)만 있고 나머지는 404.
     설정의 '폰 앱 연결' 화면에서 요청했을 때만 켜고 15분 뒤 저절로 끈다. 파일은 누구나 받을 수 있는 앱 설치 파일일 뿐이다(개인 정보 없음)."""
@@ -267,7 +291,7 @@ class ApkServer:
         self._thread = None
         self._timer = None
         self._mu = threading.RLock()          # start/stop 이 서로 다른 스레드(화면·타이머)에서 불린다
-        self._page = b""
+        self._pages = {}
         self.port = 0
         self.sha256 = ""
         self.size = 0
@@ -288,13 +312,14 @@ class ApkServer:
         self.sha256 = hashlib.sha256(data).hexdigest()
         self.size = len(data)
         outer = self
-        if True:
-            page = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Dalu Link</title>"
-                    "<body style='font-family:sans-serif;padding:24px;max-width:480px;margin:auto'><h2>Dalu Link</h2>"
-                    "<p>Dalu(윈도우 노치)와 이 폰을 잇는 앱이에요. 아래 버튼으로 받아 설치하세요. 설치할 때 '출처를 알 수 없는 앱' 허용이 필요할 수 있어요.</p>"
-                    "<p><a href='/" + APK_NAME + "' style='display:inline-block;padding:14px 22px;background:#222;color:#fff;border-radius:10px;text-decoration:none'>앱 받기 (%.1f MB)</a></p>"
-                    "<p style='font-size:12px;color:#666;word-break:break-all'>SHA-256: " % (self.size / 1048576.0) + self.sha256 + "</p></body>").encode("utf-8")
-            self._page = page          # 다시 켤 때마다 새로 만든다(앱 파일이 바뀌었는데 옛 해시가 안내 페이지에 남던 것)
+        pages = {}
+        for lang, (code, intro, button) in APK_PAGE.items():
+            pages[lang] = ("<!doctype html><html lang='" + code + "'><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Dalu Link</title>"
+                           "<body style='font-family:sans-serif;padding:24px;max-width:480px;margin:auto;line-height:1.6;word-break:" + ("keep-all" if lang == "ko" else "auto-phrase" if lang == "ja" else "normal") + "'><h2>Dalu Link</h2>"
+                           "<p>" + intro + "</p>"
+                           "<p><a href='/" + APK_NAME + "' style='display:inline-block;padding:14px 22px;background:#222;color:#fff;border-radius:10px;text-decoration:none'>" + button % (self.size / 1048576.0) + "</a></p>"
+                           "<p style='font-size:12px;color:#666;word-break:break-all'>SHA-256: " + self.sha256 + "</p></body></html>").encode("utf-8")
+        self._pages = pages          # 다시 켤 때마다 새로 만든다(앱 파일이 바뀌었는데 옛 해시가 안내 페이지에 남던 것)
 
         if self._httpd is None:
             class H(http.server.BaseHTTPRequestHandler):
@@ -310,7 +335,7 @@ class ApkServer:
                 def do_GET(self):
                     path = self.path.split("?", 1)[0]
                     if path in ("/", "/index.html"):
-                        self._send(200, "text/html; charset=utf-8", outer._page)
+                        self._send(200, "text/html; charset=utf-8", outer._pages[page_lang(self.headers.get("Accept-Language"))])
                     elif path == "/" + APK_NAME:
                         try:
                             with open(outer._path, "rb") as f:

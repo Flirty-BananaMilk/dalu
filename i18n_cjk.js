@@ -1210,3 +1210,17 @@ Object.assign(TR_CJK.zh, {"Call microphone": "通话麦克风", "Windows default
 Object.assign(TR_CJK.ja, {"Call microphone": "通話のマイク", "Windows default": "Windows の既定", "Microphone used for calls on this PC. It is switched only during a call and put back afterwards.": "このPCでの通話に使うマイク。通話中だけ切り替え、終わると元に戻します。"});
 Object.assign(TR_CJK.zh, {"Unblocked": "已解除屏蔽", "Could not unblock": "无法解除屏蔽", "Temporarily blocked apps": "暂时屏蔽的应用", "Unblock all": "全部解除", "Unblock": "解除"});
 Object.assign(TR_CJK.ja, {"Unblocked": "ブロックを解除しました", "Could not unblock": "解除できませんでした", "Temporarily blocked apps": "一時的にブロック中のアプリ", "Unblock all": "すべて解除", "Unblock": "解除"});
+Object.assign(TR_CJK.zh, {"With “Shown”, screenshots, recordings and screen sharing include the notch and its notifications.": "选择“显示”时，截图、录屏和屏幕共享会包含刘海及其通知内容。"});
+Object.assign(TR_CJK.ja, {"With “Shown”, screenshots, recordings and screen sharing include the notch and its notifications.": "「表示」にすると、スクリーンショット・録画・画面共有にノッチと通知の内容が映ります。"});
+Object.assign(TR_CJK.zh, {"Glass frame rate": "玻璃刷新率", "30 fps uses less CPU. The glass follows the screen a little less smoothly.": "30 帧更省 CPU，但玻璃跟随画面会稍欠流畅。", "60 fps": "60 帧", "30 fps": "30 帧"});
+Object.assign(TR_CJK.ja, {"Glass frame rate": "ガラスのフレームレート", "30 fps uses less CPU. The glass follows the screen a little less smoothly.": "30 fps は CPU の使用量が少なくなります。背景への追従は少しなめらかさが下がります。", "60 fps": "60 fps", "30 fps": "30 fps"});
+Object.assign(TR_CJK.zh, {"Slim notch over maximized windows": "窗口最大化时使用细线刘海", "Over a maximized window the notch shrinks to a thin line, out of the way of tabs. It opens on hover or for notifications.": "窗口最大化时，刘海缩成一条细线，不遮挡标签页。鼠标悬停或有通知时展开。"});
+Object.assign(TR_CJK.ja, {"Slim notch over maximized windows": "最大化したウィンドウではスリムノッチ", "Over a maximized window the notch shrinks to a thin line, out of the way of tabs. It opens on hover or for notifications.": "ウィンドウを最大化するとノッチが細い線になり、タブを隠しません。マウスを重ねるか通知が来ると開きます。"});
+Object.assign(TR_CJK.zh, {"Bugs & ideas": "问题与建议"});
+Object.assign(TR_CJK.ja, {"Bugs & ideas": "不具合・提案"});
+// 업데이트 뒤 '새로운 기능'
+Object.assign(I18N_CJK.zh, {"wnTitle": "Dalu 已更新到 {v}", "wnSub": "更新内容：设置 › 关于"});
+Object.assign(I18N_CJK.ja, {"wnTitle": "Dalu {v} に更新しました", "wnSub": "変更点：設定 › このアプリについて"});
+Object.assign(TR_CJK.zh, {"What's new": "新功能", "Show what's new after updates": "更新后提示新功能", "The notch tells you once after an update.": "更新后在刘海上提示一次。"});
+Object.assign(TR_CJK.ja, {"What's new": "新機能", "Show what's new after updates": "更新後に新機能を知らせる", "The notch tells you once after an update.": "更新後にノッチで一度お知らせします。"});
+

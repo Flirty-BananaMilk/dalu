@@ -414,6 +414,16 @@ class CiderClient:
         lyrics, info = self._get_lyrics_raw(*args, **kwargs)
         return split_background(lyrics), info
 
+    def peek_current_lyrics(self, track_id: str, catalog_id: str = ""):
+        """다시 묻기를 기다리는 동안 가볍게 확인한다: Cider 가 '현재 곡' 가사를 이미 준비했고 곡 ID 가 지금 곡과 같으면 가사, 아니면 None."""
+        want = {x for x in ((catalog_id or "").strip(), normalize_track_id(track_id) if track_id else "") if x}
+        res = self._http_get("/api/v2/lyrics/current?words=true&ttml=true", 1.5)
+        c_data = res.get("data") if isinstance(res, dict) else None
+        if not want or not isinstance(c_data, dict) or normalize_track_id(str(c_data.get("id", ""))) not in want:
+            return None          # ID 가 없거나 다르면 쓰지 않는다(곡이 바뀐 직후의 이전 곡 가사)
+        parsed = self._parse_cider_lyrics_data(c_data, normalize_track_id(str(c_data.get("id", ""))))
+        return split_background(parsed) if parsed else None
+
     def _get_lyrics_raw(self, track_id: str, track_title: str = "", artist_name: str = "",
                         catalog_id: str = "", has_lyrics=None):
         """스트리밍(Cider)이 제공하는 가사를 우선으로 가져온다.

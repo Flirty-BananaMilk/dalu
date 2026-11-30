@@ -972,6 +972,10 @@ function handleSysEvent(e) {
     case 'warmup':
       warmUp();
       break;
+    case 'auto_slim':          // 노치 아래의 창이 최대화됐다/풀렸다(설정 slimOnMaximized)
+      autoSlim = !!e.on;
+      updateView();
+      break;
     case 'prefs_reset':
       reloadPrefs();
       break;
@@ -1068,6 +1072,9 @@ function handleSysEvent(e) {
       break;
     case 'win_notify':
       if (typeof satNotify === 'function') satNotify(e.apps);      // 윈도우 알림이 왔다: 보조 노치(동그라미)로 알린다
+      break;
+    case 'whats_new':          // 업데이트한 뒤 처음 켰다(한 번만 온다)
+      notify({ icon: 'star', tone: 'blue', ms: 7000, title: t('wnTitle', { v: e.version }), sub: t('wnSub') });
       break;
     case 'update_available':       // 새 버전이 나왔다(같은 버전은 한 번만 온다)
       notify({ icon: 'download', tone: 'blue', ms: 6500, title: t('updTitle', { v: e.version }), sub: t('updSub') });

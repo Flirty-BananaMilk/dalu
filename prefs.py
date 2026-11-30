@@ -55,7 +55,8 @@ PY_DEFAULTS = {
     "soundSystem": "Windows Proximity Notification.wav",   # soundType 이 system 일 때 쓰는 윈도우 알림음(C:\Windows\Media 의 파일 이름)
     "soundVolume": 80,          # 알림음 크기(%): 윈도우 음량과 별개로 소리 자체의 크기(100% 는 깨지지 않는 한도에서 가장 크게, 200% 까지는 리미터로 더 크게)
     "soundFile": "",            # soundType 이 custom 일 때 쓰는 .wav 파일 경로
-    "captureNotch": "auto",     # 스크린샷·영상 녹화에서 노치(리퀴드 글래스 '전체'일 때만 의미): hide(가리기: 캡처에 안 찍힘) | auto(평소엔 가리고, 캡처 도구가 켜지면 그동안만 찍힘) | show(표시: 항상 찍힘, 뒤 화면은 정지 화면)
+    "glassFps": 60,             # 리퀴드 글래스 '전체'가 뒤 화면을 따라가는 빠르기: 60(부드럽게) | 30(CPU 를 덜 씀)
+    "captureNotch": "show",     # 스크린샷·녹화·화면 공유에서 노치(리퀴드 글래스 '전체'일 때만 의미): show(보이기: 살아 있는 유리가 찍힘, 안 되는 PC 는 캡처 도구가 켜질 때만 정지 화면으로) | hide(숨기기)
     "clipboardOn": False,       # 클립보드 기록 (민감한 내용이 있을 수 있어 기본은 꺼짐)
     "calendarUrl": "",          # 캘린더(.ics) 주소 또는 파일 경로
     "calendarRemindMin": 10,    # 일정 시작 몇 분 전에 알릴지
@@ -65,6 +66,7 @@ PY_DEFAULTS = {
     "weatherCity": "", "weatherLat": 0.0, "weatherLon": 0.0, "weatherUnit": "c",     # 날씨: 도시를 고른 사람이 그 도시 좌표(소수 둘째 자리)를 Open-Meteo 로 보낸다(PRIVACY.md)
     "weatherLocate": True,      # 내 위치(윈도우 위치 서비스)의 날씨를 보여 준다. 위치를 읽지 못하면 위에서 고른 도시를 쓴다(PRIVACY.md)
     "updateCheck": True,        # 앱을 켤 때와 6시간마다 공개 웹사이트의 version.json 하나를 읽어 새 버전이 나왔는지 알려 준다(설치 파일은 사용자가 누를 때만 받는다)
+    "whatsNewNotify": True,      # 업데이트한 뒤 처음 켜면 바뀐 점을 노치에서 한 번 알리고, 열어 볼 때까지 칩을 둔다
     "airpodsScan": False,       # 에어팟이 연결돼 있을 때 주변 블루투스 광고 신호를 들어 왼쪽/오른쪽/케이스 배터리를 읽는다(기본 꺼짐)
     "upNext": True,             # Cider 대기열의 다음 곡을 읽는다
     "pluginsEnabled": "",   # 사용자가 추가한 플러그인 id(쉼표). 기본은 비어 있어 플러그인 탭이 보이지 않는다
@@ -73,6 +75,7 @@ PY_DEFAULTS = {
     "uiScale": 100,             # 노치 크기 배율(%): 노치와 안의 모든 것이 함께 커지고 작아진다
     "notchPos": 0,              # 노치 가로 위치: 16:9 기준 화면을 5등분한 칸 단위. -2(맨 왼쪽) -1(조금 왼쪽) 0(가운데, 기본) 1(조금 오른쪽) 2(맨 오른쪽)
     "slimNotch": False,         # 접힌 큰 노치를 한 번 더 줄여, 화면 맨 위에 살짝 돌출된 가는 선만 남긴다 (마우스를 올리면 큰 노치가 펼쳐짐)
+    "slimOnMaximized": False,    # 노치 아래의 창이 최대화되면 슬림 노치로 줄인다(마우스를 올리면 펼쳐짐)
     "hideInGames": True,        # DirectX/OpenGL/Vulkan 으로 그리는 전체화면 앱(게임)이 앞에 있으면 노치를 숨긴다
     "gameAlways": "",           # 쉼표로 구분한 실행 파일 이름: 전체화면이면 그래픽 검사 없이 항상 게임으로 본다 (예: mygame.exe)
     "gameNever": "",            # 쉼표로 구분한 실행 파일 이름: 전체화면이어도 게임으로 보지 않는다 (예: obs64.exe)
@@ -218,8 +221,10 @@ class Prefs:
                 merged["calendarRemindMin"] = max(1, min(120, int(merged.get("calendarRemindMin", 10))))
             except Exception:
                 merged["calendarRemindMin"] = 10
-            if merged.get("captureNotch") not in ("hide", "auto", "show"):
-                merged["captureNotch"] = "auto"
+            if merged.get("glassFps") not in (30, 60):
+                merged["glassFps"] = 60
+            if merged.get("captureNotch") not in ("hide", "show"):          # 1.2.0 까지의 "auto" 는 "show" 가 이어받는다
+                merged["captureNotch"] = "show"
             if merged.get("soundType") not in ("system", "custom"):      # 예전에 고른 합성음(차임·벨·마림바·부드럽게)은 윈도우 소리로 바뀐다
                 merged["soundType"] = "system"
             if not isinstance(merged.get("soundSystem"), str) or not merged.get("soundSystem") or len(merged["soundSystem"]) > 120:

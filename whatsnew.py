@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""업데이트한 뒤에 보여 주는 '새로운 기능'.
+
+버전을 올릴 때마다 NOTES 에 그 버전의 요약을 4개 언어로 쓴다(빠지면 installer/build_release.py 가 빌드를 멈춘다).
+처음 설치한 사람에게는 띄우지 않는다. 설정 파일이 이미 있던 PC 에서 처음 보는 버전이면 '업데이트했다'고 본다
+(1.2.0 까지는 본 버전을 기록하지 않았다). 본 기록은 이 PC 의 작은 파일 하나에만 남기고 어디로도 보내지 않는다.
+"""
+import json
+import os
+
+LANGS = ("ko", "en", "zh", "ja")
+CHANGELOG_URL = "https://github.com/Flirty-BananaMilk/dalu/blob/main/CHANGELOG.md"
+
+NOTES = {
+    "1.2.1": {
+        "ko": [
+            "리퀴드 글래스를 켜도 스크린샷·녹화·화면 공유에 노치가 보여요. 알림 내용도 함께 보이니, 원치 않으면 설정 › 모양에서 ‘가리기’를 고르세요. (윈도우 버전에 따라 다를 수 있어요)",
+            "창을 최대화하면 슬림 노치로 줄이기: 설정 › 일반에서 켜세요.",
+            "글래스 움직임을 60fps·30fps 중에서 고를 수 있고, 설정 창이 CPU를 훨씬 덜 써요.",
+            "설정 › 정보에서 버그와 제안을 바로 보낼 수 있어요.",
+            "늦게 준비되는 가사는 준비되는 대로 보여 줘요. 4개 언어의 어색한 줄바꿈도 다듬었어요.",
+            "폰 앱 Dalu Link 0.4.7: 앱 안에서 언어를 고를 수 있어요.",
+        ],
+        "en": [
+            "With Liquid Glass on, the notch now appears in screenshots, recordings and screen sharing. Notification text shows too; choose “Hidden” under Settings › Appearance if you prefer. (May vary by Windows version.)",
+            "Slim notch over maximized windows: turn it on under Settings › General.",
+            "Pick 60 fps or 30 fps for the glass, and the settings window uses far less CPU.",
+            "Send bug reports and ideas from Settings › About.",
+            "Lyrics that are prepared late appear as soon as they are ready, and awkward line breaks are fixed in all four languages.",
+            "Phone app Dalu Link 0.4.7: choose the language inside the app.",
+        ],
+        "zh": [
+            "开启液态玻璃时，刘海现在也会出现在截图、录屏和屏幕共享中。通知内容同样可见；如不希望显示，请在 设置 › 外观 中选择“隐藏”。（可能因 Windows 版本而异）",
+            "窗口最大化时缩为纤细刘海：在 设置 › 常规 中开启。",
+            "玻璃动画可选 60fps 或 30fps，设置窗口占用的 CPU 大幅减少。",
+            "可在 设置 › 关于 中直接发送问题和建议。",
+            "准备较慢的歌词一就绪就会显示，并修正了四种语言中别扭的换行。",
+            "手机应用 Dalu Link 0.4.7：可在应用内选择语言。",
+        ],
+        "ja": [
+            "リキッドグラスをオンにしていても、ノッチがスクリーンショット・録画・画面共有に映るようになりました。通知の内容も映るので、避けたい場合は 設定 › 外観 で「隠す」を選んでください。（Windows のバージョンにより異なる場合があります）",
+            "ウィンドウを最大化するとスリムノッチに：設定 › 一般 でオンにできます。",
+            "ガラスの動きは 60fps と 30fps から選べます。設定ウィンドウの CPU 使用量も大きく減りました。",
+            "設定 › このアプリについて から不具合や提案を送れます。",
+            "準備に時間がかかる歌詞は準備ができ次第表示します。4 言語の不自然な改行も直しました。",
+            "スマホアプリ Dalu Link 0.4.7：アプリ内で言語を選べます。",
+        ],
+    },
+}
+
+
+def notes_for(version):
+    """그 버전의 4개 언어 요약. 하나라도 비어 있으면 없는 것으로 본다."""
+    n = NOTES.get(version)
+    if not n or not all(n.get(lang) and all(isinstance(x, str) and x.strip() for x in n[lang]) for lang in LANGS):
+        return None
+    return {lang: list(n[lang]) for lang in LANGS}
+
+
+def _parse(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return None
+
+
+class WhatsNew:
+    """announce(): 처음 보는 새 버전이면 한 번만 True. 목록은 설정 › 정보에서 언제든 본다."""
+
+    def __init__(self, state_path, version, existing_install, log=None):
+        self._path = state_path
+        self._log = log or (lambda m: None)
+        self.version = version
+        self.notes = notes_for(version)
+        old = self._read()
+        if old is None:                       # 기록이 없다: 쓰던 PC 면 업데이트, 아니면 새로 설치
+            due = bool(existing_install)
+        elif old["version"] == version:
+            due = not old["announced"]
+        else:                                 # 버전이 바뀌었다. 낮춘 경우(다시 옛 버전)에는 알리지 않는다
+            a, b = _parse(version), _parse(old["version"])
+            due = bool(a and b and a > b)
+        self._st = {"version": version, "announced": not (due and self.notes)}
+        if old != self._st:
+            self._save()
+
+    def _read(self):
+        try:
+            with open(self._path, encoding="utf-8-sig") as f:
+                d = json.load(f)
+            return {"version": str(d["version"]), "announced": bool(d["announced"])}
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def _save(self):
+        try:
+            os.makedirs(os.path.dirname(self._path) or ".", exist_ok=True)
+            tmp = self._path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self._st, f)
+            os.replace(tmp, self._path)
+        except OSError as e:
+            self._log(f"whatsnew: could not save ({type(e).__name__})")
+
+    def announce(self):
+        if self._st["announced"]:
+            return False
+        self._st["announced"] = True
+        self._save()
+        return True
+
+    def get(self):
+        return {"version": self.version, "notes": self.notes}

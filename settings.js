@@ -614,7 +614,7 @@ function makeRow(item, opts) {
   const update = () => {
     const tt = tr(item.label);
     if (title.textContent !== tt) title.textContent = tt;
-    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : tr(item.desc);
+    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : item.descFn === 'capture' ? captureDesc() : tr(item.desc);
     if (desc.textContent !== d) desc.textContent = d;
     const disp = d ? '' : 'none';
     if (desc.style.display !== disp) desc.style.display = disp;
@@ -637,12 +637,38 @@ function monitorOptions() {
   for (const m of MONITORS.monitors || []) opts.push({ v: m.number, label: { ko: `${m.number}번`, en: `#${m.number}`, zh: `${m.number} 号`, ja: `${m.number} 番` } });
   return opts;
 }
+// ---------------------------------------------------------------- 캡처에 보이는 방식(파이썬 desk_capture_status 를 2.5초마다 읽는다)
+let CAP = null;
+let CAP_SIG = '';
+function captureDesc() {
+  if (D.settings.glassNotch !== 'full') return lx('리퀴드 글래스가 “전체”일 때만 필요해요.', 'Only used when Liquid Glass is set to Full.', '仅在液态玻璃设为“全部”时使用。', 'リキッドグラスが「全体」のときだけ使います。');
+  const c = CAP;
+  if (!c || !c.on) return lx('확인하는 중…', 'Checking…', '正在检查…', '確認中…');
+  if (!c.visible) return lx('캡처에서 가리고 있어요.', 'The notch is hidden from captures.', '刘海在截图和录屏中已隐藏。', 'ノッチはキャプチャに映りません。');
+  if (c.method === 'wgc') return lx('노치가 캡처에 실시간으로 찍혀요. (윈도우 화면 캡처 방식)', 'The notch appears live in captures. (Windows screen capture)', '刘海会实时出现在截图和录屏中。（Windows 屏幕捕获方式）', 'ノッチはキャプチャにリアルタイムで映ります。（Windows の画面キャプチャ方式）');
+  if (c.method === 'mag') return lx('노치가 캡처에 실시간으로 찍혀요. (돋보기 방식: 윈도우 업데이트에 따라 안 될 수 있어요)', 'The notch appears live in captures. (Magnifier method: a Windows update may break it)', '刘海会实时出现在截图和录屏中。（放大镜方式：Windows 更新后可能失效）', 'ノッチはキャプチャにリアルタイムで映ります。（拡大鏡方式：Windows の更新で使えなくなる場合があります）');
+  if (c.method === 'gdi') return lx('이 PC에서는 실시간으로 보여 줄 수 없어요. 캡처 도구를 켜는 동안만 뒤 화면을 멈춘 채 보여요.', 'This PC cannot show it live. While a capture tool runs, the notch appears with a still background.', '此电脑无法实时显示。仅在截图工具运行时以静止背景显示。', 'この PC ではリアルタイム表示できません。キャプチャツールの実行中だけ、背景を止めて表示します。');
+  return lx('준비 중…', 'Starting…', '正在启动…', '開始中…');
+}
+function capturePoll() {
+  const api = getApi();
+  if (!api || !api.desk_capture_status) return;
+  api.desk_capture_status().then((r) => {
+    const sig = JSON.stringify(r || null);
+    if (sig === CAP_SIG) return;
+    CAP_SIG = sig; CAP = r;
+    updateAll();
+  }, () => {});
+}
+
 // ---------------------------------------------------------------- PC로 통화 상태(파이썬 pccall_status 를 2.5초마다 읽는다)
 let PCC = null;
 let PCC_SIG = '';
 function pcCallDesc() {
   const c = PCC;
-  if (!c || !c.available) return lx('이 PC에서는 쓸 수 없어요.', 'Not available on this PC.', '此电脑上无法使用。', 'このPCでは使えません。');
+  if (!D.settings.linkPcCall) return lx('꺼져 있어요.', 'Off.', '已关闭。', 'オフです。');
+  if (!c) return lx('확인하는 중…', 'Checking…', '正在检查…', '確認中…');
+  if (!c.available) return lx('이 PC에서는 쓸 수 없어요.', 'Not available on this PC.', '此电脑上无法使用。', 'このPCでは使えません。');
   const st = c.status, ins = c.install || {}, su = c.setup || {};
   const prep = lx('구성요소 준비 중… 윈도우 승인 창이 뜨면 ‘예’를 눌러 주세요.', 'Preparing… approve the Windows prompt if it appears.', '正在准备组件… 如出现 Windows 授权窗口请点“是”。', '準備中… Windowsの確認画面が出たら「はい」を押してください。');
   const retry = lx('설치하지 못했어요. 스위치를 껐다가 다시 켜 주세요.', 'Could not install. Turn the switch off and on again.', '安装失败。请关闭后重新打开开关。', 'インストールできませんでした。スイッチを一度オフにして、もう一度オンにしてください。');
@@ -661,6 +687,7 @@ function pcCallDesc() {
 function pcCallPoll() {
   const api = getApi();
   if (!api || !api.pccall_status) return;
+  if (!D.settings.linkPcCall || !renderedRows.some((r) => r.item.id === 'pcCallStatus')) return;          // 그 상태 줄이 보이는 쪽에서 기능을 켠 동안만 묻는다
   api.pccall_status().then((r) => {
     const sig = JSON.stringify(r || null);
     if (sig === PCC_SIG) return;
@@ -1532,6 +1559,111 @@ COMPONENTS.linkPair = function () {
   return { el: box, update: labels };
 };
 
+// 버그·제안 보내기: 접어 둔 상태에서 열어 쓴다. 쓰던 글은 창을 닫을 때까지 남는다.
+const FEEDBACK = { open: false, kind: 'bug', text: '', contact: '', busy: false, msg: '', info: null };
+COMPONENTS.feedback = function () {
+  const box = document.createElement('div');
+  box.className = 'feedback';
+  const head = compRow('', '');
+  const openBtn = compBtn(''); const gh = compBtn(''); head.ctl.append(openBtn, gh);
+  const form = document.createElement('div'); form.className = 'fbform';
+  const kinds = document.createElement('div'); kinds.className = 'fbkinds';
+  const kb = compBtn(''); const ki = compBtn(''); kinds.append(kb, ki);
+  const text = document.createElement('textarea'); text.className = 'txt fbtext'; text.maxLength = 2000; text.rows = 5; text.spellcheck = false;
+  const contact = compField('fbcontact'); contact.maxLength = 120;
+  const info = document.createElement('div'); info.className = 'row-desc fbinfo';
+  const foot = document.createElement('div'); foot.className = 'fbfoot';
+  const msg = document.createElement('div'); msg.className = 'row-desc fbmsg'; msg.setAttribute('role', 'status');
+  const send = compBtn(''); send.classList.add('fbsend'); foot.append(msg, send);
+  form.append(kinds, text, contact, info, foot);
+  box.append(head.row, form);
+  const errors = () => ({
+    bad_text: lx('내용을 5자 이상 2000자 이하로 써 주세요.', 'Write between 5 and 2000 characters.', '请输入 5 到 2000 个字符。', '5〜2000文字で入力してください。'),
+    wait: lx('방금 보냈어요. 잠시 뒤에 다시 보내 주세요.', 'Just sent. Please wait a moment before sending again.', '刚刚已发送，请稍后再发。', '送信したばかりです。少し待ってからもう一度送ってください。'),
+    too_many: lx('너무 여러 번 보냈어요. 나중에 다시 시도해 주세요.', 'Too many reports. Please try again later.', '发送次数过多，请稍后再试。', '送信が多すぎます。しばらくしてからお試しください。'),
+    not_ready: lx('접수 창구가 아직 준비되지 않았어요. GitHub 로 보내 주세요.', 'The report service is not ready yet. Please use GitHub.', '反馈服务尚未就绪，请使用 GitHub。', '受付の準備がまだできていません。GitHub から送ってください。'),
+    network: lx('보내지 못했어요. 인터넷 연결을 확인해 주세요.', 'Could not send. Check your internet connection.', '发送失败，请检查网络连接。', '送信できませんでした。インターネット接続を確認してください。'),
+  });
+  const update = () => {
+    head.title.textContent = lx('버그 신고·개선 제안', 'Report a bug or suggest an idea', '反馈问题或提出建议', 'バグ報告・改善の提案');
+    head.desc.textContent = lx('만든 사람에게 바로 보내요.', 'Goes straight to the developer.', '直接发送给开发者。', '開発者に直接届きます。');
+    openBtn.textContent = FEEDBACK.open ? lx('접기', 'Close', '收起', '閉じる') : lx('작성하기', 'Write', '填写', '書く');
+    gh.textContent = 'GitHub';
+    form.hidden = !FEEDBACK.open;
+    kb.textContent = lx('버그', 'Bug', '问题', 'バグ'); ki.textContent = lx('제안', 'Idea', '建议', '提案');
+    kb.classList.toggle('on', FEEDBACK.kind === 'bug'); ki.classList.toggle('on', FEEDBACK.kind === 'idea');
+    kb.setAttribute('aria-pressed', String(FEEDBACK.kind === 'bug')); ki.setAttribute('aria-pressed', String(FEEDBACK.kind === 'idea'));
+    text.placeholder = FEEDBACK.kind === 'bug'
+      ? lx('어떤 상황에서 무엇이 잘못됐는지 적어 주세요.', 'What were you doing, and what went wrong?', '请描述在什么情况下出现了什么问题。', 'どんな状況で何がうまくいかなかったかを書いてください。')
+      : lx('어떤 기능이 있으면 좋을지 적어 주세요.', 'What would you like Dalu to do?', '希望 Dalu 增加什么功能？', 'どんな機能があるとよいかを書いてください。');
+    contact.placeholder = lx('답을 받을 연락처 (선택)', 'Contact for a reply (optional)', '回复用联系方式（选填）', '返信先（任意）');
+    const i = FEEDBACK.info || {};
+    info.textContent = lx(`함께 보내는 정보: Dalu ${i.version || ''} · ${i.os || ''} · 언어. 화면이나 기록 파일은 보내지 않아요.`, `Also sent: Dalu ${i.version || ''} · ${i.os || ''} · language. No screenshots or log files.`,
+      `同时发送：Dalu ${i.version || ''} · ${i.os || ''} · 语言。不会发送截图或日志文件。`, `一緒に送る情報：Dalu ${i.version || ''} · ${i.os || ''} · 言語。画面やログファイルは送りません。`);
+    if (text.value !== FEEDBACK.text) text.value = FEEDBACK.text;
+    if (contact.value !== FEEDBACK.contact) contact.value = FEEDBACK.contact;
+    send.textContent = FEEDBACK.busy ? lx('보내는 중…', 'Sending…', '正在发送…', '送信中…') : lx('보내기', 'Send', '发送', '送信');
+    send.disabled = FEEDBACK.busy || FEEDBACK.text.trim().length < 5;
+    msg.textContent = FEEDBACK.msg === 'sent' ? lx('보냈어요. 고마워요!', 'Sent. Thank you!', '已发送，谢谢！', '送信しました。ありがとうございます！') : (errors()[FEEDBACK.msg] || '');
+  };
+  openBtn.addEventListener('click', async () => {
+    FEEDBACK.open = !FEEDBACK.open; update();
+    const api = getApi();
+    if (FEEDBACK.open && !FEEDBACK.info && api && api.feedback_info) { try { FEEDBACK.info = await api.feedback_info(); } catch (e) { /* 정보 없이도 보낼 수 있다 */ } update(); }
+  });
+  gh.addEventListener('click', () => { const api = getApi(); if (api && api.open_feedback_issues) api.open_feedback_issues(); });
+  kb.addEventListener('click', () => { FEEDBACK.kind = 'bug'; update(); });
+  ki.addEventListener('click', () => { FEEDBACK.kind = 'idea'; update(); });
+  text.addEventListener('input', () => { FEEDBACK.text = text.value; if (FEEDBACK.msg === 'sent') FEEDBACK.msg = ''; update(); });
+  contact.addEventListener('input', () => { FEEDBACK.contact = contact.value; });
+  send.addEventListener('click', async () => {
+    const api = getApi(); if (!api || !api.feedback_send || FEEDBACK.busy) return;
+    FEEDBACK.busy = true; FEEDBACK.msg = ''; update();
+    let r = null; try { r = await api.feedback_send(FEEDBACK.kind, FEEDBACK.text, FEEDBACK.contact); } catch (e) { r = null; }
+    FEEDBACK.busy = false;
+    if (r && r.ok) { FEEDBACK.msg = 'sent'; FEEDBACK.text = ''; } else FEEDBACK.msg = (r && r.error) || 'network';
+    if (!box.isConnected) updateAll(); else update();
+  });
+  update();
+  return { el: box, update };
+};
+
+// 설정 › 정보의 '새로운 기능': 이번 버전의 요약(파이썬 whatsnew.py)을 지금 언어로 보여 준다.
+const NEWS = { data: null };
+COMPONENTS.whatsnew = function () {
+  const box = document.createElement('div');
+  box.className = 'card whatsnew';
+  const head = compRow('', '');
+  const more = compBtn(''); head.ctl.append(more);
+  const list = document.createElement('ul'); list.className = 'wnlist';
+  box.append(head.row, list);
+  let shown = null;
+  const update = () => {
+    const d = NEWS.data;
+    const notes = (d && d.notes && (d.notes[LANG] || d.notes.en)) || [];
+    head.title.textContent = d ? `Dalu ${d.version}` : 'Dalu';
+    head.desc.textContent = notes.length ? lx('이번 버전에서 바뀐 점이에요.', 'What changed in this version.', '本版本的更新内容。', 'このバージョンの変更点です。')
+      : lx('바뀐 점은 전체 변경 기록에서 볼 수 있어요.', 'See the full changelog for what changed.', '更新内容请查看完整更新日志。', '変更点は変更履歴をご覧ください。');
+    more.textContent = lx('전체 기록 (영어)', 'Full changelog', '完整日志（英文）', '変更履歴（英語）');
+    const key = LANG + '\n' + notes.join('\n');
+    if (key !== shown) {
+      shown = key;
+      list.textContent = '';
+      for (const x of notes) { const li = document.createElement('li'); li.textContent = x; list.appendChild(li); }
+    }
+    list.hidden = !notes.length;
+  };
+  more.addEventListener('click', () => { const api = getApi(); if (api && api.open_changelog) api.open_changelog(); });
+  (async () => {
+    const api = getApi();
+    if (!api || !api.whatsnew_get) return;
+    try { NEWS.data = await api.whatsnew_get(); } catch (e) { return; }
+    update();
+  })();
+  update();
+  return { el: box, update };
+};
+
 const WX_LOC = { status: '' };      // 윈도우 위치 서비스 상태(이 창을 여는 동안 기억)
 // 날씨 도시 고르기: '검색'을 눌렀을 때만 입력한 이름을 서버(Open-Meteo 지오코딩)로 보낸다. 도시를 고르면 그때부터 날씨가 켜진다(따로 켜는 스위치는 없다)
 COMPONENTS.weatherCity = function () {
@@ -1901,6 +2033,8 @@ function loadData(res) {
   applyLocal();
   pcCallPoll();
   if (!window.__pccTimer) window.__pccTimer = setInterval(pcCallPoll, 2500);
+  capturePoll();
+  if (!window.__capTimer) window.__capTimer = setInterval(capturePoll, 2500);
 }
 
 // 노치 화면에서 값이 바뀌었을 때(우클릭 메뉴, 포모도로 시간 조절 등) 파이썬이 호출한다

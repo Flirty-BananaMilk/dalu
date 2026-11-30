@@ -40,7 +40,16 @@ def version():
     log = ROOT / "CHANGELOG.md"
     if not log.exists() or not re.search(r"^##\s*\[?" + re.escape(ver) + r"\]?(\s|$)", log.read_text(encoding="utf-8"), re.M):
         sys.exit(f"CHANGELOG.md 에 '## {ver}' 항목이 없어요. 이번 버전에서 바뀐 점을 먼저 적어 주세요.")
+    if not whats_new_ready(ver):
+        sys.exit(f"whatsnew.py 의 NOTES 에 '{ver}' 요약이 4개 언어(ko, en, zh, ja)로 있어야 해요. 업데이트한 사람에게 보여 줄 내용이에요.")
     return ver
+
+
+def whats_new_ready(ver, path=None):
+    """앱 안의 '새로운 기능'에 이 버전의 4개 언어 요약이 있는가."""
+    ns = {}
+    exec(compile((path or ROOT / "whatsnew.py").read_text(encoding="utf-8"), "whatsnew.py", "exec"), ns)          # 우리 저장소의 파일
+    return ns["notes_for"](ver) is not None
 
 
 def clean_copy_tree(src, dst, skip_dirs=(), skip_file=lambda n: False):

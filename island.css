@@ -48,10 +48,15 @@ input { font-family: inherit; user-select: text; -webkit-user-select: text; }
    NOTCH — 순수 검정, 화면 윗면과 이어지는 오목한 '귀', 스프링 전환
    크기는 JS 의 STATES 와 같아야 한다.
    ======================================================== */
+/* 탭 아이콘 독(--dk)·알림 띠(--pp)로 노치 높이가 늘 때, 아래 끝에 맞춰 둔 패널은 이 값(--dkx/--ppx)으로 여백을 잡는다. 노치 높이와 똑같은 시간·곡선으로
+   움직여야 패널 크기가 그대로다. 여백만 바로 바뀌면 높이가 따라오는 동안 패널이 찌그러져 스크롤바가 생기고 입력칸·단추가 튀었다. */
+@property --dkx { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ppx { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .island {
   --w: 300px; --h: 32px; --r: 15px; --e: 10px;
   position: relative;
   width: var(--w);
+  --dkx: var(--dk, 0px); --ppx: var(--pp, 0px);
   height: calc(var(--h) + var(--dk, 0px) + var(--pp, 0px));      /* --dk: 탭 아이콘 독이 열렸을 때 늘어나는 높이, --pp: 알림 띠가 떴을 때 늘어나는 높이(맨 위) */
   background: #000;
   border-radius: 0 0 var(--r) var(--r);
@@ -61,7 +66,7 @@ input { font-family: inherit; user-select: text; -webkit-user-select: text; }
   font-size: 13px;
   line-height: 1;
   pointer-events: auto;
-  transition: width 0.62s var(--spring), height 0.62s var(--spring), --r 0.45s ease, --e 0.62s var(--spring);
+  transition: width 0.62s var(--spring), height 0.62s var(--spring), --r 0.45s ease, --e 0.62s var(--spring), --dkx 0.62s var(--spring), --ppx 0.62s var(--spring);
   isolation: isolate;      /* 귀(::before/::after)를 z-index:-1 로 내용 아래에 두기 위한 쌓임 맥락 */
 }
 
@@ -655,6 +660,7 @@ body.dragging-files .glow-shelf { -webkit-mask-image: linear-gradient(180deg, tr
 .lyr li:hover { color: rgba(255, 255, 255, 0.55); }
 .lyr li.on { color: #fff; transform: scale(1); }
 .lyr li.ph { cursor: default; color: rgba(255, 255, 255, 0.45); transform: none; font-size: 14px; }
+.lyr ol:has(> li.ph) { height: 100%; display: flex; flex-direction: column; justify-content: center; }          /* '불러오는 중'·'가사 없음' 한 줄은 칸 가운데에(맨 위에 붙으면 흐려지는 가장자리에 걸린다) */
 .lyr li.gap { cursor: default; display: flex; gap: 7px; align-items: center; height: 30px; transform: none; padding-left: 2px; }
 .w { color: rgba(255, 255, 255, 0.38); }      /* 나머지(::after, active, completed)는 위의 '단어 하이라이트' 규칙과 공통 */
 
@@ -721,7 +727,7 @@ body.dragging-files .szone-phone { border-color: rgba(150, 205, 255, 0.9); }
 .szone.over { border-style: solid; border-color: rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.18); }
 .szone { transition: border-color 0.2s, background 0.2s; }
 /* 파일 선반 탭이 없을 때: 파일을 끌어오면 휴대폰 탭에 '휴대폰으로 보내기' 칸이 크게 나온다 */
-.ph-drop { position: absolute; left: 24px; right: 24px; top: 38px; bottom: calc(26px + var(--pp, 0px) + var(--dk, 0px)); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; border: 1.4px dashed rgba(120, 190, 255, 0.55); background: rgba(20, 30, 50, 0.88); color: rgba(190, 225, 255, 0.95); font-size: 13px; z-index: 6; }
+.ph-drop { position: absolute; left: 24px; right: 24px; top: 38px; bottom: calc(26px + var(--ppx, 0px) + var(--dkx, 0px)); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; border: 1.4px dashed rgba(120, 190, 255, 0.55); background: rgba(20, 30, 50, 0.88); color: rgba(190, 225, 255, 0.95); font-size: 13px; z-index: 6; }
 .ph-drop svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body.phone-drop.dragging-files .ph-drop { display: flex; }
 .ph-drop.over { border-style: solid; border-color: rgba(150, 205, 255, 0.95); background: rgba(40, 90, 160, 0.55); }
@@ -1308,7 +1314,7 @@ html[data-glass="full"][data-desk="1"] .sat-wrap {
    그 사이에 앨범 아트·가사 줄(약 28px)이 노치 아래 모서리에 잘려 보인다(느린 속도에서 특히). 접힌 상태들로 들어갈 때는 높이만
    넘치지 않는 곡선을 쓴다. 너비와 펼쳐질 때(음악/타이머 등)의 높이는 그대로 스프링이라 통통 튀는 느낌은 유지된다. */
 .island[data-s="mini"], .island[data-s="idle"], .island[data-s="peek"], .island[data-s="slim"] {
-  transition: width 0.62s var(--spring), height 0.62s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.45s ease, --r 0.45s ease, --e 0.62s var(--spring);
+  transition: width 0.62s var(--spring), height 0.62s cubic-bezier(0.22, 1, 0.36, 1), --dkx 0.62s cubic-bezier(0.22, 1, 0.36, 1), --ppx 0.62s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.45s ease, --r 0.45s ease, --e 0.62s var(--spring);
 }
 
 /* ---------- 보조 노치가 큰 노치의 '굴곡'을 따라 들어가고 나온다 ----------
@@ -1549,7 +1555,7 @@ html:lang(ko) .mbtn, html:lang(ko) .pbtn, html:lang(ko) .ltile { word-break: kee
 .l-agenda .aseg button { border: none; background: transparent; color: var(--dim); font: inherit; font-size: 10px; line-height: 1; padding: 4px 8px; border-radius: 999px; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .l-agenda .aseg button:hover { color: #fff; }
 .l-agenda .aseg button.on { background: rgba(255, 255, 255, 0.24); color: #fff; }
-.acal { display: none; left: 24px; right: 24px; top: 44px; bottom: calc(8px + var(--dk, 0px) + var(--pp, 0px)); }          /* 알림 띠가 뜨면 내용이 그만큼 아래로 밀리므로 아래 여백도 그만큼 늘린다 */
+.acal { display: none; left: 24px; right: 24px; top: 44px; bottom: calc(8px + var(--dkx, 0px) + var(--ppx, 0px)); }          /* 알림 띠가 뜨면 내용이 그만큼 아래로 밀리므로 아래 여백도 그만큼 늘린다 */
 .l-agenda.v-week .acal, .l-agenda.v-month .acal { display: block; }
 .l-agenda.v-week .tlist, .l-agenda.v-month .tlist, .l-agenda.v-week .tempty, .l-agenda.v-month .tempty { display: none; }
 .agl { position: absolute; left: 0; top: 0; }
@@ -1576,7 +1582,7 @@ html:lang(ko) .mbtn, html:lang(ko) .pbtn, html:lang(ko) .ltile { word-break: kee
 .l-agenda.v-month .agd { left: 212px; right: 0; top: 0; bottom: 0; }
 .l-agenda.v-week .agl { left: 0; right: 0; width: auto; }
 .l-agenda.v-week .agd { left: 0; right: 0; top: 40px; bottom: 0; }
-.l-agenda.v-week .acal { bottom: calc(16px + var(--dk, 0px) + var(--pp, 0px)); }
+.l-agenda.v-week .acal { bottom: calc(16px + var(--dkx, 0px) + var(--ppx, 0px)); }
 .l-agenda.v-week .agdh { display: none; }
 .l-agenda.v-week .agg { display: none; }
 .agwk { display: flex; align-items: stretch; gap: 2px; height: 36px; }
@@ -1768,7 +1774,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .spk-list::-webkit-scrollbar { display: block; width: 4px; }
 .spk-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.34); border-radius: 2px; }
 .spk-list::-webkit-scrollbar-track { background: transparent; }
-.spk-more { position: absolute; left: 50%; bottom: calc(8px + var(--dk, 0px) + var(--pp, 0px)); width: 26px; height: 12px; margin-left: -13px; display: grid; place-items: center; color: rgba(255, 255, 255, 0.55); pointer-events: none; }
+.spk-more { position: absolute; left: 50%; bottom: calc(8px + var(--dkx, 0px) + var(--ppx, 0px)); width: 26px; height: 12px; margin-left: -13px; display: grid; place-items: center; color: rgba(255, 255, 255, 0.55); pointer-events: none; }
 .spk-more[hidden], .l-sys:not(.picking) .spk-more { display: none; }
 .spk-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; animation: spkMore 1.4s ease-in-out infinite; }
 @keyframes spkMore { 0%, 100% { transform: translateY(-1.5px); opacity: 0.5; } 50% { transform: translateY(1.5px); opacity: 1; } }
@@ -1833,7 +1839,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .sat-ic.missed { color: #ff6470; }
 
 /* ---- 폰 알림 답장 카드(휴대폰 탭): 눈금 대신 보낸 사람·본문·답장 칸 */
-.ph-card { position: absolute; left: 24px; right: 24px; top: 46px; bottom: calc(21px + var(--pp, 0px) + var(--dk, 0px)); display: flex; flex-direction: column; gap: 6px; }          /* 세로 간격: 제목-앱 10, 앱-내용 6, 내용-단추 10, 단추-탭 점 약 12 */
+.ph-card { position: absolute; left: 24px; right: 24px; top: 46px; bottom: calc(21px + var(--ppx, 0px) + var(--dkx, 0px)); display: flex; flex-direction: column; gap: 6px; }          /* 세로 간격: 제목-앱 10, 앱-내용 6, 내용-단추 10, 단추-탭 점 약 12 */
 .ph-card[hidden] { display: none; }
 .ph-card-head { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 11.5px; }
 .ph-card-app { color: var(--dim); white-space: nowrap; }
@@ -1851,7 +1857,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .ph-card-mute + .ph-card-x { margin-left: 0; }
 .ph-card-mute svg { width: 14px; height: 14px; }
 /* 파일 전송 진행 카드(휴대폰 탭) */
-.ph-xfer { position: absolute; left: 24px; right: 24px; top: 44px; bottom: calc(30px + var(--pp, 0px) + var(--dk, 0px)); display: flex; flex-direction: column; gap: 7px; overflow: hidden; pointer-events: auto; }
+.ph-xfer { position: absolute; left: 24px; right: 24px; top: 44px; bottom: calc(30px + var(--ppx, 0px) + var(--dkx, 0px)); display: flex; flex-direction: column; gap: 7px; overflow: hidden; pointer-events: auto; }
 .ph-xfer[hidden] { display: none; }
 .ph-xrow { display: flex; flex-direction: column; gap: 3px; }
 .ph-xtop { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
@@ -1868,7 +1874,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .ph-xx { width: 18px; height: 18px; flex: none; }
 .ph-xx svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .ph-xfer.on ~ .phgrid, .phgrid.xfer { display: none; }
-.ph-sms { position: absolute; left: 20px; right: 20px; top: 40px; bottom: calc(26px + var(--pp, 0px) + var(--dk, 0px)); display: flex; flex-direction: column; pointer-events: auto; }
+.ph-sms { position: absolute; left: 20px; right: 20px; top: 40px; bottom: calc(26px + var(--ppx, 0px) + var(--dkx, 0px)); display: flex; flex-direction: column; pointer-events: auto; }
 .ph-sms[hidden] { display: none; }
 .sm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
 .sm-list[hidden], .sm-msgs[hidden] { display: none; }
@@ -1896,7 +1902,7 @@ button.sysic:hover { background: rgba(255, 255, 255, 0.14); }
 .sm-send .pill { height: 26px; padding: 0 13px; }
 .l-phone.sms-on .ph-back { display: inline-flex; }
 .l-phone.dial-on .ph-back { display: inline-flex; }
-.ph-media { position: absolute; left: 20px; right: 20px; top: 40px; bottom: calc(26px + var(--pp, 0px) + var(--dk, 0px)); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.ph-media { position: absolute; left: 20px; right: 20px; top: 40px; bottom: calc(26px + var(--ppx, 0px) + var(--dkx, 0px)); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
 .ph-media[hidden] { display: none; }
 .pm-bar { display: flex; align-items: center; gap: 8px; }
 .pm-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 12px; background: rgba(255, 255, 255, 0.1); }

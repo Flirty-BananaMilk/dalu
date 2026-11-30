@@ -243,3 +243,27 @@ h3 { font-size: clamp(1.75rem, 2.2vw + 0.75rem, 3rem); line-height: 1.08; max-wi
 @media (max-width: 60rem) { .phone .seq { width: 100%; } .phone__a { grid-template-columns: minmax(0, 1fr) !important; gap: var(--space-lg); } }
 @media (max-width: 40rem) { .phone .seq { width: 126%; } .phone__a .lead { display: none; } }
 /* the note stays on every screen: on phones it is the only place left that says Android */
+/* feedback page */
+.nav.nav--page { position: static; padding-block: var(--space-sm); }
+.nav--page .nav__row { flex-wrap: wrap; row-gap: var(--space-xs); }
+.fbpage__head h1 { font-size: clamp(2.1rem, 6.5vw + 0.4rem, 4.5rem); word-break: keep-all; overflow-wrap: anywhere; }
+.fbpage { display: grid; gap: var(--space-2xl); padding-block: var(--space-2xl) var(--space-3xl); max-width: 52rem; }
+.fbpage__head { display: grid; gap: var(--space-md); }
+.fbform { display: grid; gap: var(--space-md); }
+.fbform fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
+.fbform legend { float: left; margin-right: var(--space-md); }
+.fbform textarea, .fbform input:not([type="radio"]) { width: 100%; font: inherit; color: var(--color-ink); background: color-mix(in oklab, var(--color-ink) 7%, transparent); border: 1px solid color-mix(in oklab, var(--color-ink) 22%, transparent); border-radius: 14px; padding: var(--space-sm) var(--space-md); }
+.fbform textarea { resize: vertical; min-height: 9rem; line-height: 1.55; }
+.fbform textarea:focus-visible, .fbform input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.fbform__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-md); }
+.fbform__row label { display: grid; gap: var(--space-xs); align-content: end; }
+.fbform__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.fbform button[disabled] { opacity: 0.5; cursor: default; }
+.fbform__status { min-height: 1.5em; margin: 0; }
+.fbform__status[data-state="ok"] { color: var(--color-accent); }
+@media (max-width: 40rem) { .fbform__row { grid-template-columns: minmax(0, 1fr); } }
+/* 줄바꿈 다듬기: 일본어는 말마디에서 끊고, 중국어·일본어는 줄 길이를 고르게 해 끝에 한두 글자만 남지 않게 한다(지원하지 않는 브라우저는 그대로) */
+:lang(ja) :is(p, li, dd, b, h1, h2, h3) { word-break: auto-phrase; }
+:lang(zh-Hans) :is(h1, h2, h3, p, li, dd), :lang(ja) :is(h1, h2, h3, p, li, dd) { text-wrap: balance; }
+:lang(ko) :is(p, li, dd), :lang(en) :is(p, li, dd) { text-wrap: pretty; }
+

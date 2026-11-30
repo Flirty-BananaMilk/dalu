@@ -1,253 +1,254 @@
-# Dalu 달루 (Windows)
-
-화면 위쪽 가운데에 붙는 노치(스마트폰의 노치 UI에서 영감을 받은 오버레이). 음악(가사 단어 싱크), 타이머·포모도로, 알림, 이어버드 배터리, 시스템·전원 조작, 안드로이드 폰 연결(알림·전화·파일), 플러그인, 리퀴드 글래스까지.
-
-> **Dalu 는 비공식 개인 프로젝트입니다.** Apple, Cider, Spotify, Samsung, Discord, Microsoft 및 언급된 어떤 서비스·회사와도 제휴·후원·승인 관계가 없습니다. 모든 상표는 각 소유자의 것입니다. 가사·앨범 이미지는 각 서비스·권리자의 것이며 앱은 이를 재배포하지 않습니다. 개인정보(무엇이 PC 밖으로 나가는지): [`PRIVACY.md`](PRIVACY.md).
-> *Dalu is an unofficial personal project, not affiliated with or endorsed by Apple, Cider, Spotify, Samsung, Discord, Microsoft or any service it mentions. All trademarks belong to their owners. Lyrics and artwork belong to their services/rights holders and are not redistributed by the app. Privacy: see [`PRIVACY.md`](PRIVACY.md).*
-
-## 📜 라이선스와 공식 배포처
-- **소스 코드는 [PolyForm Noncommercial 1.0.0](LICENSE)** 입니다. **개인적으로 가져가서 쓰고 고치는 것은 자유**이고, **판매 등 상업적 이용은 허용되지 않습니다.** (상업적 이용이 필요하면 itch.io 페이지의 댓글로 먼저 문의하세요.)
-- **"Dalu" 이름과 앱 아이콘은 라이선스에 포함되지 않습니다.** 고쳐서 다른 사람에게 나눠 줄 때는 다른 이름·아이콘을 쓰세요 → [`TRADEMARK.md`](TRADEMARK.md).
-- **공식 설치 파일은 저자의 itch.io 페이지와 이 저장소의 [GitHub 릴리스](../../releases)에서만** 받으세요(앱 안의 "지금 업데이트"도 GitHub 릴리스에서 받습니다). 받은 파일은 게시된 SHA-256 값과 비교하세요 → [`SECURITY.md`](SECURITY.md).
-
-## 📦 설치 (다른 사람이 쓰려면)
-
-1. **`Dalu-<버전>-Setup.exe`** 를 실행합니다. (코드 서명이 없어서 Windows 가 경고하면 *추가 정보 › 실행*)
-2. 끝입니다. 관리자 권한도, 파이썬도 필요 없어요(런타임이 들어 있어요). 노치가 화면 위쪽 가운데에 나타나요.
-3. 설치 없이 써 보려면 `…-portable.zip` 을 풀고 `Run.cmd`. 제거는 *설정 › 앱 › Dalu*.
-
-자세한 안내(요구 사항, 업데이트, 보안): [`installer/INSTALL.md`](installer/INSTALL.md).
-**배포판 만들기**: `python installer/build_release.py` → `dist/` 에 Setup.exe 와 포터블 zip 이 생깁니다(이 PC 의 파이썬 3.10 과 `requirements.txt` 의 패키지를 복사해 넣어요).
-
 # Dalu (Windows Notch Overlay)
 
-Apple Music / Cider(포트 10767)와 연동되고, Cider가 아닌 앱(Spotify·브라우저 등)의 미디어도 보여 주는 Windows 노치 오버레이입니다.
-가사·재생 컨트롤뿐 아니라 포모도로, 물 마시기, 파일 선반, 할 일, 시스템 알림(볼륨·밝기·Caps Lock·입력 언어·충전기·네트워크·헤드폰)을 포함하고, 안드로이드 폰을 연결하면(Dalu Link) 폰의 알림·전화·파일도 노치에서 다룹니다.
+A notch that sits at the top centre of your Windows screen, an overlay inspired by the notch UI on phones: music with word-by-word lyrics, timers and Pomodoro, notifications, earbud battery, system and power controls, an Android phone link (notifications, calls, files), plugins and Liquid Glass.
 
-## 📁 파일 구성
+It works with Apple Music / Cider (port 10767) and also shows media from other apps (Spotify, browsers and so on). Besides lyrics and playback controls it includes Pomodoro, a water tracker, a file shelf, to-dos and system notices (volume, brightness, Caps Lock, input language, charger, network, headphones). With an Android phone connected (Dalu Link) you can also handle the phone's notifications, calls and files from the notch.
 
-| 파일 | 역할 |
+> **Dalu is an unofficial personal project**, not affiliated with or endorsed by Apple, Cider, Spotify, Samsung, Discord, Microsoft or any service or company it mentions. All trademarks belong to their owners. Lyrics and artwork belong to their services / rights holders and are not redistributed by the app. Privacy (what leaves your PC): see [`PRIVACY.md`](PRIVACY.md).
+
+**Bugs & ideas**: use Settings › About › Bugs & ideas in the app, the [feedback page](https://flirty-bananamilk.github.io/dalu/en/feedback.html) or a [GitHub issue](https://github.com/Flirty-BananaMilk/dalu/issues/new/choose). Report security problems privately (see [SECURITY.md](SECURITY.md)).
+
+## 📜 License and official downloads
+
+- **The source code is under [PolyForm Noncommercial 1.0.0](LICENSE).** You are **free to take it, use it and change it for yourself**; **selling it or other commercial use is not permitted.** (If you need commercial use, ask first in the comments of the itch.io page.)
+- **The name "Dalu" and the app icon are not covered by the license.** If you share a modified version, use a different name and icon → [`TRADEMARK.md`](TRADEMARK.md).
+- **Get the official installer only from the author's itch.io page or this repository's [GitHub releases](../../releases)** ("Update now" inside the app also downloads from the GitHub release). Compare what you download with the published SHA-256 → [`SECURITY.md`](SECURITY.md).
+
+## 📦 Install
+
+1. Run **`Dalu-<version>-Setup.exe`**. (The app is not code-signed; if Windows warns you, choose *More info › Run anyway*.)
+2. That's it. No administrator rights and no Python needed (the runtime is included). The notch appears at the top centre of the screen.
+3. To try it without installing, unzip `…-portable.zip` and run `Run.cmd`. To uninstall, use *Settings › Apps › Dalu*.
+
+Details (requirements, updating, security): [`installer/INSTALL.md`](installer/INSTALL.md).
+
+**Building a release**: `python installer/build_release.py` creates Setup.exe and a portable zip in `dist/` (it copies this PC's Python 3.10 and the packages in `requirements.txt`).
+
+## 📁 Files
+
+| File | Role |
 | --- | --- |
-| `dalu.py` | 실행 진입점, Win32 창 관리(클릭 영역·작업표시줄 숨김·클릭 투과·전체화면 양보), JS 브리지, 저장소(`data.json`), 파일 선반(드롭/드래그아웃), 알림음 |
-| `cider_client.py` | Cider REST 클라이언트 — 재생 상태, 가사 조회/파싱, 반복·셔플 제어 |
-| `sysmon.py` | 시스템 감시(ctypes 전용): Caps Lock, 입력 언어, 볼륨/음소거, 밝기, 전원, 네트워크, 오디오 출력 장치, 유휴 시간, 전체화면 |
-| `smtc.py` | 윈도우 미디어 세션(SMTC): Cider 외 앱이 재생 중인 곡을 읽고(제목·아티스트·앨범 아트·위치) 재생/일시정지/이전/다음/탐색(·반복·셔플)을 제어. `winrt-Windows.Media.Control` 필요 |
-| `lyric_providers.py` | Cider 외 앱의 곡 가사를 외부 서비스(NetEase 단어/줄 싱크, LRCLIB 줄 싱크/일반 텍스트)에서 동시에 찾아 가장 좋은 것을 선택. 곡 제목·길이 대조, 로컬 캐시(`%APPDATA%\Dalu\lyrics_cache`, 없음 결과는 하루) |
-| `updatecheck.py` | 새 버전 알림과 앱 안 업데이트: 앱을 켤 때와 6시간마다 공개 웹사이트의 `version.json` 하나만 읽어 새 버전을 알려 주고(설정에서 끌 수 있음), 사용자가 "지금 업데이트"를 눌렀을 때만 GitHub 릴리스에서 설치 파일을 받아 해시·크기를 확인한 뒤 설치합니다. |
-| `audiomix.py` | 볼륨: 마스터와 앱별 볼륨/음소거(Core Audio, ctypes). 설정의 "볼륨 믹서" 페이지는 없앴고, 마스터 볼륨은 시스템 탭·노치 팝오버가 쓰며 앱별 제어는 플러그인(Discord 음소거 등)이 씁니다 |
-| `gamewatch.py` | 게임 감지(앞의 전체화면 앱이 DirectX/OpenGL/Vulkan 을 쓰는지): 실행 파일 이름과 불러온 DLL 이름만 읽음 |
-| `chimes.py` | 알림음: 이 PC 의 윈도우 알림음(C:\Windows\Media)과 내 .wav 파일 재생(음량 조절), 고른 소리를 쓸 수 없을 때를 위한 기본 차임 합성 |
-| `prefs.py` / `monitors.py` / `tray.py` | 설정 저장·검증·시작 프로그램 등록 / 모니터 선택(윈도우 식별 번호 1, 2, 3 …, 설정에서 모니터 배치를 그려 놓고 고름) / 트레이 아이콘 |
-| `PRIVACY.md` | 무엇이 PC 밖으로 나가는지(4개 언어). 설치본에도 들어갑니다. |
-| `appicon.py` | 앱 아이콘(밤하늘 바탕 + 노치 + 초승달)을 코드로 그린다. 트레이 아이콘과 설치 파일의 `.ico` 가 같은 그림을 쓴다. |
-| `settings.html` `settings.js` `settings_schema.js` `settings.css` | 설정 창 (항목 정의는 `settings_schema.js` 한 곳) |
-| `deskcap.py` / `glass.js` / `notchglass.js` | 노치 뒤 화면 캡처(노치 리퀴드 글래스 전체 모드) / 굴절 렌즈 라이브러리 / 노치에 적용 |
-| `plugins.py` / `keys.py` / `clipwatch.py` / `calendar_ics.py` | 플러그인 레지스트리(내장 + 사용자 JSON) / 키 조합 보내기 / 클립보드 기록 / 캘린더(.ics) 읽기 |
-| `features2.js` / `prefs_shared.js` / `prefs.js` | 타이머·클립보드·일정·바로가기·플러그인 페이지, 볼륨 팝오버, 소스 전환 / 설정 창과 노치가 공유하는 함수 / 설정 적용 |
-| `buds.py` | 블루투스 이어버드: 배터리(좌/우/케이스, BLE GATT)와 삼성 버즈 소음 제어 모드·이퀄라이저(프리셋, 9밴드)·한쪽 착용 소음 제어 설정(RFCOMM). `winrt-*` 패키지 필요 |
-| `audiolevels.py` | 비주얼라이저용 실시간 오디오 대역 레벨(WASAPI 루프백 + Goertzel, 순수 파이썬) |
-| `linkserver.py` / `filexfer.py` / `phone.js` | Dalu Link 의 PC 쪽: 폰 연결 서버(TLS, 인증서 지문 고정, QR 페어링, 중계 연결) / 파일 보내기·받기 / 휴대폰 탭·통화·알림 카드 화면 |
-| `pccall.py` / `pccall/` / `micdev.py` | PC로 통화(블루투스 핸즈프리): 도우미 `DaluCall.exe`(C#, `pccall/build_pccall.py` 로 만듦) 관리 / 통화 중에만 윈도우 통신 녹음 장치 바꾸기 |
-| `btlink.py` | 블루투스 자리 확인: 페어링된 폰이 가까이 있는지만 알아냄(알림·파일은 보내지 않음) |
-| `phonemirror.py` / `clipimg.py` / `clipfiles.py` | 폰 화면 보기 창 / 클립보드의 그림·파일 읽고 쓰기 |
-| `index.html` / `island.css` | 마크업 / 스타일 |
-| `app.js` | 코어: 상태 기계, 저장소, i18n(한국어·English 문구), 가사 렌더링, 알림(peek), 비주얼라이저 |
-| `i18n_cjk.js` | 중국어(간체)·일본어 번역과 언어 목록(`LANGS`), 언어별 문구 고르기(`locOf`). 새 문구를 넣을 때는 ko·en 과 함께 여기에도 zh·ja 를 넣는다(없으면 영어로 보임) |
-| `features.js` | 포모도로, 물, 할 일, 선반, 시스템 이벤트 처리 |
-| `main.js` | 시작 및 입력(호버·휠·버튼·재생바 끌기·컨텍스트 메뉴) 연결 |
+| `dalu.py` | Entry point, Win32 window handling (click region, hiding from the taskbar, click-through, yielding to fullscreen), JS bridge, storage (`data.json`), file shelf (drop / drag-out), alert sounds |
+| `cider_client.py` | Cider REST client: playback state, fetching and parsing lyrics, repeat and shuffle |
+| `sysmon.py` | System monitoring (ctypes only): Caps Lock, input language, volume / mute, brightness, power, network, audio output device, idle time, fullscreen and maximized windows |
+| `smtc.py` | Windows media sessions (SMTC): reads the track playing in apps other than Cider (title, artist, art, position) and controls play / pause / previous / next / seek (and repeat, shuffle). Needs `winrt-Windows.Media.Control` |
+| `lyric_providers.py` | Finds lyrics for tracks from other apps in external services (NetEase word / line sync, LRCLIB line sync / plain text) and picks the best. Matches title and length, caches locally (`%APPDATA%\Dalu\lyrics_cache`; "not found" results for one day) |
+| `updatecheck.py` | New-version notice and in-app update: reads only `version.json` on the public website at start and every 6 hours (can be turned off), and only when you press "Update now" downloads the installer from the GitHub release, checks its hash and size, and installs it |
+| `feedback.py` | Sends a bug report or idea, only when you press "Send" in Settings › About |
+| `whatsnew.py` | The "What's new" highlights shown after an update (4 languages; add an entry for every version) |
+| `audiomix.py` | Volume: master and per-app volume / mute (Core Audio, ctypes). The system tab and the notch popover use the master volume; plugins (such as Discord mute) use per-app control |
+| `gamewatch.py` | Game detection (whether the fullscreen app in front uses DirectX / OpenGL / Vulkan): reads only the executable name and the names of loaded DLLs |
+| `chimes.py` | Alert sounds: plays this PC's Windows sounds (`C:\Windows\Media`) or your own .wav with volume control, and synthesizes a default chime when the chosen sound can't be used |
+| `prefs.py` / `monitors.py` / `tray.py` | Saving, validating settings and start-up registration / monitor choice (Windows identification numbers 1, 2, 3 …, picked on a drawing of your layout) / tray icon |
+| `PRIVACY.md` | What leaves your PC (4 languages). Included in the installed app |
+| `appicon.py` | Draws the app icon (night sky + notch + crescent) in code. The tray icon and the installer's `.ico` use the same picture |
+| `settings.html` `settings.js` `settings_schema.js` `settings.css` | Settings window (all items are defined in `settings_schema.js`) |
+| `deskcap.py` / `glasscap.py` / `glass.js` / `notchglass.js` | Reading the screen behind the notch (Liquid Glass "Full") / the ways of reading it without the notch window / refraction lens library / applying it to the notch |
+| `plugins.py` / `keys.py` / `clipwatch.py` / `calendar_ics.py` | Plugin registry (built-in + your JSON) / sending key combinations / clipboard history / reading calendars (.ics) |
+| `features2.js` / `prefs_shared.js` / `prefs.js` | Timer, clipboard, agenda, shortcuts and plugin pages, volume popover, source switching / functions shared by the settings window and the notch / applying settings |
+| `buds.py` | Bluetooth earbuds: battery (left / right / case over BLE GATT) and Samsung Galaxy Buds noise control, equalizer (presets, 9 bands) and one-earbud noise control (RFCOMM). Needs `winrt-*` packages |
+| `audiolevels.py` | Live audio band levels for the visualizer (WASAPI loopback + Goertzel, pure Python) |
+| `linkserver.py` / `filexfer.py` / `phone.js` | PC side of Dalu Link: phone connection server (TLS with a pinned certificate fingerprint, QR pairing, relay) / sending and receiving files / phone tab, calls and notification cards |
+| `pccall.py` / `pccall/` / `micdev.py` | Calls on this PC (Bluetooth hands-free): manages the helper `DaluCall.exe` (C#, built with `pccall/build_pccall.py`) / switches the Windows communications recording device only during a call |
+| `btlink.py` | Bluetooth presence: only finds out whether the paired phone is nearby (sends no notifications or files) |
+| `phonemirror.py` / `clipimg.py` / `clipfiles.py` | Phone screen view window / reading and writing images and files on the clipboard |
+| `index.html` / `island.css` | Markup / styles |
+| `app.js` | Core: state machine, storage, i18n (Korean and English text), lyrics rendering, notices (peek), visualizer |
+| `i18n_cjk.js` | Simplified Chinese and Japanese translations and the language list (`LANGS`), picking text per language (`locOf`). Add zh and ja here whenever you add ko and en (otherwise English is shown) |
+| `features.js` | Pomodoro, water, to-dos, shelf, system event handling |
+| `main.js` | Start-up and input (hover, wheel, buttons, dragging the progress bar, context menu) |
 
-## 🧭 노치 상태 (`data-s`)
+## 🧭 Notch states (`data-s`)
 
-| 상태 | 크기 | 언제 |
+| State | Size | When |
 | --- | --- | --- |
-| `idle` | 150×30 | 곡이 없을 때 — 시계(포모도로가 돌면 남은 시간) |
-| `mini` | 300×32 | 접힌 기본 상태 — 아트 + 실시간 한 줄 가사 + (포모도로 칩) + 비주얼라이저 |
-| `peek` | 340×62 / 310×60 / 240×40 | 곡이 바뀔 때, 시스템·기능 알림, 짧은 메시지 |
-| `music` | 420×140 | 호버로 펼침 — 아트, 컨트롤(셔플·이전·재생·다음·반복·가사 토글), 진행 바(누른 채 끌어 조절) |
-| `lyrics` | 520×140 | 가사 표시가 켜져 있으면 music 대신 — 앨범색 앰비언트 + 세로 가사 리스트 |
-| `pomo` `todo` | 420×140 | 하단 도트 클릭 / 마우스 휠로 페이지 전환 (도트에 마우스를 올리면 탭 아이콘으로 바뀜) |
-| `water` | 420×154 | 물 마시기 페이지 |
-| `shelf` | 560×172 | 파일 선반 — 카드는 고정 폭(104px), 파일명은 두 줄까지 |
-| `buds` | 420×140 | 이어버드가 연결돼 있을 때만 나타나는 페이지 — 배터리 링 3개 + 소음 제어 모드 4개 |
+| `idle` | 150×30 | No track: a clock (remaining time while a Pomodoro runs) |
+| `mini` | 300×32 | Collapsed default: art + one live lyric line + (Pomodoro chip) + visualizer |
+| `peek` | 340×62 / 310×60 / 240×40 | Track changes, system and feature notices, short messages |
+| `music` | 420×140 | Expanded on hover: art, controls (shuffle, previous, play, next, repeat, lyrics toggle), progress bar (drag to seek) |
+| `lyrics` | 520×140 | Instead of `music` when lyrics are on: album-colour ambient light + vertical lyric list |
+| `pomo` `todo` | 420×140 | Click the dots below or use the wheel to change pages (hovering the dots turns them into tab icons) |
+| `water` | 420×154 | Water tracker page |
+| `shelf` | 560×172 | File shelf: fixed-width cards (104px), file names up to two lines |
+| `buds` | 420×140 | Only while earbuds are connected: three battery rings + four noise control modes |
 
-## ✨ 기능
+## ✨ Features
 
-- **가사**: 스트리밍(Cider) 가사 우선(단어 단위 > 줄 단위), 줄 클릭 시 해당 지점으로 이동. **가사 버튼**(또는 설정)으로 표시 켜기/끄기 — 끄면 곡 정보만 보입니다.
-- **어떤 앱의 음악이든**: Cider가 재생 중이면 Cider(가사까지)를, 아니면 윈도우 미디어 컨트롤에 올라온 다른 앱의 곡을 보여 주고 같은 컨트롤로 제어합니다. 재생 중인 쪽이 우선이고, 둘 다 재생 중이면 보던 쪽을 유지하며, 둘 다 멈춰 있으면 보던 곡을 그대로 둡니다(`smtc.choose_source`). Cider가 꺼져 있어도 동작합니다. 다른 앱의 곡은 제목·아티스트·곡 길이로 NetEase와 LRCLIB를 동시에 조회해 단어 싱크 > 줄 싱크 > 싱크 없음 순으로 가장 좋은 가사를 씁니다(이 두 서비스에는 곡 정보만 전송, 같은 곡 재조회는 캐시). 곡 길이가 4초 넘게 다르면(라이브/리믹스) 다른 버전으로 보고 건너뜁니다. 앱이 반복/셔플을 지원하지 않으면 두 버튼이 흐려집니다.
-- **키 알림과 다음 곡**: Num/Scroll Lock 알림, 키보드 미디어 키를 누르면 곡 정보 표시, 곡이 끝나기 전 **다음 곡(Up Next)** 미리 보기(Cider 대기열, 한 곡 반복 중에는 뜨지 않음). 모두 설정 창에서 켜고 끌 수 있습니다.
-- **셔플 / 반복**: 반복은 끔 → 전체 → 한 곡 순환(Apple Music과 같은 순서).
-- **비주얼라이저**: PC 출력 오디오의 저음~고음 5개 대역에 반응합니다. 소리는 대역 크기를 계산하는 데만 쓰고 저장·전송하지 않으며, 화면에 보일 때만 계산합니다. 사용할 수 없으면 자체 불규칙 움직임으로 대체됩니다. (주의: Cider만이 아니라 PC에서 나오는 모든 소리에 반응)
-- **이어버드(갤럭시 버즈)**: 연결되면 알림으로 배터리를 보여 주고, 페이지에서 좌/우/케이스 배터리와 소음 제어 모드(끄기 · 주변 소리 듣기 · 소음 제어 최적화 · 액티브 노이즈 캔슬링)를 설정합니다. 배터리 부족(20%)도 알려 줍니다. 에어팟은 배터리만, 설정에서 켠 경우에 읽습니다(아래 참고).
-- **애니메이션**: 가사를 켜면 컨트롤 패널이 왼쪽으로 이동하며 가사가 오른쪽에서 스며들고, 끄면 반대로 움직입니다. 앨범 아트는 접힘 → 알림 → 음악 → 가사 사이를 하나의 요소가 크기·위치를 바꾸며 이동하고, 페이지 전환은 방향 있는 슬라이드 + 항목 순차 등장입니다. Windows의 "애니메이션 효과 끄기" 설정을 따릅니다.
-- **포모도로** 집중/휴식, 완료 시 알림음(설정 › 알림 › 알림음: 윈도우 소리 · 내 .wav 파일, 크기 조절, 들어 보기). **물 마시기** 병 크기·목표·알림 간격/시간대, 시간대별 차트. **할 일** 시각 지정 알림. **파일 선반** 탐색기에서 끌어다 놓기, 카드를 끌어 다른 앱으로 내보내기, 클릭하면 열기.
-- **스톱워치 구간 기록**: 타이머 탭 › 스톱워치에서 깃발 버튼으로 구간을 기록하면 오른쪽에 번호 · 누적 시간 · 구간 시간이 쌓입니다(가장 빠른 구간 초록, 가장 느린 구간 빨강).
-- **시스템 알림**: 볼륨, 밝기(노트북 내장 패널), Caps Lock, 입력 언어, 충전기 연결/분리, 배터리 부족, 인터넷 연결/끊김, 헤드폰 연결.
-- **전체화면 앱**이 켜지면 '항상 위'를 풀어 양보합니다.
-- 설정/할 일/기록/선반은 `%APPDATA%\Dalu\island\data.json`(이 PC)에만 저장됩니다. 언어는 설정 창이나 노치 우클릭 메뉴에서 바꿉니다.
+- **Lyrics**: streaming (Cider) lyrics first (word sync > line sync); click a line to jump there. The **lyrics button** (or Settings) turns them on and off; when off, only the track information is shown.
+- **Music from any app**: if Cider is playing, Cider (with lyrics) is shown; otherwise the track another app publishes to Windows media controls, with the same controls. The side that is playing wins; if both play, the one you were viewing stays; if both are paused, the shown track stays (`smtc.choose_source`). Works with Cider closed. For other apps' tracks NetEase and LRCLIB are queried together with title, artist and length, and the best lyrics are used in the order word sync > line sync > unsynced (only track information is sent to those services; repeat lookups are cached). A length difference over 4 seconds (live / remix) is treated as another version and skipped. If an app does not support repeat / shuffle, those buttons are dimmed.
+- **Key notices and Up Next**: Num / Scroll Lock notices, track information when you press media keys, and an **Up Next** preview before a track ends (Cider queue; not shown while repeating one track). All can be turned on and off in Settings.
+- **Shuffle / repeat**: repeat cycles off → all → one (the same order as Apple Music).
+- **Visualizer**: reacts to five bands, low to high, of the PC's output audio. The sound is used only to compute band levels, is not stored or sent, and is computed only while visible. If unavailable it falls back to its own irregular motion. (It reacts to all sound from the PC, not only Cider.)
+- **Earbuds (Galaxy Buds)**: shows battery in a notice when connected; on their page you see left / right / case battery and set the noise control mode (Off, Ambient sound, Adaptive, Active noise cancelling). Warns on low battery (20%). AirPods battery is read only if you turn it on in Settings (see below).
+- **Animation**: with lyrics on, the control panel moves left and the lyrics fade in from the right; turning them off reverses it. One album art element moves and resizes between collapsed → notice → music → lyrics; pages change with a directional slide and staggered items. Follows the Windows "animation effects" setting.
+- **Pomodoro** focus / break with an alert sound when done (Settings › Notifications › Alert sound: Windows sounds or your .wav, volume, preview). **Water** bottle size, goal, reminder interval and hours, hourly chart. **To-dos** with timed reminders. **File shelf**: drag from Explorer, drag a card out to another app, click to open.
+- **Stopwatch laps**: in the timer tab, the flag button records laps; number, total and lap time stack on the right (fastest lap green, slowest red).
+- **System notices**: volume, brightness (built-in laptop panel), Caps Lock, input language, charger plugged / unplugged, low battery, internet connected / lost, headphones connected.
+- **Fullscreen apps** make the notch give up "always on top".
+- Settings, to-dos, history and the shelf are stored only in `%APPDATA%\Dalu\island\data.json` (this PC). Change the language in Settings or from the notch's right-click menu.
 
-## 📱 Dalu Link (안드로이드 폰 연결)
+## 📱 Dalu Link (Android phone)
 
-폰에 **Dalu Link** 앱을 설치하고 설정 › Dalu Link 의 QR 로 연결합니다(설치 파일은 Dalu 에 들어 있습니다). 기본은 꺼져 있습니다. 무엇이 오가는지는 [`PRIVACY.md`](PRIVACY.md) 를 보세요.
+Install the **Dalu Link** app on your phone and connect with the QR code in Settings › Dalu Link (the installer file ships inside Dalu). Off by default. See [`PRIVACY.md`](PRIVACY.md) for what is exchanged.
 
-- **연결**: 같은 네트워크에서 PC 와 직접(TLS, PC 인증서 지문 고정). "모바일 데이터로 연결"을 켜면 중계 서버를 거치며 내용은 폰과 PC 사이에서 끝까지 암호화됩니다. 블루투스는 **폰이 가까이 있는지 확인하는 데만** 쓰고, 켜 두면 폰이 멀어졌을 때 화면을 잠글 수 있습니다.
-- **알림**: 폰 알림을 노치에 띄우고 답장합니다. 알림에 실려 온 사진 미리보기, 알림에 붙은 단추, 앱별 켜기/끄기와 시간 제한 차단(설정에서 바로 해제).
-- **전화**: 노치에서 받기·거절·끊기, 번호나 연락처로 걸기. 문자(SMS) 보기·보내기.
-- **PC로 통화**(실험 기능, 기본 꺼짐): 폰의 블루투스 핸즈프리를 윈도우에 등록해 이 PC 의 스피커·마이크로 통화합니다(키패드, 통화 마이크 선택, 건 쪽에서 소리 내기). 통화 소리는 윈도우가 처리합니다. 처음 켤 때 구성요소를 설치하며 윈도우 승인 창이 한 번 뜹니다. 폰의 핸즈프리는 한 앱만 등록할 수 있어 Phone Link 와 같은 폰을 동시에 쓸 수 없습니다. 윈도우 11 인사이더 빌드 한 대에서만 확인했습니다.
-- **파일·사진**: 양방향 파일 전송(크기·SHA-256 확인), 폰 사진·동영상 골라 가져오기, 새 사진 알림.
-- **그 밖**: 클립보드 동기화, 폰 배터리·벨소리 모드·방해 금지·폰 찾기, 폰에서 재생 중인 곡 표시와 조작, 폰 화면 보기(기본 꺼짐), 통화 중 PC 소리 줄이기/멈추기.
-- 폰 앱의 소스는 별도 프로젝트라 이 저장소에 없습니다.
+- **Connection**: directly to the PC on the same network (TLS, pinned PC certificate fingerprint). With "Connect over mobile data" the traffic goes through a relay and stays end-to-end encrypted between phone and PC. Bluetooth is used **to check whether the phone is nearby** (and can lock the screen when the phone moves away).
+- **Notifications**: show phone notifications in the notch and reply. Photo previews carried by notifications, notification buttons, per-app on / off and timed blocking (undo in Settings).
+- **Calls**: answer, decline and hang up from the notch; call a number or contact. Read and send text messages (SMS).
+- **Calls on this PC** (experimental, off by default): registers the phone's Bluetooth hands-free with Windows so calls use this PC's speakers and microphone (keypad, call microphone choice, sound follows where you call from). Windows handles the call audio. The first time, a component is installed and Windows asks for approval once. A phone's hands-free can be registered by only one app, so it can't be used together with Phone Link for the same phone. Tested on only one Windows 11 Insider build.
+- **Files and photos**: two-way file transfer (size and SHA-256 checked), pick photos and videos from the phone, new photo notice.
+- **Also**: clipboard sync, phone battery / ringer mode / Do Not Disturb / find my phone, showing and controlling the phone's current track, viewing the phone screen (off by default), lowering or pausing PC sound during calls.
+- The phone app's source is a separate project and is not in this repository.
 
-## 🔧 동작 메모
-- **첫 확장 끊김 방지**: 켜자마자 노치를 보이지 않는 상태에서 한 번 펼쳤다 접어 그래픽 효과를 미리 준비합니다(노치가 2초쯤 뒤에 나타남, `app.js` 의 `warmUp`). 설치본은 내장 브라우저(WebView2)를 `--disable-skia-graphite` 로 켭니다(`installer/build_release.py`). 확장이 끊기면 `app.log` 에 `ui: notch expand stuttered` 로 숫자만 남습니다.
+## 🔧 Implementation notes
 
-- **가사 전달**: `get_state(known_lyrics_version)` — 가사는 버전이 바뀔 때만 응답에 포함. 곡이 바뀌면 `lyrics: null` 이 내려와 이전 곡 가사가 즉시 지워집니다.
-- **가사 조회**: 별도 스레드에서 카탈로그 ID(없으면 라이브러리 ID) 순으로 조회, 응답 대기 8초. Cider가 `404 LYRICS_NOT_FOUND` 를 두 번 확답하면 즉시 "가사 없음"을 보여 주고, 타임아웃 등 불확실한 경우엔 약 30초 재시도 후 20초 간격으로 몇 번 더 시도합니다. 실패 이유는 `app.log` 에 남습니다.
-- **로컬 TTML**: `%APPDATA%\Dalu\lyrics\*.ttml` 은 스트리밍 가사가 줄 단위이거나 없을 때만 쓰입니다("파일명에 제목+아티스트 포함" 또는 "파일명 == 제목").
-- **시간 정보 없는 가사**: 하이라이트 없이 스크롤 가능한 정적 목록으로 표시.
-- **pythonnet 주의**: `sysmon.py`·`audiolevels.py` 는 ctypes 만 씁니다. 웹뷰가 .NET 을 초기화하는 동안 다른 스레드에서 .NET 객체를 만들면 프로세스가 `NullReferenceException` 으로 죽습니다.
-- **클릭 투과 모드**: 켜면 창이 마우스를 받지 못하므로, **창 위에 커서를 올리고 Ctrl 키를 누르면 해제**됩니다.
-- **우클릭 메뉴**: 열 때 창 높이를 일시적으로 키우고, 닫으면(바깥 클릭/Esc/포커스 상실) 원래대로 돌아옵니다.
-- **창 크기 상수**: `dalu.py` 의 `EXPANDED_*` / `NOTCH_*` 와 `app.js` 의 `STATES`, `island.css` 의 `.island[data-s=...]` 크기는 서로 맞아야 합니다.
-- **창 크기 보정**: pywebview 는 프레임 없는 창을 요청보다 작게 만들어(150% DPI 에서 높이 약 37px, 폭 약 14px 부족) 노치가 중앙에서 어긋나므로, 창이 뜬 직후 `recenter_window()` 로 정확한 크기·위치를 맞춥니다.
-- **클릭 영역·그림자**: 노치 + 귀 + 스프링 오버슈트 여유(좌우 `귀+12px`, 아래 약 10px)만 클릭되고 나머지는 통과합니다. 창이 그 영역으로 잘리므로 노치 그림자는 그 안에서 끝나는 작은 그림자여야 경계가 보이지 않습니다.
-- **단어 공백**: 가사 단어에 `space`(뒤에 공백이 있었는지)를 실어 보내, 음절 단위 가사가 "Hel lo" 로 갈라지지 않게 합니다.
+- **No stutter on the first expansion**: right after start the notch is expanded and collapsed once while invisible so graphics effects are prepared (the notch appears about 2 seconds later; `warmUp` in `app.js`). The installed build starts the embedded browser (WebView2) with `--disable-skia-graphite` (`installer/build_release.py`). If an expansion stutters, only numbers are written to `app.log` as `ui: notch expand stuttered`.
+- **Delivering lyrics**: `get_state(known_lyrics_version)` includes lyrics only when the version changed. On a track change `lyrics: null` is sent so the previous lyrics disappear at once.
+- **Fetching lyrics**: a separate thread asks by catalog ID (then library ID) with an 8 second timeout. While waiting for the next try it checks once a second whether Cider has the current track's lyrics ready, and shows them at once. If Cider answers `404 LYRICS_NOT_FOUND` twice, "No lyrics" is shown; on timeouts and other uncertain results it retries for about 30 seconds and then a few more times every 20 seconds. Reasons for failure and the time it took are written to `app.log`.
+- **Local TTML**: `%APPDATA%\Dalu\lyrics\*.ttml` is used only when streaming lyrics are line-synced or missing (file name containing title + artist, or file name equal to the title).
+- **Unsynced lyrics** are shown as a static, scrollable list without highlighting.
+- **pythonnet caution**: `sysmon.py` and `audiolevels.py` use ctypes only. Creating .NET objects on another thread while the web view initializes .NET kills the process with `NullReferenceException`.
+- **Click-through mode**: the window no longer receives the mouse, so **move the cursor over it and press Ctrl to turn it off**.
+- **Right-click menu**: the window grows while it is open and returns when it closes (click outside / Esc / focus lost).
+- **Window size constants**: `EXPANDED_*` / `NOTCH_*` in `dalu.py`, `STATES` in `app.js` and the `.island[data-s=...]` sizes in `island.css` must match.
+- **Window size correction**: pywebview makes a frameless window smaller than requested (about 37px in height and 14px in width at 150% DPI), which would put the notch off centre, so `recenter_window()` sets the exact size and position right after the window appears.
+- **Click region and shadow**: only the notch + ears + spring overshoot margin (`ear + 12px` left and right, about 10px below) is clickable; the rest passes through. The window is clipped to that region, so the notch shadow must be small enough to end inside it.
+- **Word spacing**: lyric words carry `space` (whether a space followed) so syllable-synced lyrics don't split into "Hel lo".
 
-## 🎧 이어버드 메모
+## 🎧 Earbud notes
 
-- **배터리**: 연결된 BLE 장치의 GATT Battery Service(0x180F)를 20초마다 읽습니다. 좌/우/케이스는 각 특성의 Presentation Format 디스크립터(Bluetooth SIG 네임스페이스 `0x010D` left, `0x010E` right, `0x0110` external=케이스)로 구분합니다.
-- **소음 제어**: 삼성 버즈의 독자 프로토콜(RFCOMM 서비스 `2e73a4ad-332d-41fc-90e2-16bef06523f2`)로 `SET_NOISE_CONTROLS(0x78)` 를 보내고 확인 응답(`0x42`)을 기다립니다. 프레임은 `FD | 길이(2바이트 LE) | id | payload | CRC16-XMODEM(LE) | DD` 이며 Galaxy Buds3 Pro 실제 트래픽으로 검증했습니다. 제어 연결은 **버즈 페이지를 열 때 미리 맺고**(첫 연결은 블루투스 링크 설정이라 2~6초 걸린다), 마지막 사용 후 60초 동안만 유지합니다(폰의 Galaxy Wearable 앱과 덜 충돌하도록). 연결된 동안 모드 변경은 약 0.1초입니다. 서비스 조회(SDP) 결과는 캐시합니다 — 매번 `UNCACHED` 로 조회하면 1.5~5초가 걸리고 간헐적으로 "서비스를 찾을 수 없음"으로 실패했습니다. **확인 응답(`0x42`)의 두 번째 바이트는 상태 코드가 아니라, 0이거나 적용된 모드 번호 그대로(에코)입니다** — 둘 다 성공으로 처리합니다(`ack_ok`). 이전에는 0만 성공으로 읽어서, 모드가 정상 적용돼도 끄기 외에는 "실패"로 표시했습니다. 그 밖의 값이면 잠깐 뒤 최대 2번 다시 보냅니다. 모든 명령의 단계별 시간과 실패 이유는 `app.log` 에 남습니다.
-- **한계**: 버즈가 현재 소음 제어 모드를 알려 주는 메시지를 찾지 못해, 화면의 선택 표시는 **이 앱에서 마지막으로 설정한 값**입니다(폰/터치패드로 바꾼 것은 반영되지 않습니다). 모드 번호(0 끄기 · 1 ANC · 2 주변 소리 · 3 어댑티브)는 `buds.py` 의 `MODE_*` 와 `features.js` 의 `BUDS_MODES` 에서만 정의합니다.
-- **다른 무선 음향 기기(1.0.3)**: 갤럭시 버즈가 아닌 연결된 헤드셋·이어폰·스피커는 `btdevices.py` 가 윈도우 기기 속성 `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2`(0~100, 설정 › 블루투스 및 장치에 보이는 그 값; HFP 배터리 표시·BLE 배터리 서비스에서 윈도우가 채운다)를 CfgMgr32 로 읽어 배터리만 보여 줍니다(소음 제어 같은 모드 변경은 없음). 소리 기기 판별은 장치 노드의 서비스 UUID(A2DP 싱크 110B, 핸즈프리 111E, 헤드셋 1108, LE 오디오 ASCS 184E·VCS 1844)로 하고, 연결된 노드의 잔량만 씁니다(끊긴 노드는 옛 값). 기기가 값을 알려 주지 않으면 연결 표시만 나옵니다.
-- **AirPods(1.0.3)**: 윈도우는 에어팟 배터리를 알려 주지 않으므로 설정 › 이어버드 › "에어팟 배터리 읽기"(기본 꺼짐)를 켠 경우에만, **에어팟이 연결돼 있는 동안** 블루투스 광고 신호(애플 제조사 데이터 0x004C, 근접 페어링 27바이트)를 수동 스캔해 왼쪽/오른쪽/케이스 배터리와 충전 표시를 읽습니다(구조는 오픈소스 WinPods(MIT) 설명을 참고해 직접 구현). 주소가 15분마다 바뀌어서 주소로는 구별할 수 없으므로 2단계로 고릅니다: 처음 4초 동안은 가장 센 신호(-72 dBm 이상)를 고르고, 그 뒤에는 그 기기와 이어지는 신호(모델이 같고 좌/우/케이스 배터리가 직전 값에서 한 단계(10%) 넘게 다르지 않은 것)만 받아 주변 다른 사람의 에어팟을 걸러냅니다(45초 동안 이어지는 신호가 없으면 다시 처음부터). 마지막 값은 2분간 유지합니다. 이 방식과 신호 구조는 오픈소스 [AirPodsDesktop](https://github.com/SpriteOvO/AirPodsDesktop)(GPL-3.0)·WinPods(MIT)의 설명에서 알아낸 것이고, 코드는 가져오지 않았습니다(라이선스가 다릅니다). 케이스를 닫으면 신호가 끊깁니다. 노이즈 컨트롤은 Windows 에서 L2CAP 채널을 열 수 없어 지원하지 않습니다. **실제 에어팟으로의 왼쪽/오른쪽 방향 확인이 필요합니다**(합성 신호로만 시험함).
-- 서비스는 `winrt-*` 가 없으면 조용히 비활성화되고 나머지 기능은 그대로 동작합니다.
+- **Battery**: the GATT Battery Service (0x180F) of the connected BLE device is read every 20 seconds. Left / right / case are told apart by each characteristic's Presentation Format descriptor (Bluetooth SIG namespace `0x010D` left, `0x010E` right, `0x0110` external = case).
+- **Noise control**: Samsung Buds' own protocol (RFCOMM service `2e73a4ad-332d-41fc-90e2-16bef06523f2`): send `SET_NOISE_CONTROLS(0x78)` and wait for the acknowledgement (`0x42`). A frame is `FD | length (2 bytes LE) | id | payload | CRC16-XMODEM (LE) | DD`, verified against real Galaxy Buds3 Pro traffic. The control connection is **opened when you open the buds page** (the first connection sets up the Bluetooth link and takes 2–6 s) and kept only for 60 s after last use (to collide less with the phone's Galaxy Wearable app). While connected a mode change takes about 0.1 s. The service discovery (SDP) result is cached: querying `UNCACHED` every time took 1.5–5 s and sometimes failed with "service not found". **The second byte of the acknowledgement (`0x42`) is not a status code: it is 0 or echoes the applied mode number**, and both count as success (`ack_ok`). Reading only 0 as success used to show "failed" for every mode but Off. Any other value is retried up to twice. Step timings and failure reasons go to `app.log`.
+- **Limits**: no message was found that reports the buds' current noise control mode, so the selection shown is **the last value set in this app** (changes made on the phone or touchpad are not reflected). Mode numbers (0 off · 1 ANC · 2 ambient · 3 adaptive) are defined only in `MODE_*` in `buds.py` and `BUDS_MODES` in `features.js`.
+- **Other wireless audio devices (1.0.3)**: for connected headsets, earphones and speakers other than Galaxy Buds, `btdevices.py` reads the Windows device property `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2` (0–100, the value shown in Settings › Bluetooth & devices, filled by Windows from the HFP battery indicator or the BLE battery service) through CfgMgr32 and shows battery only (no mode changes). Audio devices are recognised by the device node's service UUIDs (A2DP sink 110B, hands-free 111E, headset 1108, LE Audio ASCS 184E and VCS 1844) and only connected nodes are used (disconnected ones hold old values). If a device reports nothing, only the connection is shown.
+- **AirPods (1.0.3)**: Windows does not report AirPods battery, so only when you turn on Settings › Earbuds › AirPods battery (off by default), and **only while AirPods are connected**, Dalu passively scans Bluetooth advertisements (Apple manufacturer data 0x004C, 27-byte proximity pairing) for left / right / case battery and charging (implemented from the descriptions in the open-source WinPods (MIT)). The address changes every 15 minutes, so devices are chosen in two stages: for the first 4 seconds the strongest signal (-72 dBm or better); afterwards only signals that continue from that device (same model, battery values within one step (10%) of the last ones), which filters out other people's AirPods nearby (it starts over after 45 s without a matching signal). The last value is kept for 2 minutes. The method and signal layout were learned from the descriptions in the open-source [AirPodsDesktop](https://github.com/SpriteOvO/AirPodsDesktop) (GPL-3.0) and WinPods (MIT); no code was taken (the licenses differ). Closing the case stops the signal. Noise control is not supported because Windows can't open the L2CAP channel. **Left / right direction still needs checking with real AirPods** (tested with synthetic signals only).
+- Without `winrt-*` these services turn themselves off quietly and everything else keeps working.
 
-## ⚡ 성능 메모 (실측)
+## ⚡ Performance notes (measured)
 
-- **`dragover` 를 파이썬 DOM 이벤트로 등록하지 않는다**: 파일을 끄는 동안 초당 수십 번 발생하는데, pywebview 는 이벤트마다 브리지를 타고 스레드를 만들어서 화면이 약 10fps 로 떨어졌습니다(3초에 180프레임이 나와야 하는데 33프레임). 경로 수집에는 `drop` 리스너만 필요합니다.
-- **선반 썸네일은 파이썬이 축소해서 준다**(`get_thumbs`, PIL, JPEG 는 축소 디코딩, 디스크 캐시 `thumbs/`). 원본(수십 MB)을 `<img>` 로 그대로 쓰면 화면 스레드에서 통째로 디코딩해 250ms 이상 끊겼습니다.
-- 드롭된 경로는 다음 폴링을 기다리지 않고 `pollNow()` 로 즉시 가져갑니다(드롭 → 카드 표시 약 17ms).
-- 프레임 간격은 실제 WebView2 창에서 확장/축소, 가사 토글, 페이지 전환, 비주얼라이저 동작 중 모두 16.7ms(60fps) 로 유지됩니다.
-- **다른 프로그램이 GPU를 쓸 때(영상 재생 등)의 끊김**: DevTools 추적(`PipelineReporter`)으로 GPU 부하를 걸어 재현했고(손실 프레임 평균 0.9%, p50 22ms), 비용 큰 효과를 줄여 0.1% / 16.7ms 로 내렸습니다 — 레이어 전환의 `blur` 필터 제거(배경이 순수 검정이라 효과가 없음), 보이지 않는 레이어는 `visibility:hidden`, 앰비언트 애니메이션은 음악/가사 화면에서 재생 중일 때만, 토스트의 `backdrop-filter` 제거, 의미 없는 `will-change: width, height` 제거.
-- **휠/트랙패드로 페이지 넘기기는 '제스처 하나에 한 번'**: 예전에는 고정 380ms 잠금이라, 트랙패드 관성 스크롤(1초 넘게 이벤트가 이어짐) 한 번에 페이지가 9번 연달아 넘어가며 애니메이션이 계속 끊겨 다시 시작됐습니다(실측). 이제 이벤트가 170ms 이상 끊길 때까지를 한 제스처로 보고, 누적량이 50을 넘으면 한 번만 넘깁니다(방향이 바뀌면 새로 시작, 연달아 넘기는 간격은 최소 350ms). 마우스 휠 한 칸씩은 칸마다 한 번씩 넘어갑니다. 가사의 양은 전환 비용에 영향이 없음을 확인했습니다(400줄에서도 전환 함수 동기 비용 약 3ms).
-- **알림 갱신**: 볼륨/밝기처럼 계속 바뀌는 알림은 이미 떠 있으면 등장 애니메이션을 다시 재생하지 않고 막대·숫자만 갱신하며 표시 시간만 연장합니다(`notify` 의 `key`).
+- **Don't register `dragover` as a Python DOM event**: it fires dozens of times a second while dragging, and pywebview crosses the bridge and creates a thread for each, which dropped the screen to about 10 fps (33 frames in 3 seconds instead of 180). Only a `drop` listener is needed to collect paths.
+- **Shelf thumbnails are downscaled in Python** (`get_thumbs`, PIL, reduced JPEG decoding, disk cache `thumbs/`). Using originals (tens of MB) directly in `<img>` decoded them on the UI thread and stalled over 250 ms.
+- Dropped paths are fetched at once with `pollNow()` instead of waiting for the next poll (about 17 ms from drop to card).
+- Frame intervals stay at 16.7 ms (60 fps) in the real WebView2 window during expanding / collapsing, lyrics toggle, page changes and visualizer.
+- **Stutter while another program uses the GPU** (video playback and so on): reproduced under GPU load with a DevTools trace (`PipelineReporter`; 0.9% dropped frames, p50 22 ms) and brought down to 0.1% / 16.7 ms by cutting costly effects: no `blur` filter on layer transitions (the background is pure black, so it had no effect), invisible layers use `visibility:hidden`, ambient animation only on music / lyrics while playing, no `backdrop-filter` on toasts, and no pointless `will-change: width, height`.
+- **One page per wheel / trackpad gesture**: a fixed 380 ms lock used to let one inertial trackpad scroll (events for over a second) flip nine pages and keep restarting the animation (measured). Now events count as one gesture until they pause for 170 ms, and a page changes once when the total passes 50 (a direction change starts over; at least 350 ms between consecutive changes). Mouse wheel notches change one page each. The amount of lyrics does not affect transition cost (about 3 ms synchronous even with 400 lines).
+- **Updating notices**: for continuously changing notices such as volume and brightness, if one is already shown only the bar and number change and the time is extended (`key` in `notify`).
 
-## 🚀 실행 및 시작 프로그램 등록
+## 🚀 Running and start-up registration
 
-- **실행 명령**:
+- **Command**:
   ```powershell
-  pythonw.exe "<앱 폴더>\dalu.py"
+  pythonw.exe "<app folder>\dalu.py"
   ```
-  (모든 `.py` / `.js` / `.css` / `index.html` 이 같은 폴더에 있어야 합니다.)
-- **의존성**: `pip install -r requirements.txt` (pywebview 외에 이어버드·미디어 세션용 `winrt-*` 패키지와 Pillow)
-- **시작 프로그램 등록 경로**:
+  (All `.py` / `.js` / `.css` files and `index.html` must be in the same folder.)
+- **Dependencies**: `pip install -r requirements.txt` (pywebview, the `winrt-*` packages for earbuds and media sessions, and Pillow)
+- **Start-up registration**:
   - `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Dalu.lnk`
-  - 레지스트리: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Dalu`)
+  - Registry: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Dalu`)
 
-## 🧩 탭 · 바로가기 · 플러그인
+## 🧩 Tabs, shortcuts and plugins
 
-- **탭 구성**: 설정 › 모양 › 탭 구성에서 노치 페이지(음악, 포모도로, 타이머, 물, 파일 선반, 할 일, 클립보드, 일정, 바로가기, 시스템, 전원, 성능, 날씨, 플러그인, 이어버드)의 **순서를 바꾸고 넣거나 뺄** 수 있습니다. 점·휠로 넘기는 순서가 그대로 따라가요. 클립보드·일정·이어버드는 쓸 수 있을 때만 나타납니다(탭이 하나는 남아야 함).
-- **시스템 탭 / 전원 탭**: 시스템 탭에는 배터리(배터리가 있는 PC 만), 볼륨·음소거 슬라이더, 밝기 슬라이더(노트북 내장 화면 또는 DDC/CI 를 지원하는 외부 모니터가 있을 때만), Wi-Fi(연결된 이름)·블루투스·마이크 켜고 끄기가 있습니다. 전원 탭은 잠금·화면 끄기·절전은 바로, 로그아웃·다시 시작·전원 끄기는 3초 안에 한 번 더 눌러야 실행됩니다. 코드는 `sysctl.py`(읽기/바꾸기)와 `dalu.py` 의 `sys_get`·`sys_do`·`power_do`, 화면은 `features2.js` 의 `initSystemTabs` 입니다.
-- **Wi-Fi·블루투스 선택창**: 시스템 탭의 Wi-Fi·블루투스 칸을 꾹 누르면 노치 안에 목록이 열립니다(`sysctl.py` 의 `wifi_list`/`wifi_connect`/`bt_list`/`bt_set`, 화면은 `features2.js` 의 `spkOpen` 부근).
-- **성능·날씨 탭, 일정의 D-day**: `perf.py`(CPU/GPU(PDH)/메모리/네트워크, ctypes), `geoloc.py`(윈도우 위치 서비스, winrt), `weather.py`(Open-Meteo 날씨 + 미세먼지: 한국은 에어코리아, 전 세계는 OpenAQ 의 가까운 측정소 실측값(키는 `servicekeys.py` 가 빌드에 넣은 `service_keys.json` 에서 읽고 저장소에는 없음), 값을 못 얻으면 모델 값. 내 위치 또는 고른 도시가 있을 때만 요청, 좌표는 소수 둘째 자리). D-day 는 별도 탭 없이 **일정 탭**에 들어 있고(`features2.js` 의 `ddayRows`/`ddayStarButton`) `dalu.py` 의 `dday_get`/`dday_set` 와 `prefs.clean_dday` 로 저장합니다. 작은 노치 항목은 `satellite.js` 의 `satExtraItems`(우선순위 `SAT_PRIORITY`, 최대 3개), 설정은 "모양 › 작은 노치에 띄울 정보"와 "클립보드·일정·날씨" 페이지(`settings_schema.js`).
-- **바로가기 페이지**: 설정 › 플러그인·바로가기에서 프로그램·파일·폴더·주소를 이름/아이콘과 함께 등록하면 노치의 “바로가기” 페이지에서 한 번 눌러 엽니다(메모장, 계산기 같은 자주 쓰는 것은 한 번에 추가). 인수도 줄 수 있습니다.
-- **플러그인 페이지(노치)**: 왼쪽에 고른 플러그인의 색 구슬·이름·실시간 상태(연결되면 초록 점), 오른쪽에 동작 타일, 아래에 플러그인 전환 독이 나옵니다. 플러그인마다 고유한 색을 가져요.
-- **플러그인 설정**: 설정 › 플러그인·바로가기에서 카드로 **추가**한 플러그인만 노치에 나타납니다(카드의 ‹ › 로 순서 변경, 연결 상태가 실시간으로 표시). 켜 둔 플러그인의 동작이 칩/버튼으로 나옵니다.
-  - **내장**: Cider(재생 소스와 상관없이 Cider만 제어), Spotify(윈도우 미디어 컨트롤로 Spotify 세션만 제어, 로그인 없음), Discord(Discord 소리 음소거·크기, 마이크 끄기/켜기), 볼륨(프리셋·음소거), 시스템(마이크, 잠금, 캡처, 바탕화면, 작업 관리자, 화면 끄기), 곡 도구(곡 정보 복사·YouTube/가사 검색), 빠른 타이머, 웹 바로가기.
-  - **직접 만들기**: `%APPDATA%\Dalu\plugins` 폴더(설정에서 “플러그인 폴더 열기”)에 `.json` 파일을 넣고 “다시 읽기”를 누르면 됩니다. 설정의 **예제 설치** 버튼이 예제(`my-tools.json`)를 그 폴더에 만들어 줍니다(이미 있으면 덮어쓰지 않아요). 예제 원본은 `plugin_examples/my-tools.json`.
+- **Tabs**: Settings › Appearance › Tabs lets you **reorder, add and remove** notch pages (Music, Pomodoro, Timer, Water, Shelf, To-do, Clipboard, Agenda, Shortcuts, System, Power, Performance, Weather, Plugins, Earbuds). Dots and wheel follow that order. Clipboard, Agenda and Earbuds appear only when usable (at least one tab must remain).
+- **System / Power tabs**: System has battery (PCs with a battery), volume and mute slider, brightness slider (only with a built-in laptop screen or a monitor supporting DDC/CI), and Wi-Fi (connected name), Bluetooth and microphone switches. On Power, lock, screen off and sleep run at once; sign out, restart and shut down need a second press within 3 seconds. Code: `sysctl.py` (read / change) and `sys_get`, `sys_do`, `power_do` in `dalu.py`; UI: `initSystemTabs` in `features2.js`.
+- **Wi-Fi / Bluetooth picker**: press and hold the Wi-Fi or Bluetooth tile in the System tab to open a list inside the notch (`wifi_list` / `wifi_connect` / `bt_list` / `bt_set` in `sysctl.py`; UI around `spkOpen` in `features2.js`).
+- **Performance and Weather tabs, D-day in Agenda**: `perf.py` (CPU / GPU (PDH) / memory / network, ctypes), `geoloc.py` (Windows location service, winrt), `weather.py` (Open-Meteo weather + air quality: AirKorea in Korea, nearby OpenAQ station measurements elsewhere (the key is read from `service_keys.json`, which `servicekeys.py` puts into the build and which is not in the repository), model values if none are available. Requested only with your location or a chosen city; coordinates to two decimals). D-day lives in the **Agenda tab** (`ddayRows` / `ddayStarButton` in `features2.js`), saved with `dday_get` / `dday_set` in `dalu.py` and `prefs.clean_dday`. Satellite pill items are in `satExtraItems` in `satellite.js` (priority `SAT_PRIORITY`, up to 3).
+- **Shortcuts page**: register programs, files, folders or addresses with a name and icon in Settings › Plugins & Shortcuts and open them with one click from the notch's Shortcuts page (common ones such as Notepad and Calculator can be added at once). Arguments are supported.
+- **Plugins page (notch)**: the chosen plugin's colour orb, name and live status (green dot when connected) on the left, action tiles on the right, and a plugin switcher dock below. Each plugin has its own colour.
+- **Plugin settings**: only plugins you **add** as cards in Settings › Plugins & Shortcuts appear in the notch (reorder with ‹ › on the card; connection status is live).
+  - **Built-in**: Cider (controls only Cider, whatever the playing source), Spotify (controls only the Spotify session through Windows media controls, no login), Discord (mute and volume of Discord, microphone on / off), Volume (presets, mute), System (microphone, lock, screenshot, desktop, Task Manager, screen off), Track tools (copy track info, search YouTube / lyrics), quick timers, web shortcuts.
+  - **Make your own**: put a `.json` file in `%APPDATA%\Dalu\plugins` ("Open plugin folder" in Settings) and press "Reload". The **Install example** button creates `my-tools.json` there (it does not overwrite an existing one). The original is `plugin_examples/my-tools.json`.
     ```json
-    {"id": "mytools", "name": "내 도구", "icon": "🛠", "actions": [
-      {"label": "메모장", "icon": "📝", "run": "notepad.exe"},
-      {"label": "노션", "icon": "🌐", "open": "https://www.notion.so"},
-      {"label": "서명 복사", "copy": "홍길동 드림"},
-      {"label": "작업 관리자", "keys": "Ctrl+Shift+Esc"}]}
+    {"id": "mytools", "name": "My tools", "icon": "🛠", "actions": [
+      {"label": "Notepad", "icon": "📝", "run": "notepad.exe"},
+      {"label": "Notion", "icon": "🌐", "open": "https://www.notion.so"},
+      {"label": "Copy signature", "copy": "Best regards, Alex"},
+      {"label": "Task Manager", "keys": "Ctrl+Shift+Esc"}]}
     ```
-    동작 종류: `open`(주소·파일·폴더·프로토콜 열기) · `run`(+`args`, 프로그램 실행, 셸을 거치지 않음) · `copy`(클립보드에 글 넣기) · `keys`(키 조합 보내기). id 는 영문 소문자/숫자/`-`/`_`, 내장 플러그인과 같은 id 는 거부됩니다. 폴더의 파일은 사용자의 권한으로 실행되니 믿을 수 있는 것만 넣으세요.
+    Action types: `open` (address, file, folder or protocol) · `run` (+`args`, runs a program without a shell) · `copy` (puts text on the clipboard) · `keys` (sends a key combination). The id may use lowercase letters, digits, `-` and `_`; ids of built-in plugins are rejected. Files in this folder run with your permissions, so only add ones you trust.
 
-## 📋 볼륨 · 클립보드 · 일정 · 기타
+## 📋 Volume, clipboard, agenda and more
 
-- **볼륨**: 음악 페이지의 스피커 버튼(슬라이더·음소거), **Ctrl+휠**(접혀 있어도 2%씩). 키보드 볼륨 키로 바꾸면 슬라이더가 따라갑니다.
-- **재생 소스 전환**: Cider와 다른 앱이 같이 재생 중일 때 음악 페이지의 소스 버튼으로 직접 고릅니다(소스에 곡이 없어지면 자동 선택으로 복귀).
-- **클립보드 기록**(기본 꺼짐): 텍스트만, 메모리에만 보관(디스크 저장 없음), 비밀번호 관리자 등이 “기록 제외” 표시를 한 복사는 저장하지 않습니다.
-- **일정**: 구글 캘린더의 “iCal 형식의 비공개 주소”(또는 `.ics` 파일)를 설정에 넣으면 앞으로 7일의 일정을 보여 주고 시작 N분 전에 알립니다(읽기 전용, 반복 일정·시간대 지원). 그 주소는 남에게 보여 주지 마세요. 설정 내보내기에는 포함되지 않습니다.
-- **전체화면 앱이 켜지면**: 노치 숨기기(전체화면 앱 뒤로 물러남) / 그대로 두기 중 선택. 전체화면 게임은 따로 자동으로 알아보고 숨겨요.
-- **게임 중에는 노치 숨기기**(설정 › 일반 › 전체화면, 기본 켜짐): 모니터 전체를 덮는 창이 DirectX / OpenGL / Vulkan 을 쓰는 앱(게임)일 때만 숨깁니다(`gamewatch.py`). 유튜브·영상 플레이어·브라우저 같은 일반 전체화면 앱은 해당하지 않습니다. 앱 이름과 불러온 그래픽 DLL 이름만 읽습니다. 감지가 안 되는 게임·숨기면 안 되는 앱은 실행 파일 이름으로 직접 지정할 수 있습니다.
-- **설정 내보내기/가져오기**(설정 › 정보): 설정을 JSON 파일로 저장·복원(할 일·선반·물 기록은 포함하지 않음). 가져올 때 캘린더 주소, 켠 플러그인, 받은 파일 저장 폴더는 적용하지 않고, 알림음 파일은 이 PC 드라이브의 경로만 받습니다.
+- **Volume**: the speaker button on the music page (slider, mute), **Ctrl + wheel** (2% steps even when collapsed). The slider follows the keyboard volume keys.
+- **Source switching**: when Cider and another app play at once, pick with the source button on the music page (returns to automatic when that source has no track).
+- **Clipboard history** (off by default): text only, kept in memory only (never written to disk); copies marked "exclude from history" by password managers and the like are not stored.
+- **Agenda**: enter Google Calendar's "secret address in iCal format" (or an `.ics` file) to see the next 7 days and be reminded N minutes before (read only; recurring events and time zones supported). Don't show that address to others. It is not included in settings export.
+- **When a fullscreen app is on**: choose to hide the notch (it goes behind the app) or keep it. Fullscreen games are detected separately and hide it.
+- **Hide during games** (Settings › General › Fullscreen, on by default): hides only when the window covering the monitor is an app (game) using DirectX / OpenGL / Vulkan (`gamewatch.py`). YouTube, video players and browsers in fullscreen don't count. Only the app name and the names of loaded graphics DLLs are read. For games that aren't detected, or apps that must not hide it, name the executable yourself.
+- **Export / import settings** (Settings › About): save and restore settings as JSON (to-dos, shelf and water history are not included). On import the calendar address, enabled plugins and the received-files folder are not applied, and alert sound files are accepted only as paths on this PC's drives.
 
+## 🔮 Liquid Glass (settings window)
 
-## 🔮 Liquid Glass (설정 창)
+Small controls in the settings window (buttons, switch and slider knobs, selection bars, icon orbs) are lenses that **refract the background at their edges**, not just blurred glass (`glass.js`: a displacement map drawn on canvas + SVG `feDisplacementMap`, with colour fringing). Edge reflections and the mouse-following highlight are CSS. Large cards use reflections only, for cost. Where refraction is unavailable it falls back to blur + translucency. For the notch see "Liquid Glass notch" below.
 
-설정 창의 작은 컨트롤(버튼, 스위치·슬라이더 손잡이, 선택 막대, 아이콘 구슬)은 흐림만 있는 유리가 아니라 **가장자리에서 뒤의 화면을 굴절**시키는 렌즈입니다(`glass.js`: 캔버스로 만든 변위 맵 + SVG `feDisplacementMap`, 색 번짐 포함). 테두리의 반사광과 마우스를 따라가는 하이라이트는 CSS 입니다. 큰 카드는 비용 때문에 반사광만 씁니다. 굴절을 못 쓰는 환경에서는 알아서 흐림+반투명으로 돌아갑니다. 노치는 아래 “노치 리퀴드 글래스”를 보세요.
+## 🕒 Compact notch
 
-## 🕒 작은 노치
+Settings › Appearance › Collapsed notch style › Compact makes the collapsed notch smaller and shows **the current time** in the middle while music plays (can be turned off with "Clock in the compact notch").
 
-설정 › 모양 › 작은 노치를 켜면 접힌 노치가 더 작아지고, 음악이 나올 때 가운데에 **현재 시간**이 표시됩니다(“작은 노치에서 시계 표시”로 끌 수 있음).
+## 🔮 Liquid Glass notch
 
-## 🔮 노치 리퀴드 글래스
+Settings › Appearance › **Liquid Glass notch**: Off / Controls / Full.
 
-설정 › 모양 › **노치 리퀴드 글래스**: 끔 / 컨트롤 / 전체.
+- **Controls** (default): play buttons, pill buttons, tiles and chips inside the notch become refracting lenses. Album-colour light behind them bends at the edges, a reflection runs along the border and the highlight follows the mouse.
+- **Full**: in addition, the notch body shows the screen behind it (`deskcap.py`). The notch window is transparent, so CSS can't read what is under it; Python captures a small picture of the screen behind the notch and passes it on (see "Background stream" below), and the page draws it blurred and refracted at the edges. The top stays black to join the bezel and it clears towards the bottom.
+  - **Glass transparency** (Settings › Appearance, 0–100%, default 50%): higher shows the screen behind more clearly, lower is darker and more opaque. Applies to the large notch, satellite pills and the neck between them; the top black band is unchanged. The default matches the earlier look.
+  - So that the notch does not reflect itself, **the notch window is left out only while Dalu reads the screen behind it**. Screenshots, recordings and screen sharing therefore capture the live glass notch. The first method that works is used automatically (`glasscap.py`):
+    1. **The window exclusion list of Windows screen capture** (`IDisplayGraphicsCaptureSession.SetWindowExclusionList`): only on recent Windows.
+    2. **The window exclusion list of the Magnification API**: for PCs without method 1. Windows documents these functions as no longer supported, so a Windows update may break it.
+    3. If neither works, **the old way**: the notch window is hidden from all capture (`SetWindowDisplayAffinity`, Windows 10 2004 or later), and only while you use `PrintScreen`, `Win+Shift+S` or a recorder it is shown with the background frozen (`capturewatch.py`). NVIDIA recording may refuse to record the desktop when a window is hidden; in that case don't use "Hidden", start with `Alt+F9`.
+  - **Glass frame rate** (Settings › Appearance, 60 fps / 30 fps, default 60): 30 fps uses less CPU while the background is moving.
+  - **Notch in screenshots & video** (Settings › Appearance, Shown / Hidden): **Shown** by default. **Screen sharing and recordings also show notification content**; if you don't want that, choose **Hidden** (always hidden from capture). The method in use is shown in the "Status" line there.
+  - Method 1 was checked on a Windows 11 (26H2, 26300) PC with screenshots and NVIDIA overlay recording, method 2 on a Windows 10 (22H2) virtual machine. Other versions and recorders still need checking.
+  - If unsupported, or before the first frame arrives, the original black notch is shown.
 
-- **컨트롤**(기본): 노치 안의 재생 버튼, 알약 버튼, 타일, 칩이 굴절 렌즈가 됩니다. 뒤에 깔린 앨범 색 빛이 가장자리에서 휘어 보이고, 테두리에 반사광이 돌며 마우스를 따라 하이라이트가 움직입니다.
-- **전체**: 위에 더해 노치 본체가 뒤의 화면을 비춥니다(`deskcap.py`). 노치 창이 투명해서 CSS 로는 바탕을 읽을 수 없으므로, 파이썬이 노치 뒤 화면을 작게 찍어 넘기고(아래 "뒤 화면 스트림") 화면(HTML)이 흐리게 깔아 가장자리를 굴절시킵니다. 윗부분은 검정으로 남아 베젤과 이어지고, 아래로 갈수록 비칩니다.
-  - **글래스 투명도**(설정 › 모양, 0~100%, 기본 50%): 높을수록 뒤 화면이 선명하게 비치고, 낮을수록 어둡고 불투명해집니다. 큰 노치·보조 노치·물줄기에 같이 적용되고 위쪽 검정 띠는 그대로입니다. 기본값은 이전 모양과 같습니다.
-  - 이때 노치 창이 자기 자신을 찍지 않도록 **노치 창만 화면 캡처에서 제외**합니다(`SetWindowDisplayAffinity`, Windows 10 2004 이상). 그래서 이 모드에서는 화면 녹화·스크린샷에 노치가 찍히지 않아요. 끄면 바로 되돌아갑니다.
-  - **스크린샷·영상 녹화에서 노치**(설정 › 모양 › 노치 리퀴드 글래스, 가리기 / 자동 / 표시):
-    - **가리기**: 위처럼 노치 창을 캡처에서 빼서 뒤 화면이 실시간으로 비치지만, 캡처에는 노치가 안 찍힙니다.
-    - **자동**(기본, `capturewatch.py`): 평소엔 가리다가 `PrintScreen`, `Win+Shift+S`, `Win+Alt+R`, `Win+Shift+R`을 누르거나 OBS·반디캠 같은 녹화 프로그램이 켜져 있는 동안만 노치가 찍히게 합니다(그동안 뒤 화면은 멈춥니다). 키는 누른 직후에 풀어 주는 방식이라 아주 빠른 PrintScreen은 놓칠 수 있습니다.
-    - **표시**: 항상 찍히고, 뒤 화면은 정지 화면이 됩니다.
-  - **NVIDIA(지포스) 녹화**: 창을 캡처에서 제외하면 NVIDIA 녹화가 그 창을 “보호된 콘텐츠”로 보고 **바탕화면 녹화를 거부**할 수 있습니다(NVIDIA 로그에 `NVFBC_ERROR_PROTECTED_CONTENT`, 앱 이름 “Python”). 이때는 “표시”로 바꾸고 녹화하세요.
-  - NVIDIA 녹화 단축키 `Alt+F9`도 알아채서 같은 일을 하지만(다시 누르면 끔) 녹화가 시작되는 순간보다 늦을 수 있어 확실하지 않습니다.
-  - 지원하지 않거나 첫 화면이 오기 전에는 원래의 검정 노치로 보입니다.
+## 🎞 Background stream (Liquid Glass notch "Full")
 
+Pushing frames into the web view by script tops out around 30 per second, so Python serves a `multipart/x-mixed-replace` image stream on `127.0.0.1` at a random port and random address, and the notch page loads it directly with `<img>`. The target is the chosen frame rate while the background moves; after more than a second without change it rests at 10 fps. It can't be opened without the token in the address and is not reachable from outside your PC.
 
-## 🎞 뒤 화면 스트림 (노치 리퀴드 글래스 '전체')
+## 🎤 Background vocals (echo / ad-lib)
 
-프레임을 웹뷰에 스크립트로 하나씩 밀어 넣으면 초당 30장 정도가 한계라서, 파이썬이 `127.0.0.1`의 무작위 포트·무작위 주소에서 `multipart/x-mixed-replace` 이미지 스트림을 열고 노치 화면이 그 주소를 `<img>`로 직접 받습니다. 뒤 화면이 움직이는 동안 목표 60fps, 1초 넘게 안 바뀌면 10fps로 쉽니다. 주소의 토큰을 모르면 열 수 없고, 본인 PC 밖에서는 접근할 수 없습니다.
+In TTML lyrics, echoes and ad-libs arrive as `role="x-bg"` spans or as lines in parentheses. These overlapped the main line in time, used to take over before the main line ended, or lost their inner words.
 
-## 🎤 백그라운드 보컬 (에코/애드립)
+- They are parsed separately into `lyrics.bg` and the parentheses removed (`cider_client.py`: recognises the Cider API's `isBackground`, `(...)` lines that start overlapping the previous line even without the mark, and TTML `x-bg`). Tracks without main lyrics are left alone.
+- **Compact view**: only when an echo lasts 0.8 s or more does the notch stretch down a little (32 → 56px) to show it as a small line with word highlighting under the main line, then fold back. The first row (art, lyric, bars) stays. Shorter echoes are skipped so the notch doesn't jitter.
+- **Lyric list (expanded)**: inserted in small type under the main line and lit while sung.
 
-TTML 가사에서 본 가사를 따라 부르는 에코·애드립은 `role="x-bg"` span 이거나 소괄호로 감싼 줄로 내려옵니다. 예전에는 이 줄이 본 줄과 시간이 겹쳐서 본 줄을 끝나기 전에 가로채거나, 안쪽 단어가 통째로 빠졌어요.
+## 📐 Notch size and position
 
-- 본 가사와 따로 파싱해서 `lyrics.bg` 로 분리하고, 괄호는 떼어 냅니다(`cider_client.py`: Cider API 의 `isBackground`, 표시가 없어도 앞 줄과 겹쳐 시작하는 `(...)` 줄, TTML `x-bg` 를 모두 인식). 본 가사가 없는 곡은 손대지 않아요.
-- **작은 노치**: 에코가 0.8초 이상 이어질 때만 노치가 아래로 조금(32 → 56px) 늘어나 본 줄 밑에 작은 줄로 단어 하이라이트와 함께 보여 주고, 끝나면 접힙니다. 첫 줄(아트·가사·막대)은 위에 그대로 있어요. 더 짧은 에코는 노치가 들썩이지 않게 건너뜁니다.
-- **가사 목록(펼친 상태)**: 본 줄 아래에 작은 글씨로 끼워 넣고, 부르는 동안 밝아집니다.
+- Settings › Appearance › **Notch size** (80–200%): the notch and its text, buttons, lyrics and satellite pills grow and shrink together, using the WebView2 `ZoomFactor` and resizing the window to match.
+- The notch **cannot be dragged**. Instead choose Settings › Appearance › Position › **Notch position**: five places across a 16:9 screen (Far left / Left / Center (default) / Right / Far right). The **expanded** notch, not the collapsed one, is kept inside the screen, and at the far ends both satellite pills line up on the inner side.
+- **Slim notch** (Settings › Appearance › Collapsed notch style › Slim, off by default): shrinks the collapsed notch to a thin line at the top; hovering expands the large notch (satellite pills don't appear in this state).
+- **Slim notch over maximized windows** (Settings › General, off by default): when the window under the notch is maximized, the notch turns slim automatically (`sysmon.py`). Windows snapped to half the screen don't count.
+- Animation settings for the notch and the settings window are **separate** (Settings › Animation). Only the animation preview follows the notch setting.
 
-## 📐 노치 크기 · 고정 위치
+## 🏝 Satellite pills (droplets)
 
-- 설정 › 모양 › 노치 › **노치 크기**(80~200%): 노치와 안의 글자·버튼·가사·보조 노치가 함께 커지고 작아집니다. WebView2 확대 배율(`ZoomFactor`)로 처리하고 창 크기도 같이 맞춥니다.
-- 노치는 **끌어서 옮길 수 없습니다**. 대신 설정 › 모양 › 위치 › **노치 가로 위치**에서 16:9 화면을 가로 5칸으로 나눈 자리(맨 왼쪽 / 왼쪽 / 가운데(기본) / 오른쪽 / 맨 오른쪽) 중에 고릅니다. 위치는 접힌 노치가 아니라 **펼친 노치**가 화면 안에 들어오도록 맞춰지고, 맨 왼쪽/맨 오른쪽에서는 바깥에 자리가 없어 보조 노치 둘이 모두 안쪽 한 줄로 붙습니다.
-- **슬림 노치**(설정 › 모양 › 노치 › 접힌 노치 모양, 기본 꺼짐): 접힌 노치를 한 번 더 줄여 화면 맨 위의 가는 선만 남기고, 마우스를 올리면 큰 노치가 펼쳐집니다(보조 노치는 이 상태에서 나오지 않습니다).
-- 애니메이션 설정은 노치용과 설정 창용이 **따로**입니다(설정 › 애니메이션). 애니메이션 미리보기만 노치 설정을 따릅니다.
+Next to the collapsed notch, small **droplet-shaped pills** float separately (`satellite.js`). The large notch keeps showing lyrics; the pills show what is in progress.
 
-## 🏝 보조 노치 = 물방울 (다이나믹 아일랜드식)
+- With a Pomodoro or timer running: ring + remaining time; stopwatch: **icon** + elapsed time (it has no end, so no shrinking ring); otherwise the current time. Click to expand the notch to that page.
+- **Two pills, up to two items each** (four in all): the right one comes out first, then the left about a second later. Earlier items (Pomodoro > timer > stopwatch > clock) fill the right side first and are split in half (1: right / 2: one each / 3: two right + one left / 4: two each). A pill with two items is wider with a divider, and clicking a side opens that item's page. Timer and stopwatch are independent. The left side is the right layer mirrored (`.goo-l`, `.sat-wrap-l`), so the notch's wobble is mirrored too.
+- **Coming out**: it starts small inside the large notch, is pushed out, forms a narrow "neck" with the notch that then snaps, the droplet separates and bounces once. Leaving is the reverse. (An SVG blur + threshold "metaball" filter joins the shapes only when close; it is on only while the droplet moves, so it costs nothing otherwise. When the large notch is transparent glass, its area is masked out so it doesn't block what is behind.)
+- **Detail**: the large notch, neck and pill are computed as **one droplet** and drawn every frame (`satPlanOut` / `satPlanIn` in `satellite.js`: pill position p, how far the notch is pulled, neck thickness). The pill comes out from **behind** the side of the large notch only after the notch has **fully shrunk** (about 0.8 s). **Out**: the neck stretches as it leaves the side, the notch is **pulled** towards it and released when the neck snaps, then **sways and settles**. **In**: the neck forms as it approaches, the notch is pulled that way and sways after absorbing it. The neck is attached from the notch's side to the pill every frame with no gap, and the notch body and clip region move with the same values. With Liquid Glass "Full" the neck and droplet are filled with dark glass showing the screen behind. Motion scales with the animation speed setting. Theme and Liquid Glass follow the large notch. With animation off there is no pull or sway.
+- Settings › Appearance › **Satellite pill**: Off / Timer only / Timer + clock (default). While on, the old timer chip inside the large notch is not used (the notch doesn't widen).
+- With the compact notch and "Clock in the compact notch" on, the clock stays there and the droplet shows only the timer.
 
-음악이 나오는 접힌 노치 옆에 **물방울 모양의 작은 노치**가 따로 떠 있습니다(`satellite.js`). 큰 노치는 계속 가사를 보여 주고, 물방울은 진행 중인 것을 보여 줘요.
+## 🔔 Windows notification dot (`winnotif.py`)
 
-- 포모도로/타이머가 돌고 있으면 링 + 남은 시간, 스톱워치는 **아이콘** + 지난 시간(끝이 없어서 줄어드는 링은 쓰지 않아요), 아무것도 없으면 현재 시간. 누르면 노치가 펼쳐지며 그 페이지가 열립니다.
-- **보조 노치는 두 개, 하나에 정보 두 개까지**(최대 네 개): 오른쪽이 먼저 나오고 그 뒤(약 1초)에 왼쪽이 나옵니다. 앞선 항목(포모도로 > 타이머 > 스톱워치 > 시계)부터 오른쪽을 채우고 절반씩 나눠요(1개: 오른쪽 / 2개: 한 개씩 / 3개: 오른쪽 둘 + 왼쪽 하나 / 4개: 둘씩). 한 노치에 정보가 둘이면 폭이 넓어지고 가운데에 구분선이 생기며, 누른 쪽 항목의 페이지가 열립니다. 타이머와 스톱워치는 서로 독립이라 하나를 돌려 둔 채 다른 하나를 쓸 수 있습니다. 왼쪽은 오른쪽 레이어를 좌우로 뒤집은 것이라(`.goo-l`, `.sat-wrap-l`) 노치가 왼쪽으로 먼저 당겨지는 흔들림도 거울상입니다.
-- **나오는 애니메이션**: 큰 노치 안쪽에서 작게 시작해 밀려 나오며 노치와 사이에 잘록한 '목'이 생겼다가 뚝 끊어져 물방울이 떨어져 나가고, 끝에서 한 번 튕깁니다. 사라질 때는 반대로 다시 노치로 빨려 들어가요. (SVG 블러 + 문턱값 '메타볼' 필터로 두 모양이 가까울 때만 이어 붙입니다 — 이 필터는 물방울이 움직이는 동안에만 켜 둬서 평소에는 비용이 없어요. 큰 노치가 투명한 유리일 때는 노치 자리를 마스크로 비워 뒤가 막히지 않게 해요.)
-- **디테일**: 큰 노치·물줄기·보조 노치는 따로가 아니라 **하나의 물방울**로 한꺼번에 계산해 매 프레임 그립니다(`satellite.js` 의 `satPlanOut/satPlanIn`: 보조 노치의 위치 p, 큰 노치가 끌려가는 거리 pull, 물줄기 굵기 thick). 보조 노치는 큰 노치가 **완전히 줄어든 뒤**(약 0.8초) 큰 노치의 옆면 **뒤에서** 나옵니다. **나올 때**: 옆면으로 빠져나오며 물줄기가 늘어나고, 늘어난 만큼 큰 노치가 보조 노치 쪽으로 **끌려가다가**(오른쪽 보조 노치면 오른쪽, 왼쪽이면 왼쪽) 물줄기가 끊어지는 순간 놓여서 **좌우로 흔들리며 잦아듭니다**. **들어갈 때**: 끌리듯 다가오며 물줄기가 생기고 큰 노치가 그쪽으로 당겨졌다가, 빨려 들어가면 좌우로 흔들립니다. 물줄기는 매 프레임 큰 노치 옆면에서 보조 노치 안쪽 끝까지 이어 붙어 틈이 없고, 큰 노치의 몸통·가림 영역도 같은 값으로 움직입니다. 리퀴드 글래스 '전체'에서는 물줄기와 물방울 모양도 검정이 아니라 뒤 화면이 비치는 어두운 유리로 채워져서 이어 붙은 부분이 투명 노치와 어울려요. 움직임은 설정의 애니메이션 속도에 맞춰 늘고 줄어요. 큰 노치와 같은 **테마**(검정/유리/앨범 색)와 **리퀴드 글래스 '전체'**(뒤 화면이 비침)를 그대로 따라요. 애니메이션을 끄면 끌림과 흔들림도 없어요.
-- 설정 › 모양 › **보조 노치**: 끔 / 타이머만(시계 없이) / 타이머+시계(기본). 켜 두면 큰 노치 안의 예전 타이머 칩은 쓰지 않아요(노치가 넓어지지 않음).
-- 작은 노치(compact)에서 “작은 노치에서 시계 표시”가 켜져 있으면 시계는 거기 두고, 물방울은 타이머만 보여 줍니다.
+Settings › Notifications › Windows app notifications › **Show beside the notch** (off by default). When another app's Windows notification arrives, a **round** pill with a bell icon and a **red dot** appears beside the large notch (on the left; a number in the dot when there are two or more). It stays until you **click it, which opens the Windows notification center**, or until you open the center yourself or handle all new notifications in Windows. It uses the same droplet motion (also beside the small notch when no music plays).
 
-## 🔔 윈도우 알림 동그라미 (`winnotif.py`)
+- Reads the notification list every 1.5 s through Windows `UserNotificationListener` (`winrt-Windows.UI.Notifications.Management`) and treats ids not seen before as new. Notification **content (title, body) is neither read nor stored**; only ids and app names are used. Notifications already waiting when you turn it on are not treated as new.
+- Whether the notification center is open is judged by whether the foreground window is the notification center of `ShellExperienceHost` (every 0.4 s, only while new ones are waiting). To open it, `Win+N` is sent on Windows 11 and `Win+A` on 10 (not if it is already open).
+- Notification access must be allowed in Windows Settings › Privacy & security › Notifications (asked once if not set; quietly turned off if refused).
 
-설정 › 알림 › 윈도우 앱 알림 › **노치 옆에 표시**(기본 꺼짐). 다른 앱의 윈도우 알림이 오면 큰 노치 옆(왼쪽)에 종 아이콘과 **빨간 점**이 있는 **동그란** 보조 노치가 뜹니다(둘 이상이면 점 안에 숫자). 사라지지 않고 있다가, **누르면 윈도우 알림 센터가 열리면서** 사라지고, 알림 센터를 직접 열거나 윈도우에서 새 알림을 모두 처리해도 사라집니다. 보조 노치가 쓰는 같은 물방울 연출로 나오고 들어갑니다(음악이 없을 때의 작은 노치 옆에도 뜹니다).
+## 🔌 Third-party app plugins
 
-- 윈도우 `UserNotificationListener`(`winrt-Windows.UI.Notifications.Management`)로 알림 목록을 1.5초마다 보고, 지난번에 없던 id 를 새 알림으로 봅니다. 알림 **내용(제목·본문)은 읽지도 저장하지도 않고** id 와 앱 이름만 씁니다. 켜는 순간 이미 쌓여 있던 알림은 새 알림으로 치지 않습니다.
-- 알림 센터가 열렸는지는 맨 앞 창이 `ShellExperienceHost` 의 '알림 센터'인지로 봅니다(0.4초마다, 새 알림이 쌓여 있을 때만). 열 때는 윈도우 11 이면 `Win+N`, 10 이면 `Win+A` 를 보냅니다(이미 열려 있으면 보내지 않습니다).
-- 윈도우 설정 › 개인 정보 및 보안 › 알림에서 알림 접근이 허용돼 있어야 합니다(미설정이면 한 번 요청하고, 안 되면 조용히 꺼 둡니다).
+- **Apple Music** (Windows app): play / previous / next / shuffle / repeat (all and one shown separately). **Browser media**: controls YouTube, YouTube Music and Netflix playing in Chrome, Edge, Firefox, Brave, Whale and others. Both use Windows media sessions, so no login is needed.
+- **Steam**: library, store, friends, downloads, settings. **App launcher**: Slack, Notion, Telegram, Obsidian, VS Code, Teams.
+- Apps that aren't installed are marked "Not installed" and don't open when pressed (the registered address scheme is checked first so Windows' "can't find app" window doesn't appear).
 
-## 🔌 서드파티 앱 플러그인
+## 🌐 Languages
 
-- **Apple Music**(윈도우 앱): 재생/이전/다음/셔플/반복(전체·한 곡 구분 표시). **브라우저 미디어**: Chrome·Edge·Firefox·Brave·Whale 등에서 재생 중인 YouTube·YouTube Music·넷플릭스 제어. 둘 다 윈도우 미디어 세션을 쓰므로 로그인이 필요 없어요.
-- **Steam**: 라이브러리·스토어·친구·다운로드·설정. **앱 열기**: Slack, Notion, Telegram, Obsidian, VS Code, Teams.
-- 설치되지 않은 앱은 버튼에 “미설치”로 표시되고 눌러도 열지 않습니다(윈도우의 “앱을 찾을 수 없음” 창이 뜨지 않게 등록된 주소 형식을 먼저 확인).
+The app supports Korean, English, Simplified Chinese and Japanese. On first run it follows the Windows display language (English if it is none of Korean, Chinese or Japanese); change it in Settings › General › Language or from "Language" in the notch's right-click menu.
 
-## 🌐 언어 (Languages)
-
-한국어 · English · 简体中文 · 日本語를 지원합니다. 처음 실행하면 윈도우 표시 언어를 따르고(한국어/중국어/일본어가 아니면 English), 설정 › 일반 › 언어 또는 노치를 우클릭한 메뉴의 "언어"로 바꿉니다.
-
-- 화면 문구: `app.js` 의 `I18N`(ko, en)과 `i18n_cjk.js` 의 `I18N_CJK`(zh, ja). 설정 창 문구는 `settings.js` 의 `STR`(ko, en)과 `STR_CJK`, 설정 항목·플러그인 이름/설명은 `L(ko, en)` 로 만들고 **영어 원문**을 열쇠로 `TR_CJK` 에서 번역을 찾습니다(값이 끼는 문구는 `L(ko, en, zh, ja)` 로 직접 줍니다).
-- 문구가 빠지면 영어(영어도 없으면 한국어)로 보입니다.
-- **플러그인 하나의 버튼은 최대 6개**입니다(동작 타일이 3열 × 2행이라 스크롤 없이 한눈에 들어오게). 내장 플러그인도 사용자 JSON 도 같고, 6개를 넘는 `actions` 는 앞의 6개만 씁니다.
-- 플러그인 JSON(`name`, `desc`, `label`)에는 `{ "ko": "...", "en": "...", "zh": "...", "ja": "..." }` 로 언어별 문구를 줄 수 있습니다(`zh`, `ja` 는 생략 가능).
+- On-screen text: `I18N` in `app.js` (ko, en) and `I18N_CJK` in `i18n_cjk.js` (zh, ja). Settings window text: `STR` in `settings.js` (ko, en) and `STR_CJK`; setting items and plugin names / descriptions use `L(ko, en)` with translations looked up in `TR_CJK` by the **English original** (text with inserted values passes `L(ko, en, zh, ja)`).
+- Missing text is shown in English (Korean if there is no English).
+- **A plugin has at most 6 buttons** (action tiles are 3 columns × 2 rows, visible without scrolling). The same applies to built-in and JSON plugins; only the first 6 `actions` are used.
+- Plugin JSON (`name`, `desc`, `label`) may give text per language as `{ "ko": "...", "en": "...", "zh": "...", "ja": "..." }` (`zh` and `ja` optional).

@@ -1,0 +1,18 @@
+name: "개선 제안 / Idea / 建议 / 提案"
+description: "있었으면 하는 기능 / A feature you would like / 希望增加的功能 / 欲しい機能"
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "한국어·English·中文·日本語 어느 것으로 써도 돼요. Any of these four languages is fine. 可以用这四种语言中的任意一种。この4言語のどれでもかまいません。"
+  - type: textarea
+    id: idea
+    attributes:
+      label: "어떤 것이 있으면 좋을까요? / What would you like? / 希望增加什么？ / 何があるといいですか？"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "어떤 때 필요한가요? / When would you use it? / 什么时候会用到？ / どんなときに使いますか？"

@@ -1,390 +1,394 @@
-# 변경 내역 / Changelog
+# Changelog
 
-버전은 `MAJOR.MINOR.PATCH` 입니다 (예: 1.2.0).
-- **MAJOR**: 설정이 호환되지 않는 큰 변경
-- **MINOR**: 새 기능 (설정 키가 늘어도 기존 설정은 그대로 동작)
-- **PATCH**: 버그 수정만
+Versions are `MAJOR.MINOR.PATCH` (for example 1.2.0).
+- **MAJOR**: large changes where settings are not compatible
+- **MINOR**: new features (new setting keys; existing settings keep working)
+- **PATCH**: bug fixes only
 
-버전 올리는 순서: ① 이 파일에 `## <새 버전>` 항목을 쓴다 → ② `dalu.py` 의 `APP_VERSION` 을 바꾼다 → ③ `python installer/build_release.py` (둘이 다르면 빌드가 멈춥니다). 설치 파일 이름과 설치 프로그램의 버전 표시가 모두 `APP_VERSION` 을 따릅니다.
+To raise the version: ① write a `## <new version>` entry in this file → ② change `APP_VERSION` in `dalu.py` → ③ run `python installer/build_release.py` (the build stops if they differ). The installer file name and the version shown by the installer both follow `APP_VERSION`.
+
+## 1.2.1
+- **The notch now appears live in screenshots, recordings and screen sharing even with Liquid Glass "Full".** Before, the notch window was hidden from all capture so that it would not reflect itself, so it was missing or shown with a frozen background. Now the notch window is left out **only while Dalu reads the screen behind it**. The first method that works is chosen: ① the window exclusion of Windows screen capture (recent Windows only), ② the window exclusion list of the Windows magnifier (documented as no longer supported, so a Windows update may break it), ③ otherwise the old way (hidden, and shown with a frozen background only while a capture tool is in use). The method in use is shown in the "Status" line under Settings › Appearance. **① was checked on a Windows 11 PC (26H2, 26300) with screenshots and NVIDIA overlay recording, ② on a Windows 10 (22H2) virtual machine with screenshots.** Other Windows versions, other recorders and a physical Windows 10 PC have not been checked.
+- When the collapsed notch turns slim while satellite pills are out, they **go back into the large notch first**, then it shrinks to a line. Coming back, the notch grows first and the pills come out.
+- **Slim notch over maximized windows** (Settings › General › Fullscreen, off by default): when the window under the notch is maximized, the notch shrinks to a thin line so it doesn't cover browser tabs and the like. Hovering expands it, and notifications and calls enlarge it. Not applied to windows snapped to half the screen or not maximized.
+- **Glass frame rate (60 fps / 30 fps)** under Settings › Appearance. 60 fps by default; 30 fps uses less CPU while the background is moving.
+- Much lower CPU and memory use while the settings window is open: the PC call status check (PowerShell) runs only when the feature is on and its page is visible, and the background glow no longer moves. Making the background picture is faster too.
+- **Send a bug report or idea** (Settings › About): write and send it from the app; there is also a report page on the website and issue forms on GitHub. Only when you press "Send" are the type, text, contact (optional), Dalu and Windows versions and language sent (no files, screenshots or logs; see PRIVACY.md).
+- **Lyrics**: for songs whose lyrics Cider prepares late, they are shown as soon as they are ready instead of waiting for the next try (up to 20 s), checked once a second. "Loading lyrics" is centred in the lyrics area. Cider's own response time is unchanged.
+- **Four languages polished**: fixed awkward line breaks (mid-word breaks, one or two characters left alone) in the settings window and website, added the missing Chinese and Japanese plugin descriptions, and made the phone's app download page (Korean only before) available in four languages.
+- **What's new after updating**: the notch tells you once after an update, and the highlights are under Settings › About in four languages. Not shown on a fresh install, and can be turned off.
+- **Dalu Link 0.4.7**: choose the app's language inside the app (same as the phone, 한국어, English, 简体中文, 日本語); the "Find my phone" notification category is translated.
+- **Note: screen sharing and recordings also show the notch and notification content.** If you don't want that, set Settings › Appearance › "Notch in screenshots & video" to "Hidden". The choices are now "Shown" (default) and "Hidden"; the former "Auto" becomes "Shown".
 
 ## 1.2.0
-- **PC로 통화 (블루투스 핸즈프리, 실험 기능)**: 폰에 온 전화를 이 PC의 스피커·마이크로 받고 걸 수 있습니다(설정 › 폰 앱의 ‘PC로 통화’, **기본 꺼짐**). 노치의 받기·거절·끊기·음소거·걸기 단추가 그대로 쓰이고, 통화 카드의 ‘소리’ 단추로 소리를 폰↔PC로 옮깁니다. 통화 소리는 윈도우가 처리하고 Dalu는 듣거나 녹음하거나 저장하지 않습니다. 처음 켤 때 필요한 구성요소를 자동으로 설치하고 윈도우 승인 창이 한 번 뜹니다(제거하면 구성요소 등록도 같이 지워집니다). 폰의 핸즈프리는 한 앱만 등록할 수 있어서 Phone Link와 같은 폰을 동시에 쓸 수 없고, Phone Link가 쓰던 폰이면 PC에서 폰을 제거한 뒤 다시 페어링해야 합니다. 준비가 안 됐거나 실패하면 이전처럼 폰 앱 방식으로 처리합니다. 이 PC(윈도우 11 인사이더 빌드)에서 받기·걸기·음소거·소리 전환까지 확인했고, 다른 PC·빌드에서는 아직 확인하지 못했습니다.
-- **설정 화면을 정리했습니다**: Dalu Link 페이지를 연결 · 전화 · 알림 · 음악 · 파일·사진 · 클립보드 · 화면으로 나눠 전화를 위로 올리고 알림 차단 앱 목록은 알림 묶음 끝으로 옮겼습니다. 알림·모양·가사·미디어 페이지도 항목 순서와 묶음을 다시 짜고(예: 이어버드 알림끼리 붙임, 모양을 테마·노치·위치로 나눔), "새 버전 알림"은 정보 탭의 업데이트 묶음으로, 전체화면·게임 설정은 일반 탭으로 옮겼습니다. 설명은 꼭 필요한 것만 남기고 모든 언어에서 짧게 줄였으며, 한국어 설명은 "~해요" 말투로 통일했습니다. "작은 노치"와 헷갈리던 구역 이름은 "보조 노치에 띄울 정보"로 바꿨습니다.
-- **전체화면 앱 설정을 두 가지로 줄였습니다**: "노치 숨기기"(전체화면 앱 뒤로 물러남)와 "그대로 두기". 예전의 "숨기기"·"숨기고 미디어 키만" 설정은 "노치 숨기기"로 옮겨집니다. 쓰는 사람이 거의 없던 **앱 필터 설정을 없앴습니다**(기본이 꺼짐이었음). "다음 곡 미리 보여 주기"는 Cider의 재생 목록을 쓰는 기능이라 항목 이름에 (Cider)를 붙였고, "폰이 보낸 파일 묻지 않고 받기"는 실제 동작(끄면 거절)에 맞게 "폰이 보낸 파일 받기"로 바꿨습니다.
-- **폰 알림에 사진·스티커 미리보기**: 카카오톡 같은 메신저가 알림에 사진이나 스티커를 실어 보내면 노치의 알림 띠에는 썸네일로, 펼친 답장 카드에는 대화 위에 작은 사진으로 보여 줍니다(별도 설정 없음, 폰 앱 0.3.9 이상 필요). 앱 이름으로 가리지 않고 안드로이드 표준 방식(큰 사진, 대화 메시지에 붙은 이미지)을 읽어서 여러 메신저에서 동작하며, 알림에 그림이 실려 오지 않는 이모티콘은 글자로만 보입니다. 폰 앱이 작게 줄여 암호화된 연결로 보내고 화면에만 쓰며 저장하지 않습니다. 대화 알림(카카오톡 등)에서는 사진이 **그 사진이 온 메시지 자리**에 들어가고(글 없는 이미지 메시지도), 지난 사진이 새 글 알림에 붙거나 알림 띠에 썸네일로 뜨지 않습니다(폰 앱 0.4.3 이상; 옛 폰 앱은 예전처럼 동작합니다).
-- **폰 자리 확인과 화면 잠금 (블루투스, 폰 앱 0.4.0 이상)**: 윈도우와 이미 페어링된 폰이 가까이 있는지를 블루투스 연결로 알아냅니다. **블루투스로는 이 신호만 주고받고 알림·클립보드·파일은 보내지 않습니다**(통화는 윈도우의 핸즈프리 기능이 따로 합니다). 설정 › 폰 앱 ‘블루투스로 자리 확인’(기본 켜짐)과 ‘폰이 멀어지면 화면 잠금’(기본 꺼짐): 켜 두면 폰이 30초 이상 멀어졌을 때 노치가 알리고 10초 뒤 화면을 잠급니다(그 사이 돌아오면 취소). 화면 잠금만 하고 로그인 해제는 하지 않습니다. 블루투스가 꺼져 있거나 한 번도 이어진 적이 없으면 잠그지 않습니다. 같은 네트워크 → 중계 서버 쪽 데이터 연결은 그대로이고, 중계로 이어져 있다가 같은 네트워크로 닿으면 20초 안에 갈아탑니다. 폰 앱이 처음 켜질 때 ‘근처 기기’(블루투스 연결) 권한을 한 번 묻습니다.
-- **건 쪽에서 소리 내기 (PC로 통화)**: 폰에서 직접 걸거나 받은 통화는 소리가 폰으로, Dalu에서 걸거나 받은 통화는 PC로 나옵니다. 블루투스 핸즈프리가 이어져 있으면 윈도우가 폰 통화 소리를 PC로 가져오는데, 폰에서 시작한 통화는 시작 직후 소리를 폰으로 되돌립니다(그 순간 소리가 잠깐 끊기거나 PC에서 아주 짧게 들릴 수 있습니다). 통화마다 한 번만 정하고, 통화 중 ‘소리’ 단추로 바꾼 것은 덮어쓰지 않습니다. 설정 › 폰 앱 ‘건 쪽에서 소리 내기’(기본 켜짐)로 끌 수 있습니다.
-- **알림 버튼 (폰 앱 0.4.1 이상)**: 폰 알림에 붙은 버튼(예: 캘린더의 ‘해제’·‘다시 알림’, ‘읽음으로 처리’)이 노치의 알림 카드에도 같은 이름으로 나오고(최대 3개), 누르면 폰이 그 버튼을 대신 눌러 줍니다. 입력창이 있는 동작(답장은 기존대로)은 뺍니다. 앱 화면을 여는 버튼은 이름 뒤에 ‘↗’를 붙여 함께 보여 주지만(폰 화면에서 열립니다), 안드로이드가 백그라운드 앱의 화면 열기를 막는 경우가 많아 **되는지는 기기에 따라 다릅니다(실험 기능)**. 버튼 이름만 PC로 오고, 내용은 더 가져오지 않습니다. 앱이 막으면 ‘실행하지 못했어요’라고 알립니다.
-- **NetEase·LRCLIB 가사의 보조 가사**: 소괄호로 감싼 가사(‘(oh oh)’, ‘사랑해 (사랑해)’)를 Cider처럼 본 가사와 나눠 보조 가사로 보여 줍니다. 줄 전체가 괄호면 보조 줄이 되고, 줄 끝·중간의 괄호는 본 가사에서 떼어 보조 줄로 옮깁니다(전각 괄호도 같습니다). 단어 싱크 가사는 괄호 안 단어의 시각 그대로 보조 줄이 됩니다. ‘(Chorus)’ 같은 구간 표시와 짝이 안 맞는 괄호는 그대로 둡니다. 예전에 저장해 둔 가사도 읽을 때 같이 바뀝니다.
-- **폰 앱의 ‘소리 시험’과 ‘PC 원격 제어’를 없앴습니다**: 폰 앱 화면의 도구 구역(8초 소리 시험, 폰에서 PC의 재생·볼륨·잠금·화면 끄기·절전 조작)과, PC 설정의 ‘폰에서 이 PC 조작하기’, PC 쪽 처리 코드를 모두 지웠습니다. PC가 폰의 조작 명령을 받는 길이 없어졌습니다. (‘폰 찾기’는 그대로입니다.)
-- **통화 마이크 고르기**: 설정 › 전화 › ‘통화 마이크’, 또는 PC로 통화 중 음소거 버튼을 길게 눌러 마이크를 고릅니다. 통화 중에만 윈도우의 ‘기본 통신 녹음 장치’를 고른 마이크로 바꾸고, 통화가 끝나거나 Dalu가 닫히면(도중에 꺼졌다면 다음 실행에서) 원래대로 되돌립니다.
-- **받기·거절 단추 위치 통일**: 확장한 통화 카드도 접힌 노치와 같이 거절은 왼쪽, 받기는 오른쪽에 놓입니다.
-- **잠시 차단한 앱 풀기**: 설정 › Dalu Link › 알림에서 1시간·6시간·24시간 차단 중인 앱과 남은 시간을 보여 주고, 하나씩 또는 모두 바로 해제할 수 있습니다.
-- **물 탭 간격 정리**: ‘알림이 꺼져 있어요’ 안내를 짧게 하고 진행 막대·단추 사이에 여백을 두었으며, 오른쪽 그래프와 겹치지 않게 했습니다.
-- **파일 전송**: 폰 응답이 늦어도 속도가 덜 묶이도록 한 번에 보내 두는 양을 늘렸고, 폰 앱(0.4.5)의 받기 읽기를 빠르게 했습니다. PC에서 보낸 사진·동영상은 ‘폰에 새 사진’으로 알리지 않습니다.
-- **노치 머리줄 단추 통일**: 선반(+·모두 지우기), 할 일, 클립보드, 일정, 바로가기, 날씨의 오른쪽 위 단추를 고정(핀) 단추와 같은 모양·크기·높이로 맞추고, 시스템·휴대폰 배터리와 날씨 갱신 시각의 글자 모양을 통일했습니다.
-- **통화 소리 자동 선택 보강**: 윈도우가 통화 연결 직후 소리를 다시 옮기면 원하는 쪽(Dalu에서 걸고 받으면 PC, 폰에서면 폰)으로 되돌립니다(연결 직후 4초 안, 통화당 한 번만; 그 뒤 폰에서 바꾼 것은 그대로 둠). 통화 중 소리 단추를 누르면 그 통화에서는 자동 선택을 완전히 끄며, 윈도우가 통화 ID를 바꿔도 같은 통화로 봅니다. Dalu에서 받거나 걸 때 폰 앱을 거치는 경로로 가도 Dalu에서 한 통화로 처리해 소리를 PC로 냅니다. 윈도우가 보내는 다른 통화 ID의 ‘종료’가 진행 중인 통화를 지워 키패드·음소거·PC 받기가 빠지던 문제를 고쳤습니다.
-- **키패드로 누른 번호 표시**: 통화 카드의 번호 줄에 이어서 ‘누른 번호’가 보입니다(통화가 끝나면 지워짐). 키패드 아이콘의 점 크기를 모두 같게 했습니다.
-- **알림 카드 세로 간격 정리**, ‘받기’ 글자를 흰색으로 통일, 알림 단추는 답장 칸 아래의 작은 알약으로.
-- **가사**: Cider·Apple Music 가사의 본 줄 안 괄호 가사도 보조 가사로 표시합니다. 한 곡 반복 중에는 ‘다음 곡’ 알림이 뜨지 않습니다.
-- 파일을 끌어오는 동안 노치 윗면과 귀의 색이 달라지던 문제를 고쳤습니다.
-- **PC로 통화 중 키패드**: 통화 카드에 ‘키패드’ 단추가 생겼습니다(PC로 통화 중일 때만 — 윈도우 통화 기능이 하는 일입니다). 3×4 키패드가 노치 아래로 열려 ARS 번호를 누를 수 있습니다. 통화 중 단추는 글자 대신 둥근 아이콘(음소거·키패드·소리·녹음)으로 줄이고 가운데에 모았습니다.
-- **전화 걸기에 ‘복사한 번호’**: 휴대폰 탭에서 전화 걸기 화면을 열 때 클립보드에 전화번호가 있으면 맨 위에 보여 주고, 누르면 입력칸에 채웁니다(바로 걸지는 않습니다). 그 순간에만 클립보드를 읽고 비밀번호 관리자가 제외 표시한 복사본은 읽지 않습니다.
-- **전화를 받을 때 단추가 부드럽게 바뀝니다**: 초록 ‘받기’가 갑자기 사라지고 빨간 단추가 확 넓어지던 것을, 초록 단추가 사라지고 빨간 단추의 폭이 이어서 바뀌며 새 단추가 하나씩 떠오르도록 고쳤습니다. 받자마자 PC 통화 상태도 바로 반영해 보류·키패드가 늦게 튀어나오지 않습니다.
-- **설정 가져오기 안전**: 가져온 설정 파일의 캘린더 주소, 켠 플러그인, 받은 파일 저장 폴더는 적용하지 않고, 알림음 파일은 이 PC 드라이브의 경로만 받습니다(남이 만든 파일에 네트워크 공유 폴더 주소가 있으면 윈도우 로그인 정보가 새어 나갈 수 있었습니다).
-- **일정**: Outlook·Exchange의 윈도우식 시간대 이름(예: ‘Pacific Standard Time’)을 읽습니다. 매년 반복 일정의 날짜·요일 지정(BYMONTHDAY, 여러 BYDAY, BYSETPOS)을 따릅니다.
-- 24·32비트 알림음에도 음량 설정이 적용됩니다. 곡 제목·이름에 `$`가 있으면 안내 문구가 바뀌어 보이던 문제를 고쳤습니다.
-- 폰이 두 대 연결돼 있을 때 한 대가 끊겨도 남은 폰의 연결 표시·전송·통화는 유지합니다.
-- **노치 확장 끊김 줄임**: 리퀴드 글래스의 굴절 모양을 만들 때 그래픽카드에서 그림을 되읽으며 기다리던 것을 없앴습니다(켠 뒤 첫 확장이나 그래픽카드가 바쁠 때 화면이 잠깐 멈추던 원인 중 하나). 확장이 끊기면 숫자만 앱 로그에 남깁니다. 켠 직후 첫 확장의 멈춤은, 켜자마자 보이지 않는 상태에서 한 번 미리 그려 두고(그래서 노치가 2초쯤 뒤에 나타납니다) 내장 브라우저의 이전 그래픽 엔진을 쓰게 해 줄였습니다.
-- 폰에서 업로드·내려받기를 할 때 진행 상황이 바뀔 때마다 노치 알림이 울리던 것을, 처음 한 번만 띄우도록 고쳤습니다(퍼센트가 있는 알림은 10분, 없는 알림은 같은 알림이 30초 안에 숫자만 바뀌어 다시 오면 갱신으로 봅니다. 대화·답장 알림과 끝났다는 알림은 그대로 뜹니다).\n- **폰 앱 0.4.6**: 우리가 연 통화 화면은 통화가 이어지고 전화 앱이 앞에 있을 때만 ‘뒤로’로 닫습니다. 스피커·블루투스 상태는 오디오 시스템에서 읽고, ‘스피커 켜기’처럼 할 일을 적은 버튼 설명을 거꾸로 읽지 않습니다. 거절한 업데이트 파일 때문에 ‘받는 중’에 머물지 않습니다. 복사한 글에 ‘못’·‘없’이 있어도 복사 안내를 알아봅니다.
+- **Calls on this PC (Bluetooth hands-free, experimental)**: answer and make phone calls with this PC's speakers and microphone (Settings › Dalu Link, "Calls on this PC", **off by default**). The notch's answer, decline, hang up, mute and dial buttons work as before, and the call card's "Sound" button moves the audio between phone and PC. Windows handles the call audio; Dalu does not listen, record or store it. The first time, the required component is installed and Windows asks for approval once (uninstalling removes the registration). A phone's hands-free can be registered by only one app, so it can't be used with Phone Link on the same phone; if Phone Link used it, remove the phone from the PC and pair again. If not ready or on failure, the phone app is used as before. Checked on this PC (Windows 11 Insider build) for answering, dialling, mute and switching; not yet on other PCs or builds.
+- **Settings reorganized**: the Dalu Link page is grouped into Connection, Calls, Notifications, Music, Files & photos, Clipboard and Screen with calls near the top; other pages reordered and regrouped; "New version notice" moved to About and fullscreen / game settings to General. Descriptions shortened in all languages, and Korean ones use one speaking style. The confusingly named satellite section was renamed.
+- **Fullscreen setting reduced to two choices**: "Hide the notch" (behind the app) and "Keep it". Old values map to "Hide the notch". The rarely used **app filter was removed**. "Preview the next song" is marked (Cider), and "Receive files from the phone without asking" renamed to "Receive files from the phone".
+- **Photo and sticker previews in phone notifications**: thumbnails in the notch band and small pictures in the reply card for messengers that attach them (phone app 0.3.9+). Uses Android's standard fields, so it works across apps; emoticons without a picture show as text. Sent shrunk over the encrypted connection, shown only, not stored. In conversation notifications the photo sits at its own message (0.4.3+).
+- **Phone presence and screen lock (Bluetooth, phone app 0.4.0+)**: detects whether a phone already paired with Windows is nearby. **Only that signal goes over Bluetooth; no notifications, clipboard or files.** "Check presence with Bluetooth" (on) and "Lock when my phone moves away" (off): after 30 s away the notch warns and locks 10 s later (cancelled if you return). Only locks, never unlocks; never locks if Bluetooth is off or never connected. The data connection (network → relay) is unchanged and switches back to the local network within 20 s. The phone asks for "Nearby devices" once.
+- **Sound follows where you call from (calls on this PC)**: calls made or answered on the phone stay on the phone, those from Dalu use the PC (a brief switch may be audible right after a phone call starts). Decided once per call; the "Sound" button is never overridden. Can be turned off.
+- **Notification buttons (phone app 0.4.1+)**: the notification's own buttons (such as "Dismiss", "Snooze", "Mark as read") appear in the notch card (up to 3) and the phone presses them. Input actions are excluded; buttons that open an app are marked "↗" and may be blocked by Android (experimental). Only button names are sent.
+- **Background vocals for NetEase / LRCLIB lyrics**: parenthesised words are separated into secondary lines like Cider's (full-width brackets too); word timing is kept; section marks such as "(Chorus)" and unmatched brackets are left alone. Cached lyrics are converted when read.
+- **Removed the phone app's "sound test" and "PC remote control"**, the matching PC setting and code; the PC no longer accepts control commands from the phone ("Find my phone" remains).
+- **Choose the call microphone** in Settings › Calls or by holding the mute button during a PC call; only during the call is Windows' default communications recording device switched, then restored (on the next run if interrupted).
+- Answer and decline are in the same places in the expanded card as collapsed (decline left, answer right).
+- Undo timed app blocks (1 / 6 / 24 h) from Settings › Dalu Link › Notifications.
+- Water tab spacing tidied.
+- Faster file transfer even with slow phone replies; faster receiving in phone app 0.4.5; photos sent from the PC aren't reported as new.
+- Unified header buttons with the pin button and unified battery / weather time text.
+- Call audio: restored to the intended side if Windows moves it right after connecting (once, within 4 s); the sound button disables automatic choice for that call; calls from Dalu through the phone app also use the PC; a stray "ended" for another call id no longer clears the active call.
+- Typed keypad digits shown next to the number; keypad icon dots equal.
+- Notification card spacing, white "Answer" text, small notification button pills.
+- **Lyrics**: bracketed words within Cider / Apple Music lines shown as secondary lyrics; no "Up Next" while repeating one track.
+- Fixed the top and ears changing colour while dragging a file.
+- **Keypad during PC calls**: a 3×4 keypad opens below the notch for phone menus; in-call buttons are round icons in the centre.
+- **"Copied number" when dialling**: a phone number on the clipboard is offered at the top (not dialled automatically; password-manager exclusions respected).
+- Smooth button transition when answering; PC call state applied at once.
+- **Safer settings import**: calendar address, enabled plugins and received-files folder not applied; sound files only from local drives (a network path in someone else's file could leak Windows sign-in data).
+- **Agenda**: reads Windows-style Outlook / Exchange time zone names; follows BYMONTHDAY, multiple BYDAY and BYSETPOS in yearly rules.
+- Volume applies to 24 / 32-bit alert sounds; `$` in titles no longer garbles messages.
+- With two phones connected, one disconnecting keeps the other's status, transfers and calls.
+- **Less stutter when expanding**: no more GPU read-back when making the glass shape; stutters are logged as numbers; the first expansion is pre-drawn invisibly at start (the notch appears about 2 s later) and the embedded browser uses its previous graphics engine.
+- Upload / download progress notifications ring only once (10 minutes for percentage ones; 30 s for others that only change numbers; conversations and completion still show).
+- **Phone app 0.4.6**: closes the call screen it opened with Back only while the call continues and the phone app is in front; reads speaker / Bluetooth from the audio system and doesn't invert action-style labels; a rejected update file no longer stays "downloading"; copy notices recognised even when the copied text contains negative words.
 
 ## 1.1.1
-- **노치 테두리 선을 없앴습니다**: 리퀴드 글래스 ‘전체’의 노치 둘레 밝은 선(설정 ‘노치 테두리 선’)과 보조 노치의 가는 윤곽선을 모두 없앴습니다.
-- **눈 캐릭터를 없앴습니다**(설정 ‘눈 캐릭터’와 ‘나타나기까지 입력 없는 시간’): 음악이 없을 때 큰 노치는 항상 시계를 보여 줍니다.
-- **보조 노치가 켜져 있으면 큰 노치는 시계를 유지**: 음악이 없을 때 타이머·포모도로가 큰 노치와 보조 노치에 똑같이 뜨던 것을 고쳤습니다(타이머는 보조 노치만 보여 줍니다).
-- **같은 알림을 계속 갱신하는 앱이 노치와 소리를 끝없이 울리던 문제**: Instagram 오디오 메시지 재생처럼 알림이 갱신될 때마다 새 알림으로 보여 노치 표시와 알림음이 반복되던 것을 고쳤습니다. 같은 앱에서 옛 알림이 사라지며 새 알림이 생기면 갱신으로 보고, 한 앱이 10초 안에 4번 울리면 그 뒤는 조용히 둡니다(알림 내용은 보지 않습니다).
-- **설정 창의 빈 줄과 작은 알약**: ‘폰 앱 (Dalu Link)’에서 연결된 폰이 없을 때 제목 없는 빈 줄과 작은 단추가 보이던 것을 고쳤습니다. 숨기도록 한 줄이 줄 스타일(`display:flex`)에 덮여 그대로 보이던 문제로, 날씨 ‘내 위치’ 줄처럼 같은 이유로 잘못 보이던 줄도 함께 고쳐집니다.
+- **Removed the notch border line** (Liquid Glass "Full" rim and its setting, and the pills' outline).
+- **Removed the eye character** and its idle-time setting: without music the large notch always shows the clock.
+- With satellite pills on, the large notch keeps the clock (timers show only in the pills).
+- **Apps that keep updating one notification no longer ring endlessly** (such as audio message playback): a new notification replacing an old one from the same app counts as an update, and after four rings in 10 s the app stays quiet (content isn't read).
+- Fixed an empty row and small button in the phone app settings when no phone is connected (hidden rows overridden by `display:flex`, also the weather "My location" row).
 
 ## 1.1.0
-- **폰 알림 카드에서 앱 알림을 1시간·6시간·24시간 동안 차단**: 노치에 뜬 폰 알림 카드의 ‘이 앱 끄기’ 왼쪽에 단추 3개가 생겼습니다. 누르면 그 앱의 알림을 정한 시간 동안만 띄우지 않고(폰에도 알려 내용이 PC 로 오지 않음) 시간이 지나면 저절로 풀립니다. Dalu 를 껐다 켜도 이어집니다.
-- **알림 센터가 노치가 있는 모니터에 뜨도록**: 보조 노치의 알림 단추를 누르면 윈도우 알림 센터가 열리는데, 윈도우가 마우스·앞 창 쪽 모니터에 열 때가 있어 노치와 다른 화면에 뜨던 것을 고쳤습니다(노치가 주 모니터에 있어도, 이미 열려 있을 때도, 알림 센터 제목을 몰라도 노치 모니터로 옮깁니다).
-- **전역 단축키 기능을 없앴습니다**(설정 › 단축키 구역, 노치 펼치기·가사·설정 단축키). 플러그인의 ‘키 조합 보내기’는 그대로입니다.
-- **전체 점검에서 찾은 오류 수정**: 설정 창의 이어버드 페이지가 노치의 폰 알림·전화·파일 진행 이벤트를 가로채 버리던 것, 폰이 보낸 파일 번호로 다운로드 폴더 밖에 임시 파일을 만들 수 있던 것, 캘린더(.ics)에서 알림 블록이 일정 제목을 덮어쓰거나 오래된 매일 반복 일정·Outlook 시간대 일정이 사라지던 것, 가사 첫 단어 누락, 공백이 든 경로를 쓰는 플러그인 인자, 긴 캘린더 주소가 잘리던 것, 클립보드 크기 제한·‘동기화 금지’ 표시, 미디어 세션 응답 없음으로 곡 정보가 멈추던 것, 폰 연결·중계 서버·설치/제거 스크립트의 여러 경합과 안전 문제를 고쳤습니다. 폰 앱은 0.3.8 입니다(비밀번호 관리자 ‘민감’ 복사 제외, 큰 이미지 복사 시 메모리 부족 방지, 이상한 알림으로 앱이 죽지 않음, 문자 전송 실패 표시, 통화 대기 처리 등).
-- **PC 에서 폰 화면 보기**(설정 › 휴대폰 › ‘PC에서 폰 화면 보기’, **기본 꺼짐**): 휴대폰 탭의 **화면 보기** 버튼을 누르면 폰에 허용 알림이 뜨고, 그것을 눌러 안드로이드의 ‘화면 공유’ 허용까지 하면 **폰 화면이 PC 창에 실시간(H.264, 최대 약 720×1280)으로 뜹니다**. 공유 중 폰에는 ‘중지’ 버튼이 있는 알림이 계속 떠 있고, 창을 닫거나 연결이 끊기면 바로 끝납니다. **‘화면을 보면서 폰 조작도 허용’**(기본 꺼짐)을 켜면 창에서 클릭=탭, 끌기=스와이프, 길게 누르기, 휠=스크롤, 오른쪽 클릭=뒤로, 아래 막대의 뒤로·홈·최근 앱·알림창과 글자 보내기로 폰을 조작합니다(폰의 ‘복사 감지’ 접근성이 켜져 있어야 함). 화면은 저장하지 않고 폰↔PC 암호화 연결로만 갑니다(PRIVACY.md).
-- **폰에서 재생 중인 미디어를 플레이어에 표시**(설정 › 휴대폰, **기본 꺼짐**): 유튜브 뮤직·스포티파이 같은 폰의 앱이 재생하는 곡이 노치의 음악 플레이어에 뜨고(제목·가수·앨범 그림·재생 위치), 재생·일시정지·이전·다음·탐색을 PC 에서 조작합니다. PC 쪽 음악이 멈춰 있을 때 폰 곡을 보여 주고, 소스 버튼으로 Cider·PC 의 다른 앱·폰을 차례로 고를 수 있습니다. 폰 곡에도 가사를 찾아 줍니다.
-- **가사 싱크 보정**(설정 › 가사, −2000~+2000 ms): 가사가 노래보다 늦으면 +, 빠르면 −로 맞춥니다(블루투스 이어폰의 소리 지연, 폰·다른 앱의 재생 위치 차이).
-- **연주곡에 뜨던 ‘纯音乐，请欣赏’**: 가사 서비스(NetEase)가 가사 대신 돌려주는 ‘순음악’ 안내 문구를 가사로 보여 주지 않습니다(예전에 저장된 것도 버리고 다시 찾음).
-- **폰 미디어의 앨범 그림**: 그림을 주소로만 알려 주는 앱(애플 뮤직 등)은 폰이 그 그림을 받아 작게 줄여 보냅니다. 재생 속도를 0 으로 알려 주는 앱에서도 재생 위치가 멈추지 않습니다.
-- **폰 미디어의 가사 싱크**: 폰과 PC 의 시계를 맞춰 무선 전송에 걸린 시간을 보정하고, 폰의 **출력 지연(블루투스 이어폰은 수백 ms)**을 읽어 그만큼 재생 위치를 늦춥니다(이어폰으로 들을 때 가사가 앞서 나오던 문제). 출력 지연은 재생 중에 몇 번 다시 읽어 달라지면 다시 알리고, 시계는 연달아 여러 번 물어 가장 빨리 돌아온 답으로 맞춥니다. 곡이 바뀐 직후 **버퍼링이 끝나 실제로 소리가 나기 시작한 시점**이나 몇 초 안쪽의 탐색처럼 재생 위치가 조금만 달라진 경우에도 폰이 다시 알리고(예전에는 5초 단위로만 비교해 빠뜨렸고, 그만큼 가사가 계속 앞서 나왔습니다), PC 는 그 보정을 바로 반영합니다. 버퍼링 중에는 재생 위치가 멈춰 있습니다.
-- **폰 음악의 가사 싱크 보정**(설정 › Dalu Link, −1500~+1500 ms): 폰에서 재생하는 곡에만 더해지는 보정입니다. 이어폰마다 소리가 늦는 정도가 달라 자동 보정이 딱 맞지 않을 때 씁니다(PC 에서 재생하는 곡에는 영향 없음).
-- **설정 창 정리**: ‘모양·동작’ 페이지의 동작 부분(펼침/접힘, 눈 캐릭터, 전체화면)을 ‘애니메이션’ 페이지로 옮기고 페이지 이름을 ‘모양’으로 바꿨습니다. Dalu Link 를 비롯한 긴 설정 설명을 한두 문장으로 줄였습니다(자세한 내용은 PRIVACY.md·README).
-- **폰 앱(Dalu Link) 업데이트**: 폰 앱 0.3.0 부터 앱 안에서 새 버전을 확인하고 업데이트할 수 있습니다. 폰은 연결할 때 자기 버전을 PC 에 알리고, Dalu 에 들어 있는 앱 파일이 더 새로우면 폰에 알림이 갑니다. 폰의 ‘앱 업데이트’ 카드에서 ‘업데이트’를 누르면 PC 가 앱 파일을 암호화된 연결(중계 서버 경유도 가능)로 보내고, 폰이 해시·서명·버전을 확인한 뒤 안드로이드 설치 화면을 띄웁니다. 폰이 인터넷에서 받아 오는 것은 없습니다. PC 쪽에서는 설정 › Dalu Link 에 연결된 폰의 앱 버전이 보이고, 폰 앱이 옛 버전이면 노치에 한 번 알리며 ‘폰에 알리기’로 폰에 알림을 보낼 수 있습니다(업데이트 기능이 없는 0.2.0 이하는 설치 QR 로 한 번 새로 설치해야 합니다).
-- **폰 앱 업데이트·재부팅 뒤 연결 서비스 자동 재시작 보강**: 업데이트 직후 안드로이드가 백그라운드 서비스 시작을 막으면 앱을 열 때까지 PC 와 연결이 끊긴 채로 있을 수 있었습니다. 알림 접근·접근성이 다시 이어질 때도 서비스를 확인해 켜고, 거절되면 이유를 로그에 남깁니다.
-- **보조 노치 잔해**: 큰 노치가 펼쳐지며 보조 노치가 숨는 도중에 다시 접으면, 노치 양옆에 검은 조각이 잠깐 비어져 나오던 문제를 고쳤습니다(접히는 스프링이 목표 폭보다 잠깐 좁아질 때, 폭이 고정된 보조 노치용 실루엣이 보였습니다. 이제 물줄기가 자리 잡은 노치와 이어지는 동안에만 그립니다).
-- **설정 창을 가장 작게 줄였을 때**: 슬라이더 줄의 제목이 한 글자씩 꺾이거나 조작부와 겹치던 것을 고쳤습니다(자리가 모자라면 조작부가 아래 줄로 내려감). 사이드바의 긴 탭 이름, 미리보기·이퀄라이저 버튼도 한 줄에 들어갑니다. 중국어·일본어는 글자 사이에서 줄을 바꿉니다.
-- **번역 보완**: 중국어·일본어에서 영어로 남아 있던 문구(곡 알림, 폰 앱 목록 안내, 창 버튼 이름 등)를 번역하고, ‘알림음’의 영어 표기를 하나로 맞췄습니다.
-- **글자 아래가 잘리던 문제**: 작은 노치의 곡 제목 등 한 줄로 줄여 보여 주는 글자에서 g·j·p·q·y 의 아래가 1~2px 잘리던 것을 고쳤습니다(배치는 그대로).
-- **알림 카드가 아래 탭 아이콘 줄과 겹치던 문제**: 탭 아이콘 줄이 켜져 있을 때 아래에 붙는 카드·문자·파일 전송·사진·일정 패널이 그 줄 높이만큼 위로 올라옵니다(답장 입력칸이 가려지지 않음).
-- **폰 앱 'Dalu Link'(안드로이드) — Phone Link 는 이제 필요 없습니다**: 폰에 작은 앱을 설치하면 **알림을 노치로 받고(카카오톡·Discord·문자 등), 노치에서 답장하고, 폰 찾기·벨소리 모드(소리/진동/무음)·방해 금지를 PC 에서 바꾸고, 복사·붙여넣기를 PC 와 폰이 주고받습니다**(폰 배터리 표시 포함). 설정 › 휴대폰 › '폰 앱으로 연결'(기본 꺼짐)을 켜면 이 PC 가 폰 연결을 받습니다. 설치 파일(APK)은 Dalu 에 들어 있고 설정의 QR 로 같은 와이파이의 폰에 내려 줍니다. **모바일 데이터·격리된 와이파이에서도**: '모바일 데이터에서도 연결(중계 서버)'(기본 꺼짐)을 켜면 폰이 같은 네트워크에 없어도 연결됩니다 — 같은 TLS 를 중계 서버(Cloudflare Worker, 별도 프로젝트 dalu-relay) 위에서 끝까지 이어서 서버는 암호문만 봅니다. PC 의 IP 가 바뀌어도 폰이 같은 네트워크에서 PC 를 스스로 찾아 다시 연결하고, 연결 QR 은 여러 개 동시에 유효합니다(각 1회·5분). **복사·붙여넣기 동기화**: PC 에서 복사한 글은 자동으로 폰 클립보드에, 폰에서 복사한 글은 폰 앱의 '복사 감지'(안드로이드 접근성 서비스)가 복사 직후 안내를 알아채 PC 클립보드로 보내며, 켜지 않으면 빠른 설정 타일·공유 메뉴('PC로 보내기')·알림 버튼으로 보냅니다(설정 › 휴대폰의 스위치 2개로 끌 수 있음, 글자만·10만 자·비밀번호 관리자 '제외' 표시는 보내지 않음). TLS + 서버 인증서 지문 고정 + QR 페어링, 알림·복사한 글은 저장하지 않습니다(PRIVACY.md). 새 의존성 `cryptography`·`segno`·`websockets`. 폰 앱 코드는 별도 프로젝트(dalu-link)입니다.
-- **폰 알림을 앱별로 고르기**(설정 › 휴대폰): 표시 방식을 **‘모든 앱’(끈 앱만 뺌) / ‘고른 앱만’**으로 정하고, **‘소리·진동 없는 알림 제외’**(안드로이드 중요도 낮음·최소)를 켤 수 있습니다. **‘폰의 앱 불러오기’**를 누르면 폰에 설치된 앱이 모두 목록에 나타나 알림을 보낸 적 없는 앱도 미리 켜고 끌 수 있고, 앱 찾기·모두 켜기/끄기도 됩니다. 규칙은 폰 앱으로도 전해져서 **거른 앱의 알림은 내용을 PC 로 아예 보내지 않습니다**(어느 앱이었는지만 알림). 노치의 알림 카드에도 **‘이 앱 알림 끄기’** 단추가 생겼습니다(설정에서 다시 켤 수 있음). 고친 것: 앱 목록(패키지 이름 쉼표 목록)이 200자를 넘으면 설정 저장이 조용히 거부되던 문제(앱 8개쯤부터)를 고쳤습니다.
-- **휴대폰 탭**: 폰 앱(Dalu Link)이 연결돼 있으면 폰의 **벨소리 모드(소리·진동·무음)**, **방해 금지**, **폰 찾기(켜기·끄기)** 버튼과 머리의 **배터리 잔량**(작은 노치 항목 '폰 배터리 잔량')을 쓸 수 있습니다. 무음·방해 금지는 폰 앱에서 '방해 금지 접근'을 허용해야 하고, 허용이 없으면 '폰에서 허용해 주세요'라고 알려 줍니다(거짓 성공을 보여 주지 않음). 예전의 Phone Link 창 자동화(창 숨기기·자동 재실행·알림 센터 열기)는 모두 없앴습니다. **전화**: 걸려 오는 전화를 노치에서 **받기·거절**하고(이름·번호 표시), 통화 중에는 **끊기**, PC 에서 번호를 쓰거나 **연락처를 찾아 전화를 겁니다**. 부재중 전화는 알림과 머리의 부재중 수(작은 노치 '부재중 전화 수')로 보입니다. **통화 화면**: 전화가 오면 큰 노치가 접힌 상태에서도 **누가 거는지(벨 울리는 아이콘)**를 보여 주고 보조 노치가 **받기(초록)·거절(빨강)** 버튼으로 바뀌며, 통화 중에는 **통화한 사람과 통화 시간**을 보여 주고 보조 노치가 **끊기**가 됩니다. 펼치면 통화 카드에 **스피커·음소거**(폰이 실제로 바뀌었는지 다시 읽어 보여 주며, 안드로이드가 막으면 그렇게 알려 줍니다)가 있습니다. 통화가 오면 PC 에서 나오던 **미디어 소리를 줄이거나 멈추고**(줄이기는 윈도우 전체 볼륨이 아니라 소리를 내는 앱의 볼륨을 20%로 낮춥니다. 앰프·DAC 를 써도 되고 볼륨 팝업이 뜨지 않으며, 디스코드·카카오톡 같은 통화 앱은 줄이지 않습니다)(설정 › 휴대폰 › 통화 중 PC 소리: 끄기/줄이기/멈추기), 통화가 끝나면 되돌립니다. 스피커·녹음은 안드로이드가 다른 앱의 직접 제어를 막아서, 폰 앱의 접근성 서비스가 PC 의 요청이 있을 때만 전화 앱 통화 화면의 해당 버튼을 대신 눌러 줍니다(폰 화면이 켜져 있어야 하고, 통화 화면이 닫혀 있으면 잠깐 열었다 닫습니다. 전화 앱 화면 외의 내용은 읽거나 저장하지 않습니다). 전화 알림(걸려 옴·통화 중)은 팝업으로 반복해 뜨지 않습니다. 통화 중 **스피커·음소거·녹음 상태는 폰에서 직접 바꾸거나 자동 녹음이 시작돼도 PC 가 바로 알고**, 녹음 중이면 **녹음 시간**(통화 카드의 녹음 버튼과 접힌 노치의 빨간 ● 표시)이 흐릅니다. **폰 알림 카드**: 알림 팝업이 떠 있을 때 노치에 마우스를 올리면 내용이 큰 카드로 펼쳐지고(답장 칸이 없는 알림도), 카카오톡·Discord 처럼 이어서 온 대화는 방 이름 아래에 보낸 사람별로 묶어 모두 보여 줍니다(메시지마다 알림이 따로 와도 같은 앱·같은 채팅방이면 카드 하나에 이어 붙이고, 답장은 가장 최근 알림으로 갑니다. **단체톡은 카드 제목이 ‘단체톡 · 방 이름’**(방 이름은 폰의 ‘대화 바로가기’ 정보에서 읽습니다. 알림에 방 이름이 없는 앱은 ‘단체톡 · 말한 사람들’)이고, **알림 띠와 카드에는 앱 이름 대신 그 앱의 아이콘**이 나옵니다(아이콘을 못 읽으면 앱 이름).). 폰 앱의 '전화·연락처' 권한이 필요하고(안드로이드가 막으면 앱 정보 › '제한된 설정 허용'), PC 에서는 '*'·'#' 가 들어간 번호(서비스 코드)를 걸 수 없으며, 번호·이름은 화면에만 쓰고 저장하지 않습니다.
-- **폰과 파일 주고받기**: 휴대폰 탭의 **파일 보내기** 버튼(파일 선택 창)이나, 선반을 펼쳤을 때 생기는 **‘휴대폰으로 보내기’ 칸에 파일을 끌어다 놓으면** 연결된 폰의 다운로드/Dalu 폴더로 갑니다. 폰에서는 공유 메뉴의 **‘PC로 파일 보내기’**로 여러 파일을 PC 로 보내면 내 다운로드\Dalu 폴더(설정에서 자동 받기를 끌 수 있음)에 저장됩니다. 진행률·속도·취소는 휴대폰 탭의 전송 카드에 보이고, **접힌 큰 노치에도 파일 이름·진행률·속도·진행 막대가 뜨며**(이때 재생 중인 곡의 앨범 아트·이퀄라이저는 숨기고, 전화가 올 때도 마찬가지입니다. 보조 노치는 사라졌다 다시 나오지 않습니다. 비워 둔 앨범 아트 자리까지 양 끝으로 쓰고, 전화 화면도 같은 배치입니다). 전송 카드가 보이는 동안 휴대폰 탭 머리에 **뒤로 버튼**이 생겨 타일로 돌아갈 수 있고(전송은 계속됨), 노치도 전송 줄 수만큼 커집니다(끝난 뒤 3.5초 동안 결과), 끝나면 **알림음**이 나고(성공·실패 소리가 달라요) 폰에서도 진행 알림과 완료 알림(소리 포함)이 떠요. 받은 파일은 받은 파일은 **열기·폴더** 버튼이 있습니다. 같은 TLS 연결에서 192 KiB 조각으로 보내고(확인 응답 4개 창), 끝에 크기와 SHA-256 을 확인해 다르면 지웁니다. 8 GB 까지, 같은 이름은 ‘이름 (1)’로 저장하고, 상대가 보낸 이름의 폴더 경로·금지 문자는 지웁니다. 로그에는 크기만 남깁니다.
-- **폰 사진·동영상 보기**: 휴대폰 탭의 **폰 사진** 버튼을 누르면 폰의 최근 사진·동영상이 미리보기(썸네일)로 뜹니다(전체·사진·동영상 필터, 24개씩 '더 보기'). 가져올 것을 고르면(최대 20개) 위 파일 전송으로 PC 의 받은 파일 폴더에 저장되고 진행은 노치에 보입니다. 폰 앱의 '사진·동영상' 권한을 허용해야 하고(Android 14 의 '선택한 사진만'도 지원), **사진·동영상만** 보이며 폰의 다른 파일은 보이지 않습니다. 목록과 미리보기는 저장하지 않고 로그에는 개수만 남깁니다.
-- **새 사진 알림**(설정 › 휴대폰, 기본 켜짐): 폰에서 사진·동영상을 찍거나 저장하면 노치가 알려 주고, 노치를 펼치면 그 사진이 골라진 채로 ‘폰 사진’이 열려 바로 가져올 수 있습니다. 가져오기를 누르기 전에는 아무것도 PC 로 옮겨지지 않습니다.
-- **문자(SMS)**: 휴대폰 탭의 **문자** 버튼으로 폰의 최근 대화 목록과 대화(말풍선)를 보고, 답장하고, **새 문자**를 보냅니다(받는 사람은 번호를 쓰거나 이름으로 폰의 연락처를 찾아 고릅니다). 폰 앱의 ‘문자 메시지’ 권한(읽기·보내기)이 필요하고, 안드로이드가 막으면 앱 정보에서 ‘제한된 설정 허용’이 필요합니다. 내용은 PC 로만 보내고 저장하지 않으며 로그에는 글자 수만 남깁니다. 이 앱은 기본 문자 앱이 아니라서 여기서 보낸 문자는 문자 앱의 ‘보낸 문자’ 목록에는 남지 않고, MMS·RCS 는 지원하지 않습니다. 휴대폰 탭 버튼이 8개까지 늘어 4열로 바뀌었습니다.
-- **폰에서 PC 조작**(설정 › 휴대폰 › ‘폰에서 이 PC 조작하기’, **기본 꺼짐**): 폰 앱(Dalu Link)의 ‘PC 원격 제어’ 화면에서 이 PC 의 이전·재생/일시정지·다음, 볼륨 크게·작게·음소거, 잠금, 화면 끄기, 절전을 누를 수 있습니다. 연결된 내 폰만 이 아홉 가지 동작만 할 수 있고, 종료·다시 시작·로그아웃·파일·키 입력은 넣지 않았습니다. 꺼져 있으면 폰에 ‘PC에서 꺼져 있어요’라고 알립니다.
-- **겹침·먹통 점검과 수정**: 여러 기능을 무작위로 섞는 시험(전화·알림 카드·파일 전송·폰 사진·문자·전화 걸기·접기/펴기·페이지 이동 560단계)으로 찾은 문제를 고쳤습니다 — 알림 띠가 떠 있는 동안 휴대폰 탭의 카드·사진·문자 화면 아래쪽이 잘리던 것, 사진·문자·전화 걸기 화면이 동시에 열릴 수 있던 것, 문자·폰 사진 화면 위에 알림 카드가 덮이던 것, 전화 걸기 화면에 뒤로 버튼이 없던 것. **작은 노치 안 아이콘(날씨·전화 배터리·부재중·파일·받기/거절)이 글자보다 1px 아래에 있던 것**도 맞췄습니다(모든 페이지의 버튼·타일·알림 띠·카드·타이머 링까지 아이콘이 글자·상자 가운데인지, 켜지는 애니메이션이 끝난 뒤에도 위치가 같은지 확인).
-- **사용성 수정(2차)**: 휴대폰 탭 버튼 순서를 전화·메시지·소리 모드·방해 금지·파일 전송·갤러리·소리 재생으로 바꾸고(이름도 ‘메시지’·‘갤러리’), 전원 탭은 전원 끄기·다시 시작·절전·화면 끄기·잠금·로그아웃 순서로 바꿨습니다. 파일을 끌어오면 **선반 칸에도 휴대폰 칸처럼 테두리가 이어지고 안쪽 색이 바뀌며**, **파일 선반 탭을 숨겨도** 파일을 끌어오면 휴대폰 탭에 ‘휴대폰으로 보내기’ 칸이 크게 나옵니다. 노래가 **일시정지면 앨범 아트가 어두워지며 ❚❚ 표시**가 겹치고 다시 재생되면 ▶ 가 잠깐 나옵니다. 알림 카드 글자를 줄였고, 보고 있는 채팅방에 같은 방 메시지가 오면 위 알림 띠를 띄우지 않고 카드만 갱신하며, ‘단체톡’ 표시는 없앴습니다(방 이름이 있으면 방 이름, 없으면 말한 사람들). Wi-Fi 목록의 ‘아래에 더 있음’ 표시는 작은 글자 화살표 대신 움직이는 아래 화살표 아이콘으로 바꿨습니다. **알림 카드가 커질 때 노치 아래 모서리가 사라지던 것**은 노치 창 높이(240→360px)가 모자라서 아래가 잘리던 것이라 창을 키워 고쳤습니다. 설정에 **Dalu Link 탭**이 생겨 휴대폰 관련 설정이 모였고, 거기서 **폰 앱별로 노치에 띄울 알림을 켜고 끌 수 있습니다**(알림을 보낸 앱이 목록에 생김). 폰 앱의 PC 원격 제어 화면은 이모지 대신 그린 아이콘으로 바꾸고, 지금 재생 중인지(❚❚/▶)·볼륨·음소거를 PC에서 읽어 보여 줍니다.
-- **시스템 탭**: 배터리(배터리가 있는 PC 에서만), 볼륨·음소거, 밝기(바꿀 수 있는 화면이 있을 때만: 노트북 내장 화면, DDC/CI 를 지원하는 외부 모니터), Wi-Fi(연결된 이름 표시)·블루투스·마이크를 노치 한 탭에서 켜고 끄고 조절합니다. 없는 기기의 항목은 아예 보이지 않습니다.
-- **전원 탭**: 잠금·화면 끄기·절전은 바로, 로그아웃·다시 시작·전원 끄기는 3초 안에 한 번 더 눌러야 실행됩니다(앱 쪽에서도 확인 표시가 없으면 실행하지 않습니다).
-- **Wi-Fi·블루투스를 노치 안에서 고르기**: 시스템 탭의 Wi-Fi·블루투스 칸을 0.5초 꾹 누르면 윈도우 창이 아니라 **노치 안에** 목록이 펼쳐집니다. Wi-Fi 는 주변 네트워크를 신호 세기 순으로 보여 주고, 저장된 네트워크는 바로 연결하고, 처음 보는 개인용(WPA2/WPA3) 네트워크는 노치 안의 비밀번호 칸으로 연결합니다(비밀번호는 윈도우에만 넘기고 저장·기록하지 않습니다. 기업용 802.1X 네트워크는 윈도우 설정에서). 블루투스는 짝지은 기기 목록에서 눌러 연결/해제합니다(오디오·핸즈프리·키보드/마우스 서비스를 켜고 끄는 방식, BLE 전용 기기는 목록에 나오지 않습니다).
-- **성능 탭**: CPU 사용률, **GPU 사용률(윈도우 성능 카운터, 작업 관리자와 같은 출처; 그래픽 카드 정보가 없으면 칸이 사라짐)**, 메모리 사용률(사용량/전체 GB), 네트워크 속도(받기/보내기)를 1초마다 보여 주고, 각 칸에 **최근 60초 꺾은선 그래프**를 그립니다(CPU·메모리가 85% 이상이면 그래프가 경고 색). 네트워크는 실제 어댑터(이더넷·Wi-Fi)만 더해서, Hyper-V·Docker·VPN 같은 가상 어댑터의 같은 트래픽이 두 번 세어지지 않습니다. 추가 패키지 없음.
-- **날씨 탭**: 현재 날씨(기온·체감·상태), 오늘 최고/최저, 3일 예보와 **미세먼지(PM2.5·PM10, 좋음/보통/나쁨/매우 나쁨)**. 무료 서비스 Open-Meteo 를 씁니다. **기본은 '내 위치의 날씨 보기'**: 윈도우 위치 서비스로 이 PC 의 현재 위치를 읽어 그 위치의 날씨를 보여 주고(10분 동안 기억, 저장·기록 없음), 위치를 읽을 수 없으면 설정 › 날씨에서 직접 고른 도시를 씁니다. 둘 다 없으면 아무것도 보내지 않고, 서버로 나가는 것은 소수 둘째 자리(약 1km)로 줄인 좌표뿐입니다. 위치의 이름은 같은 반올림 좌표를 `api.bigdatacloud.net` 에 물어 알아냅니다. **미세먼지(실측 우선)**: ① 한국 안에서는 에어코리아 측정소의 실측값 ② **전 세계는 OpenAQ 에서 25km 안에서 가장 가까운 측정소의 실측값**(측정소 이름과 출처 "OpenAQ" 표시, 6시간이 넘은 값은 건너뜀) ③ 값을 못 얻으면 예측 모델 값을 "추정"이라고 표시. 두 서비스의 키는 **사용자가 입력하지 않고 앱에 만든 사람의 키가 들어 있습니다**(빌드할 때 홈 폴더의 `dalu_api_keys.txt` 메모장에서 설치 파일 안의 `service_keys.json` 으로 넣고, 저장소에는 올리지 않습니다. 키가 없는 빌드는 모델 값). 한글 검색("서울", "부산")도 되고, "서울특별시, 서울특별시"처럼 같은 이름이 두 번 나오지 않습니다. 개인정보 문서에 네 언어로 적었습니다(`api.openaq.org` 포함).
-- **D-day 는 일정 탭 안에**: 별도 D-day 탭을 두지 않고 일정(달력) 탭의 맨 위에 D-12 / D-Day / D+3 으로 보여 줍니다. 일정마다 ★ 버튼을 눌러 그 일정을 D-day 로 올리거나 내리고, D-day 줄에는 **완료**(숨김)와 **삭제** 버튼이 있습니다. 직접 만드는 D-day(이름+날짜)는 설정 › 클립보드·일정·날씨의 D-day 구역에서 추가합니다. 달력을 연결하지 않았어도 D-day 가 하나라도 있으면 일정 탭이 나타납니다. 예전의 "제목 키워드"·"종일 일정" 자동 가져오기는 없앴습니다(달력에서 가져온 일정 중 원하는 것만 ★ 로 고르는 방식).
-- **시스템 탭 다듬기**: 볼륨·밝기를 시스템 탭에서 만지는 동안에는 노치에 팝업이 따로 뜨지 않고 슬라이더만 따라 움직입니다. 배터리 아이콘은 충전량만큼 채워져(100%면 가득) 충전 중이면 번개가 붙습니다. 전원 탭은 버튼에 마우스를 올리면 "잠금은 PC 를 잠그기만, 절전은 화면과 PC 를 모두 재움"처럼 차이를 설명합니다. 노치의 버튼 켜짐 표시는 유리 느낌의 반투명으로 바꿨습니다.
-- **Wi-Fi·블루투스 목록**: 네트워크·기기가 세 개를 넘으면 목록이 노치 안에서 스크롤되고(휠이 탭 전환으로 새지 않음), 블루투스 기기는 종류(헤드폰·이어폰/게임패드/휴대폰/스피커/키보드/마우스/PC/시계)별 아이콘이 붙습니다.
-- **작은 노치에 띄우기**(설정 › 모양·동작 › 작은 노치에 띄울 정보): 가장 가까운 D-day("D-Day | 이름"), 날씨, CPU·GPU·메모리·네트워크 속도를 항목별로 골라 작은 노치(보조 노치)에 띄울 수 있습니다. **최대 3개**까지 고를 수 있고(넷째는 막고 이유를 알려 줌), 2개 이상 켜면 시계 같은 다른 항목이 밀려날 수 있다는 경고가 나옵니다. 해당 탭이 꺼져 있으면 그 알약도 나오지 않습니다. D-day 알약을 누르면 일정 탭이, 성능 알약은 성능 탭이, 날씨 알약은 날씨 탭이 열립니다. 새 항목은 시계보다 앞선 순서라서, 많이 켜면(보조 노치는 최대 네 칸) **시계 같은 다른 항목이 밀려날 수 있어** 설정에 경고가 나옵니다. 설정 › 정보 위젯 페이지가 새로 생겼습니다.
-- **작은 노치 고침**: 폭이 넓은 알약에서 오른쪽 끝이 까맣게 떠 보이던 문제(유리 모드 "전체"에서 알약 뒤 화면 캡처가 가운데 600px 까지만 덮어서, 그보다 넓은 알약의 바깥쪽이 비어 있었습니다 → 캡처 폭을 창 너비 1040px 로 넓힘)와, 알약의 폭이 자리 잡은 채 바뀔 때(D-day 가 빠져 두 칸 → 한 칸 등) 글자 끝이 잘려 보이던 문제(폭은 튕기지 않는 곡선으로 바꾸고 글자는 폭이 다 바뀐 뒤에 스며들게 함)를 고쳤습니다.
-- **설정 정리**: ① "볼륨 믹서" 설정 페이지와 단축키(Ctrl+Alt+V)를 없앴습니다(볼륨은 시스템 탭, 마스터 볼륨 팝오버는 그대로). ② "정보 위젯" 페이지를 없애고 각각 제자리로 옮겼습니다: 작은 노치에 띄울 정보 → 모양·동작, 날씨·D-day → 클립보드·일정·날씨. ③ "작은 노치"와 "슬림 노치" 스위치 두 개를 **그림으로 고르는 "접힌 노치 모양"(기본 / 작은 노치 / 슬림)** 하나로 합치고, 리퀴드 글래스·일정 보기 방식·페이지 전환도 그림으로 고르게 했습니다. ④ **탭이 꺼져 있으면** 그 탭의 설정(집중·물·할 일·클립보드·D-day·날씨·이어버드·작은 노치 항목)이 자동으로 흐려지고 막히며, 누르면 "○○ 탭이 꺼져 있어요"라고 알려 줍니다(물·할 일 탭이 꺼져 있으면 알림도 울리지 않습니다). 반대로 탭은 켜져 있는데 물 마시기·마감 알림이 꺼져 있으면 설정과 탭에 꺼져 있다고 표시합니다. 물 마시기가 꺼져 있는데도 하루 목표·한 번에 마시는 양이 켜져 있던 것도 고쳤습니다.
-- **작은 노치가 음악 없이도 나옵니다**: 예전에는 보조 노치(타이머·스톱워치·포모도로·D-day·날씨·CPU/GPU/메모리/네트워크)가 음악이 재생 중일 때만 나왔는데, 이제 시계 화면·눈 화면에서도 나옵니다(시계 알약은 음악 화면에서만: 큰 노치가 이미 시간을 보여 주기 때문).
-- **작은 노치의 날씨에 아이콘**: 날씨 알약 앞에 맑음(해)·구름·비·눈·안개·번개·밤(달) 아이콘이 붙고 색도 달라서 한눈에 알 수 있습니다. 설정에서는 "작은 노치에서 시계 표시"를 위치가 맞는 "접힌 노치 모양" 바로 아래로 옮기고, D-day 목록을 다른 설정처럼 카드 안에 넣었고, 날씨 설명·알림 앱 설명을 줄였습니다.
-- **다른 언어(영어·중국어·일본어) 정리**: 설정 문구를 한국어와 똑같이 정리했습니다(줄 나눔, 줄인 설명, 지운 설명은 모든 언어에서 같이 바뀝니다). 번역이 빠진 문구가 없는지 전체를 검사했고(설정 항목·구역·표시 문구·노치 문구 모두 0건), 더 쓰이지 않는 옛 번역 약 180쌍을 지웠습니다. 일본어에서 두 줄로 꺾이던 "전체화면 앱이 켜지면" 제목을 짧게 고쳤고, 날씨 탭 머리줄은 "위치를 못 읽음" 같은 긴 문구가 도시 이름을 가리지 않게 한 줄로 줄이고 전체는 마우스를 올리면 보이게 했습니다.
-- **설정 화면 다듬기**: 두 부분으로 된 설명은 줄을 나눠 보여 주고(테마·글래스·접힌 노치 모양·페이지 전환·전체화면), 제목을 되풀이하거나 당연한 설명 약 30개를 지웠습니다. "아이콘 위아래 여백" 설정과 미세먼지 키 입력칸을 없앴습니다(여백은 기본 10px 로 고정). 그림으로 고르는 설정의 그림을 새로 그렸습니다: 일정 보기(목록 4줄 균일, 주 7칸 모두 둥글게, 월 격자에 맞춘 주황 점), 페이지 전환(밀기·페이드), 리퀴드 글래스(점 없이 세 가지 질감), 접힌 노치 모양(기본 노치를 조금 넓게).
-- **알림음**: 기본 소리를 "Windows Proximity Notification"으로, 윈도우 알림음이 원래 작게 녹음돼 크기를 100% 로 해도 작게 들리던 것을 고쳤습니다(100% = 깨지지 않는 한도에서 가장 크게 키움, 최대 200% 까지 부드러운 리미터로 더 크게, 기본 크기 80%).
-- **그 밖의 고침**: 날씨 탭에서 페이지 점(탭 아이콘)이 안 보이던 문제(스타일 규칙 오타), 일정 탭의 별·D-day 버튼에 브라우저 기본 테두리가 보이던 문제, D-day 입력칸의 이름 칸이 날짜 칸 밑으로 겹치던 문제를 고쳤고, 전원 탭은 자주 쓰는 순서(잠금 · 절전 · 전원 끄기 / 다시 시작 · 화면 끄기 · 로그아웃)로 바꿨습니다.
-- **플러그인 정리**: 시스템·전원 탭과 겹치는 기능을 플러그인에서 뺐습니다. "볼륨" 플러그인을 없앴고, "시스템" 플러그인은 "윈도우 도구"(화면 캡처·바탕화면·작업 관리자)로 줄었습니다.
-- **노치가 다른 창 밑에 깔린 채로 남던 문제**는 1.0.4 에서 먼저 고쳤습니다(아래 1.0.4 항목).
-- 새 의존성: `winrt-Windows.Devices.Radios`(Wi-Fi·블루투스 켜기/끄기), `winrt-Windows.Devices.Geolocation`(내 위치).
-
-- **보조 가사가 닫힐 때 그림자가 늦게 줄어들던 것 수정**: 보조 노치(물방울) 층의 큰 노치 그림이 크기 전환을 두 겹으로 받아 노치보다 뒤처졌고, 보조 가사가 열리고 닫힐 때 새 높이를 바로 알려 주지 않아 옛 높이의 그림자 선이 0.7초쯤 남았습니다. 전환을 한 겹으로 줄이고 높이를 바로 알립니다(프레임 측정: 닫히는 동안 그림자 두께 최대 57 -> 21, 정상 17).
+- **Block an app's phone notifications for 1, 6 or 24 hours** from the notch card; nothing is sent to the PC meanwhile and it ends automatically, surviving restarts.
+- **The notification center opens on the notch's monitor** (also if already open or its title is unknown).
+- **Removed global hotkeys** (plugins can still send key combinations).
+- **Fixes from a full audit**: the earbud settings page swallowing notch events, temporary files possibly created outside Downloads from phone file numbers, calendar alarm blocks overwriting titles and old daily or Outlook time zone events disappearing, a missing first lyric word, plugin arguments with spaces, long calendar addresses cut, clipboard size limit and "don't sync" marks, an unresponsive media session freezing track info, and several races and safety issues in phone connection, relay and install scripts. Phone app 0.3.8 (excludes password-manager "sensitive" copies, avoids running out of memory on large images, no crashes on odd notifications, SMS send failures shown, call waiting).
+- **View the phone screen on the PC** (**off by default**): the phone asks, and after Android's screen-share permission it appears live (H.264, up to about 720×1280) with a persistent Stop notification; closing the window or losing the connection ends it. With **control allowed** (off by default) clicks tap, drag swipes, the wheel scrolls, right-click goes back, plus back / home / recents / shade and text (needs the phone's accessibility service). Not stored; encrypted phone ↔ PC only.
+- **Show the phone's playing media in the player** (off by default) with controls, lyrics and source switching between Cider, other PC apps and the phone.
+- **Lyric sync offset** (−2000 to +2000 ms).
+- NetEase's "pure music" placeholder is no longer shown as lyrics.
+- Phone album art sent for apps that give only an address; position doesn't freeze when playback speed is reported as 0.
+- **Phone media lyric sync**: clocks aligned, wireless transfer time and the phone's **output latency** (hundreds of ms on Bluetooth) compensated, small seeks and buffering end reported at once, position frozen while buffering.
+- Separate phone-music offset (−1500 to +1500 ms).
+- Settings: behaviour sections moved to "Animation", page renamed "Appearance", long descriptions shortened.
+- **Phone app update** from inside the app (0.3.0+): the PC sends a newer APK over the encrypted connection, the phone checks hash, signature and version and opens Android's installer; nothing is downloaded from the internet. Older apps reinstall once via the QR.
+- The connection service restarts after update or reboot more reliably.
+- Fixed black fragments beside the notch when collapsing while pills were hiding.
+- Narrowest settings window: slider rows, long sidebar names and buttons fit; Chinese / Japanese wrap between characters.
+- Completed translations.
+- Fixed descenders (g, j, p, q, y) clipped in one-line text.
+- Cards and panels move above the tab icon row.
+- **Phone app "Dalu Link" (Android), so Phone Link is no longer needed**: notifications in the notch with replies, find phone, ringer mode and Do Not Disturb from the PC, two-way clipboard and battery. Off by default; the APK ships with Dalu and downloads over Wi-Fi by QR. **Works over mobile data or isolated Wi-Fi** through an optional relay (Cloudflare Worker, separate project) that sees only ciphertext; finds the PC again when its address changes; multiple single-use 5-minute QR codes. **Clipboard sync** (copies from the phone detected through accessibility, or sent by tile, share menu or button; text only, 100,000 characters, excluded copies not sent). TLS with a pinned certificate and QR pairing; notifications and copied text are not stored (PRIVACY.md). New dependencies `cryptography`, `segno`, `websockets`.
+- **Choose notifications per app**: all apps except turned-off ones or only chosen ones, optionally excluding silent ones; load the phone's app list; filtered apps' content is never sent. "Turn off this app" button on cards. Fixed saving app lists over 200 characters.
+- **Phone tab**: ringer mode, Do Not Disturb (with permission, no false success), find phone, battery. Removed old Phone Link window automation. **Calls**: answer, decline, hang up, dial or search contacts; missed calls. While a call rings or is active the collapsed notch shows who and for how long with answer / decline / hang-up pills; the card has speaker and mute (re-read to confirm). PC media is lowered (per app, 20%) or paused and restored. Speaker and recording are pressed by the accessibility service on the phone's call screen only when asked. Speaker, mute and recording state follow the phone, with recording time. **Phone notification cards** expand on hover, group group chats by room and sender with the app icon, and reply to the latest.
+- **File transfer with the phone**: send button or drop onto "Send to phone"; share from the phone to Downloads\Dalu. Progress, speed and cancel on the phone tab and collapsed notch with sounds. 192 KiB chunks, size and SHA-256 verified, up to 8 GB, safe names; only sizes logged.
+- **Browse phone photos and videos** (thumbnails, filters, up to 20 at once); only photos and videos are visible; lists not stored.
+- **New photo notice** (on by default); nothing moves until you choose.
+- **SMS**: recent threads, replies and new messages (needs permission; sent messages don't appear in the SMS app; no MMS / RCS). Phone tab buttons in 4 columns.
+- **Control the PC from the phone** (off by default): media, volume, lock, screen off, sleep only.
+- Fixed overlap and stuck states found by random testing (560 steps) and aligned small-notch icons.
+- Usability: reordered phone and power buttons; drag outlines also on the phone drop area even with the shelf tab hidden; paused art dims; smaller cards without repeated bands for the open room; Wi-Fi "more below" arrow; taller notch window for large cards (240 → 360px); a **Dalu Link settings tab** with per-app switches; drawn icons on the phone remote screen.
+- **System tab**: battery, volume, brightness (when adjustable), Wi-Fi, Bluetooth and microphone.
+- **Power tab**: lock, screen off and sleep at once; sign out, restart and shut down need a second press within 3 s.
+- **Pick Wi-Fi and Bluetooth inside the notch** by holding the tile; passwords go only to Windows; paired Bluetooth devices connect / disconnect (BLE-only devices not listed).
+- **Performance tab**: CPU, GPU, memory and network with 60 s graphs; only physical adapters counted.
+- **Weather tab**: current, high / low, 3 days and air quality (Open-Meteo). Your location via Windows (10-minute cache, not stored) or a chosen city; only coordinates rounded to about 1 km leave the PC; names from `api.bigdatacloud.net`. Measured air quality first (AirKorea in Korea, nearest OpenAQ station within 25 km elsewhere), otherwise model values marked "estimated". Keys are built into the app (not in the repository). Documented in 4 languages.
+- **D-day inside Agenda** with star, done and delete; custom D-days in settings.
+- No popups while adjusting from the System tab; battery icon fills; power button hints; glass-style toggles.
+- Scrolling lists with per-type Bluetooth icons.
+- **Satellite pill items**: nearest D-day, weather, CPU / GPU / memory / network (up to 3, with warnings); clicking opens the tab.
+- Fixed black edges on wide pills (capture widened to 1040px) and clipped text on width changes.
+- Removed the volume mixer page and hotkey and the "info widgets" page; **picture picker for the collapsed notch style**, glass, agenda view and page transition; settings dim when their tab is off.
+- Satellite pills also appear without music (the clock pill only on the music view).
+- **Weather icons** in the satellite pill (sun, cloud, rain, snow, fog, lightning, night); the compact clock setting moved under the collapsed notch style, the D-day list into a card, and weather and notification descriptions shortened.
+- Cleaned up all languages (about 180 unused translations removed).
+- Redrawn picker pictures and shorter descriptions.
+- **Alert sounds**: default "Windows Proximity Notification", normalised loudness (up to 200% with a limiter, default 80%).
+- Fixed missing page dots on Weather, browser outlines on Agenda buttons, overlapping D-day inputs; power order.
+- Plugins duplicating System / Power removed ("Volume" gone, "System" became "Windows tools").
+- The notch sinking under windows was fixed first in 1.0.4.
+- New dependencies: `winrt-Windows.Devices.Radios`, `winrt-Windows.Devices.Geolocation`.
+- Fixed the secondary-lyric shadow shrinking late (max 57 → 21px, normal 17).
 
 ## 1.0.4
-공개 후 네 번째 수정판입니다(노치가 가려지는 문제 하나만 고쳤습니다).
-- **노치가 다른 창 밑에 깔린 채로 남던 문제**: 앱이 창을 '항상 위'로 다시 올리는 호출(SetWindowPos)이 64비트 창 핸들 값을 잘못 넘겨서 윈도우가 "잘못된 창 핸들"(오류 1400)로 거절하고 있었습니다. 그래서 다른 프로그램이 창 순서를 건드려 노치가 일반 창(예: 최대화한 브라우저) 밑으로 내려가면 다시 올라오지 못했고, 전체화면 앱이 끝난 뒤의 복구도 같은 이유로 동작하지 않았습니다. 핸들을 64비트로 제대로 넘기도록 고쳤고, 3초마다 노치가 일반 창 밑에 있는지 확인해서 있으면 포커스를 가져가지 않고 맨 위로 다시 올립니다(게임으로 숨긴 동안과 전체화면 "비켜나기" 모드는 건드리지 않습니다).
+Fourth fix release (one problem: the notch getting covered).
+- **The notch staying under other windows**: the call that re-raises the window (SetWindowPos) passed the 64-bit handle wrongly and Windows rejected it (error 1400), so it could not come back after another program changed the order, nor after fullscreen apps. Fixed, and checked every 3 s without taking focus (not while hidden for games or in "yield" fullscreen mode).
 
 ## 1.0.3
-- **할 일에 날짜**: 할 일 추가 화면에 날짜 버튼(기본 "오늘")이 생겼고, 누르면 오늘부터 1년 뒤까지 고를 수 있습니다(지난 날짜는 못 고름). 날짜만 고르면 시간은 그날 09:00이 됩니다. 목록에는 오늘이 아니면 "내일 09:00", "11/7 금 09:00"처럼 날짜도 보이고, 날짜+시각 순으로 정렬됩니다. 페이지 제목은 "오늘 할 일"에서 "할 일"로 바꿨습니다. **이미 지난 시각으로 추가하면 알림이 바로 울리지 않고** 목록에 지남(빨강)으로만 보입니다(전에는 12시간 안이면 몇 초 안에 알림이 떴습니다). 날짜가 있는 할 일은 그 날짜에 한 번만 알리고 다음 날 다시 울리지 않습니다. 날짜가 없는 예전 할 일은 지금처럼 "오늘의 시각"으로 동작합니다.
-- **새 버전 알림**: 새 버전이 나오면 노치에 한 번 알려 주고(설정 › 정보에서도 보입니다), 설정 › 정보에서 "지금 확인"으로 바로 확인하고, **"지금 업데이트"를 누르면 앱이 새 설치 파일을 받아 설치하고 다시 시작합니다**(설정·기록은 그대로). 받은 파일은 `version.json` 에 적힌 해시(SHA-256)·크기와 어긋나면 실행하지 않고 지웁니다. 받는 곳은 GitHub 릴리스뿐이며, 눌렀을 때만 받습니다(몰래 받지 않습니다). 앱을 켤 때와 6시간마다 공개 웹사이트의 작은 파일(`version.json`, 최신 버전 번호와 설치 파일의 해시) 하나만 읽습니다. 새 버전이 있으면 노치에 한 번 알리고, **펼친 노치 왼쪽 위에 "업데이트 1.0.x" 칩이 업데이트할 때까지 남아** 누르면 바로 받아 설치합니다. 설정 › 일반 › "새 버전 알림"에서 끌 수 있고, 개인정보 문서(`PRIVACY.md`)에도 적었습니다. **이 기능이 들어 있는 버전부터** 알림을 받을 수 있어서, 1.0.2 이하를 쓰는 분은 이번에 직접 새로 받아 설치해야 합니다.
-- **다른 무선 음향 기기의 배터리**: 갤럭시 버즈가 아닌 연결된 블루투스 헤드셋·이어폰·스피커의 배터리를 윈도우가 이미 가진 값(설정 › 블루투스 및 장치에 보이는 그 값)으로 읽어 노치의 이어버드 탭에 보여 줍니다. 모드 변경 없이 배터리만(갤럭시 버즈는 이전처럼 소음 제어·이퀄라이저까지). 여러 대면 오른쪽 목록에서 눌러 바꿔 봅니다. 배터리가 기준 이하(설정 › 이어버드, 기본 20%)로 떨어지면 알림(설정 › 알림에서 끌 수 있음). 이 PC 의 갤럭시 버즈 3 프로로 값이 윈도우 설정과 같은 것을 확인했습니다. 다른 기종은 직접 시험하지 못했습니다.
-- **에어팟 배터리(좌/우/케이스)**: 설정 › 이어버드 › "에어팟 배터리 읽기"(기본 꺼짐). 에어팟이 연결돼 있는 동안에만 주변 블루투스 광고 신호를 듣고 가장 가까운 에어팟 신호 하나에서 배터리 숫자만 읽습니다(저장·전송 없음, PRIVACY.md 참고). **실제 에어팟으로는 아직 시험하지 못했습니다**(신호 해석은 합성 데이터로만 검증).
-- **슬림 모드에서 마우스를 올리지 않았는데 펼쳐지던 문제**: 마우스 반응 영역이 보이는 선(92×6)보다 훨씬 넓어(164×14) 화면 맨 위 가운데(탭 줄, 제목 표시줄)로 가는 마우스가 스치기만 해도 펼쳐졌습니다. 반응 영역을 보이는 선과 같은 크기로 줄였습니다. 호버 지연은 이전처럼 설정 값을 따릅니다.
-- 새 의존성: `winrt-Windows.Devices.Bluetooth.Advertisement`(에어팟 신호 듣기).
-- **알림음**: 앱이 합성하던 소리(차임·벨·마림바·부드럽게)가 전자음처럼 들린다는 의견이 있어 **없애고**, 이 PC 의 `C:\Windows\Media` 에 있는 윈도우 알림음(약 70개: Windows Notify…, Alarm, Ring 등)을 고르는 **"윈도우 소리"**를 기본값으로 했습니다. 설정 › 알림 › 알림음에서 고르면 바로 들려주며, "내 파일"(.wav)도 그대로 쓸 수 있습니다. 합성음에만 쓰이던 "소리 길이" 설정도 없앴고, 예전에 합성음을 골라 둔 설정은 "윈도우 소리"로 바뀝니다. 고른 소리나 파일을 쓸 수 없으면 앱 안의 기본 차임이 대신 울립니다. 알림음 설정은 일반 탭에서 알림 탭으로 옮겼습니다.
-- **그림으로 고르는 설정**: 노치 가로 위치는 고른 모니터를 실제 비율로 그리고 그 위에 다섯 자리를 보여 주는 방식이 됐습니다(울트라와이드·4:3·세로 화면에서는 자리가 앱의 실제 계산식대로 놓입니다). 테마(검정·유리·앨범 색)와 보조 노치(끔·타이머만·타이머+시계)도 작은 노치 그림으로 고릅니다.
-- **Number Lock / Scroll Lock 알림 아이콘**을 각각에 맞는 모양(숫자 패드 / 위아래 화살표)으로 바꿨습니다(전에는 모두 Caps Lock 화살표). **Insert 키**를 감지해 알림을 띄웁니다(윈도우가 삽입/덮어쓰기 상태를 알려 주지 않아 누를 때마다 번갈아 표시하며, 설정 › 알림에서 끌 수 있습니다).
-- **큰 노치가 줄어든 뒤 그림자가 갑자기 짙어지던 문제**: 보조 노치(물방울) 레이어가 큰 노치의 그림자를 한 번 더 그려서 겹쳤습니다. 노치 자리를 비워 보조 노치가 있을 때와 없을 때의 그림자가 같아졌습니다(측정값 차이 0; 검정 테마와 글래스 \"전체\"+앨범 색 두 모양에서 확인). 노치가 다 줄어든 뒤 보조 노치가 나타나면 노치 옆면을 따라 어두운 띠(모서리 그림자)가 생기던 것도 같은 원인이라 함께 고쳤습니다(보조 노치가 자리 잡으면 옆면 바깥의 번진 그림자를 가리고, 물줄기가 이어지는 동안은 가리지 않아 뿌리가 끊기지 않습니다). 선반 탭의 드롭 영역은 안쪽 바탕을 비워 아래 점 줄과 색 계단처럼 보이던 것을 줄였습니다.
-- **알림이 연달아 올 때(밝기 → 할 일) 띠가 끊기듯 바뀌던 문제**: 앞 알림이 닫히려는 순간 다음 알림이 오면 글자가 완전히 사라졌다가 나타나고, 닫히는 도중이면 띠가 줄었다 다시 커졌습니다. 닫기 직전에 0.22초 유예를 두어 그 안에 오면 띠를 그대로 두고 내용만 바꿉니다.
-- **보조 노치의 양쪽 여백**이 넓던 문제: 폭을 글자 수로 어림하던 것을 실제로 잰 값으로 바꿔 여백이 17px 에서 12px 로 줄고 좌우가 같아졌습니다.
-- **노치를 다른 모니터에 띄웠을 때 알림 동그라미를 누르면 알림 센터가 주 모니터에 뜨던 문제**: 윈도우의 알림 센터 단축키(Win+N)는 마우스나 앞 창과 상관없이 늘 주 모니터에 열었습니다. 이제 알림 센터를 연 직후 노치가 있는 모니터의 오른쪽 끝(작업 영역 높이에 맞춰)으로 옮깁니다. 주 모니터에 노치를 띄웠다면 전과 같습니다.
-- **노치 가로 위치의 다섯 자리 간격**: 가운데에서 이웃 자리까지(20%)가 이웃에서 맨 끝 자리까지(13%)보다 훨씬 넓었습니다(펼친 노치가 화면 밖으로 나가지 않게 맨 끝 두 자리만 안쪽으로 당기던 탓). 이제 다섯 자리가 같은 간격이고, 맨 끝 자리에서도 펼친 노치는 화면 안에 들어옵니다. 가운데(기본값) 위치는 그대로입니다.
-- **플러그인 카드의 초록 점과 상태 문구**("재생 중…", "소리를 내고 있지 않아요")를 없앴습니다.
-- **Insert 키 알림을 끄는 설정이 듣지 않던 문제**와, 윈도우 소리 선택이 합성기로 넘어가면 알림음이 나지 않을 수 있던 문제를 고쳤습니다.
-- **설정 정리**: 길던 설명 21곳을 줄이고(영·중·일 번역 포함), 곡 알림 4개를 가사·미디어 탭으로, 페이지 점 아이콘 설정 4개를 탭 구성 구역으로 옮겼습니다.
-- **접힌 노치(리퀴드 글래스) 아래쪽 색 띠와 양 끝 곡률 색 어긋남**: 굴절 세기(46px)가 높이 140px 쯤 되는 펼친 노치에 맞춘 값이라 높이 32px 인 접힌 노치에서는 가장자리가 뒤의 그림을 노치 아래 바깥(투명한 곳)까지 끌어 와 아래쪽에 색이 다른 띠·보라색 경계선이 생기고 양 끝 곡률 색도 어긋났습니다. 굴절 폭이 요소 크기 때문에 줄어든 경우에만 굴절 세기도 그 폭의 1.1배로 줄입니다. 펼친 노치와 "굴절 세기" 설정(0~200%)은 그대로입니다.
-- **작은 노치가 나올 때 큰 노치 곡률 바깥에 생기던 네모난 그림자 덩어리·계단과 노치 사이 틈**: 물방울 레이어가 큰 노치 자리를 필터 뒤에 딱딱한 네모 띠(12px)로 가려서, 띠 가장자리에서 그림자가 계단처럼 끊겼습니다. 이제 물방울 레이어를 안쪽(모양 필터 + 노치 자리 비우기)과 바깥(그림자만)으로 나눠, 큰 노치 몸통이 그림자를 만들기 전에 지워지도록 했습니다(띠는 노치 밑 3px 만 남김). 작은 노치가 있을 때와 없을 때 노치 아래 그림자는 그대로입니다(측정 차이 0). 또 물줄기가 움직이는 동안 노치 자리 구멍을 양옆 2px 좁혀 물줄기 뿌리가 노치 가장자리 밑으로 겹치게 해서, 노치 모서리와 물줄기 사이의 가는 틈을 없앴습니다.
-- **노치가 다른 창에 가려진 채로 남던 문제**: "항상 위" 속성은 켜져 있는데도 다른 프로그램이 창 순서를 건드리면 노치가 일반 창 밑으로 가라앉을 수 있었고, 시작할 때와 전체화면 앱이 켜지거나 꺼질 때만 다시 올렸습니다. 이제 3초마다 일반 창 밑에 있는지 확인해서 그러면 포커스를 가져가지 않고 맨 위로 다시 올립니다(로그에 한 줄 남김). 게임으로 숨긴 동안과 전체화면 "비켜나기" 모드는 건드리지 않습니다.
+- **To-do dates**: date button (default "Today", up to a year ahead); a date alone means 09:00. Dates shown and sorted; adding a past time doesn't ring; dated to-dos ring once. Undated ones behave as before.
+- **New version notice and in-app update**: announced once, checked from About, and **"Update now" downloads, installs and restarts** keeping settings; files that don't match the SHA-256 and size in `version.json` are deleted. Only from GitHub releases and only when pressed. Reads only `version.json` at start and every 6 h; an "Update" chip stays on the expanded notch. Can be turned off. Users of 1.0.2 and earlier need to install this one manually.
+- **Battery of other wireless audio devices** from the value Windows already has; several devices selectable; low-battery notice. Matches Windows on Galaxy Buds3 Pro; other models not tested.
+- **AirPods battery** (off by default): passive advertisement scan while connected, numbers only. **Not yet tested with real AirPods.**
+- Fixed slim mode expanding without hovering (hover area shrunk to the line).
+- New dependency: `winrt-Windows.Devices.Bluetooth.Advertisement`.
+- **Alert sounds**: synthesized tones replaced by Windows sounds from `C:\Windows\Media` (default) or your .wav; length setting removed; settings moved to Notifications.
+- **Picture pickers** for notch position (real monitor proportions), theme and satellite pills.
+- Matching icons for Num Lock / Scroll Lock; **Insert key** notice.
+- Fixed the shadow darkening after the notch shrank with pills (measured difference 0) and a dark band beside it; softer shelf drop area.
+- Consecutive notices keep the band and swap content (0.22 s grace).
+- Satellite pill padding reduced from 17 to 12px and made equal.
+- The notification center is moved to the notch's monitor.
+- Notch position slots evenly spaced, still keeping the expanded notch on screen.
+- **Removed the green dot and status text on plugin cards** ("Playing…", "Not making sound").
+- Fixed the setting that turns off the **Insert key** notice not working, and alert sounds possibly staying silent when the Windows sound choice fell back to the synthesizer.
+- **Settings cleanup**: shortened 21 long descriptions (with translations), moved four song notices to Lyrics & Media and four page-dot icon settings to the Tabs section.
+- **Colour band below the collapsed Liquid Glass notch and mismatched curve colours at both ends**: the refraction strength (46px) suited the 140px expanded notch, so on the 32px collapsed notch the edges pulled the picture from outside into view. When the refraction width is reduced by element size, the strength is now reduced to 1.1 times that width. The expanded notch and the "Refraction strength" setting are unchanged.
+- **Square shadow block, steps and a gap beside the large notch as a satellite pill came out**: the droplet layer masked the notch area with a hard 12px band that cut the shadow. The layer is split so the notch body is removed before the shadow is made (3px band left); measured shadow difference 0. The notch hole is narrowed 2px on each side while the neck moves, closing a thin gap.
+- **The notch staying covered by other windows**: it was raised again only at start and when fullscreen apps changed; now checked every 3 s and raised without taking focus (not while hidden for games or in "yield" mode).
 
 ## 1.0.2
-공개 후 두 번째 수정판입니다(사용자 제보와 설정 점검).
+Second fix release after publishing (user reports and a settings check).
 
-- **보조 가사 줄(소괄호 에코)이 닫힐 때 글자가 반쯤 잘려 보이던 문제**: 줄이 사라지는 동시에 작은 노치가 줄어들어서, 아직 보이는 글자가 줄어드는 아래 가장자리에 걸려 잘렸습니다. 이제 줄이 먼저 사라지고(0.1초) 그 뒤에 노치가 줄어듭니다(다음 보조 줄이 곧바로 이어지면 닫지 않습니다).
-- **알림 띠(볼륨·알림 팝업)가 사라질 때의 모션 두 가지**: ① 띠의 글자가 사라지는 동안 노치가 같이 줄어 글자가 걸쳐 잘리던 것 → 글자가 먼저 사라지고(약 0.12초) 그 뒤에 노치가 줄고 내용이 올라옵니다. ② 앨범 색 빛이 내용과 같이 움직이지 않고 띠 높이만큼 아래로 튀어서, 노치 맨 위에 까만 띠와 딱딱한 가로선이 보이던 것 → 음악 페이지의 빛, 선반 페이지의 빛, 플러그인 페이지의 빛이 `margin-top` 전환을 덮어쓰는 규칙에 빠져 있던 것이 원인이라 되살렸습니다. 사라지는 동안 빛이 제자리(맨 위)에 머뭅니다.
-- **스톱워치로 넘어갈 때 깃발 버튼이 늦게 흐려지던 문제**: 비활성(흐린) 버튼이 페이지 등장 연출의 끝에서 완전히 밝아졌다가 연출이 끝나는 순간 흐려졌습니다. 등장 연출이 요소의 원래 불투명도에서 끝나게 고쳤습니다(다른 비활성 버튼도 같음).
-- **알림 띠(팝업)가 떠 있는 동안 노치가 접히던 문제**: 마우스가 노치에 없을 때 팝업이 뜨면 팝업이 보이는 중에도 노치가 접혔습니다. 이제 팝업이 사라진 뒤에 마우스 위치를 확인하고, 그 전까지는 노치를 유지합니다.
-- **이어버드: 연결이 끊긴 버드가 켜진 것처럼 보이던 문제**: 한쪽이 케이스에 들어가 연결이 끊겨도(착용 상태 0 = 끊김, 4 = 닫힌 케이스) 옛 배터리·충전 표시가 그대로 밝게 남았습니다. 착용 상태를 받아 그 버드를 흐리게(40%) 보여 주고 마우스를 올리면 "연결 끊김"이라고 알려 줍니다(설정 › 이어버드 상태 카드도 같음).
-- **이어버드 설정 페이지의 "고급"·"이퀄라이저" 카드 아래에 빈 공간이 남던 문제**: 알림 문구가 없어도 한 줄 높이를 차지하던 것을 없앴습니다. 모든 설정 페이지의 카드와 행을 측정해 같은 문제가 더 없는 것을 확인했습니다.
-- **타이머 시간 직접 설정**: 큰 시간 글자를 누르면 할 일 탭과 같은 선택기(시간 : 분, − 값 +, 휠, 완료/취소)가 열립니다. 분은 5분 단위, 시간은 0~10, 전체는 1분~10시간입니다. 기존 −1/+1/+5 버튼은 그대로이고, 타이머가 돌아가는 중에는 열리지 않습니다.
-- **노치를 띄울 모니터: 번호와 선택 화면**: 번호가 장치 이름(DISPLAY1, DISPLAY2, DISPLAY5)을 따라 1, 2, 5로 건너뛰던 것을 Windows 설정 › 디스플레이의 식별 번호(1, 2, 3)와 같게 바꿨습니다(이 PC의 Windows 설정 화면으로 확인). 이전에 저장한 번호는 새 번호로 한 번만 옮깁니다(연결돼 있지 않은 모니터는 주 모니터). 또 "주 모니터 / 1번 / 2번 / 5번" 버튼 대신 **연결된 모니터를 실제 배치와 비율대로 그려 놓고 눌러서 고릅니다**(16:10, 4:3, 세로, 울트라와이드, 세로로 쌓은 배치, 5대까지 확인). 노치가 뜨는 모니터에는 작은 노치 표시가 붙고, 아래 "주 모니터" 버튼은 기본값(항상 주 모니터)입니다.
-- **알림음을 설정할 수 있게 했습니다**(설정 › 일반): 예전 알림음은 PC 스피커 삑 소리(음당 0.1초, 음량 조절 불가)라 짧고 작았습니다. 이제 소리를 직접 합성해 재생합니다 — **종류**(차임 · 벨 · 마림바 · 부드럽게), **길이**(짧게 · 보통 · 길게), **크기**(10~100%, 윈도우 음량과 별개), **내 파일**(.wav, 10MB·30초까지, 모든 알림에 사용, 크기 조절 가능), **들어 보기** 버튼. 집중·물·할 일 알림은 서로 다른 가락입니다. 파일이 없거나 읽을 수 없으면 기본 차임이 대신 울립니다.
-- **쓰이지 않는 설정 정리**: 수동 "캡처 모드"(단축키 `Ctrl+Alt+P`, 설정 › 알림 › "캡처 모드 안내")를 없앴습니다. 자동 캡처(PrintScreen · Win+Shift+S · 녹화 프로그램 · NVIDIA 녹화 키)가 같은 일을 하고, 설정 › 모양·동작 › "캡처·영상 녹화에서 노치"(가리기/자동/표시)로 고릅니다. 설정 122개를 하나씩 점검했습니다(키가 코드 어디에서도 안 쓰이는 설정은 없었고, 남아 있던 건 캡처 모드 관련 3곳이었습니다).
+- **A secondary lyric line (parenthesis echo) half cut off when closing**: the line faded while the small notch shrank, so visible letters hit the shrinking bottom edge. The line now disappears first (0.1 s), then the notch shrinks (it doesn't close if another secondary line follows at once).
+- **Two motion problems when a notice band (volume, popups) disappears**: ① band text clipped as the notch shrank → text fades first (about 0.12 s), then the notch shrinks and content rises. ② Album light not moving with the content and jumping down by the band height, leaving a black strip and hard line at the top → the music, shelf and plugin page lights were missing from the rule overriding the `margin-top` transition; restored. The light stays at the top while the band leaves.
+- **The flag button dimming late when switching to the stopwatch**: disabled buttons became fully bright at the end of the page entrance and then dimmed. The entrance now ends at the element's own opacity (same for other disabled buttons).
+- **The notch collapsing while a notice popup was showing**: it now checks the mouse after the popup is gone and keeps the notch until then.
+- **Earbuds: a disconnected bud looking on**: with one bud in the case and disconnected (wear state 0 = disconnected, 4 = closed case) old battery / charging stayed bright. The wear state dims that bud (40%) and hovering says "Disconnected" (also in the Settings › Earbuds status card).
+- **Empty space under the "Advanced" and "Equalizer" cards on the earbuds settings page**: message lines no longer take a row when empty. All cards and rows on all settings pages were measured; no more such cases.
+- **Setting the timer directly**: clicking the large time opens the same picker as to-dos (hours : minutes, − value +, wheel, Done / Cancel). Minutes in steps of 5, hours 0–10, total 1 min–10 h. −1 / +1 / +5 unchanged; doesn't open while running.
+- **Monitor for the notch: numbers and picker**: numbers followed device names (DISPLAY1, 2, 5) and skipped; they now match Windows Settings › Display identification numbers (1, 2, 3), checked against this PC. Saved numbers are migrated once (disconnected monitors become the primary). Instead of "Primary / 1 / 2 / 5" buttons, **connected monitors are drawn in their real layout and proportions and picked by clicking** (16:10, 4:3, portrait, ultrawide, stacked, up to 5). The notch's monitor has a small notch mark, and "Primary monitor" below is the default.
+- **Configurable alert sounds** (Settings › General): the old PC speaker beep (0.1 s per note, no volume) was short and quiet. Sounds are now synthesized: **type** (chime, bell, marimba, soft), **length**, **volume** (10–100%, separate from Windows), **your file** (.wav up to 10 MB / 30 s, used for all alerts), **preview**. Focus, water and to-do alerts have different melodies. If the file is missing or unreadable the default chime plays.
+- **Removed unused settings**: manual "capture mode" (`Ctrl+Alt+P`, Settings › Notifications › "Capture mode notice"). Automatic capture (PrintScreen, Win+Shift+S, recorders, NVIDIA keys) does the same, chosen under Settings › Appearance › "Notch in screenshots & video" (Hidden / Auto / Shown). All 122 settings were checked one by one (no setting key unused in code; the three leftovers were capture-mode related).
 
 ## 1.0.1
-공개 후 첫 수정판입니다(제보와 직접 확인으로 찾은 애니메이션·동작 문제 4가지).
+First fix release after publishing (four animation / behaviour problems found from reports and testing).
 
-- **알림 띠가 뜨고 질 때 내용이 뚝 움직이던 문제**(모든 페이지): 팝업(볼륨, 알림 등)이 노치 맨 위에 뜨면 앨범 그림만 부드럽게 내려가고 제목·아티스트·슬라이더·페이지 점·고정 버튼과 다른 탭(포모도로, 물, 할 일, 타이머 등)의 내용은 한 프레임에 38px 튀었습니다(사라질 때도 같음). 페이지가 열려 있을 때 쓰는 전환 규칙에서 `margin-top` 이 빠져 있던 것이 원인이라, 모든 요소가 앨범 그림·노치 높이와 같은 스프링으로 함께 내려갔다 올라오게 고쳤습니다. 프레임 단위로 측정해 다섯 페이지 모두 앨범 그림과 같은 값(최대 이동 39.3px, 프레임당 3.9px)으로 움직이는 것을 확인했습니다.
-- **알림 띠가 떠 있는 동안 페이지 점이 사라지던 문제**: 점이 보이지 않는데도 그 자리에 마우스를 올리면 아이콘 독이 열려 노치 아래만 길어지고 큰 아이콘은 나오지 않았습니다. 알림 중에도 점이 보이고, 마우스를 올리면 큰 아이콘 독이 평소처럼 열립니다.
-- **고정을 풀면 마우스가 노치 위에 있어도 바로 접히던 문제**: 마우스가 노치 위에 있으면 접지 않고, 노치를 벗어나는 순간 자동으로 접힙니다(마우스가 밖에 있으면 이전처럼 접힘).
-- **설정 › 페이지 전환의 "페이드"가 실제로는 페이드가 아니던 문제**: 새 페이지가 서서히 나타나지 않고 즉시 나타나서 "밀면서 전환"과 거의 차이가 없어 보였습니다(밀면서 전환은 36px 움직이지만 페이드는 움직임이 0). 페이드를 고르면 새 페이지가 제자리에서 약 0.4초 동안 서서히 나타납니다. "밀면서 전환"은 그대로입니다.
+- **Content jumping when a notice band appeared or left** (all pages): only the album art moved smoothly while title, artist, slider, dots, pin button and other tabs' content jumped 38px in one frame. `margin-top` was missing from the transition rule used while a page is open; all elements now move with the same spring as the art and notch height. Frame measurements on five pages match the art (max 39.3px, 3.9px per frame).
+- **Page dots disappearing while a notice band was up**: hovering the invisible dots opened the icon dock, lengthening the notch without large icons. Dots now show during notices and the dock opens normally.
+- **Unpinning collapsed the notch even with the mouse over it**: it now stays and collapses as soon as the mouse leaves (as before when the mouse is outside).
+- **Settings › Page transition "Fade" wasn't a fade**: the new page appeared instantly, nearly indistinguishable from "Slide" (slide moves 36px, fade 0). Fade now fades in over about 0.4 s in place. Slide unchanged.
 
 ## 1.0.0
-**첫 공개 버전.** 공개하기 전에 만든 번호(1.1 ~ 1.9.0)는 개발 중에 쓰던 내부 번호라서, 공개판은 1.0.0 부터 다시 셉니다. 아래 "공개 전 개발 기록"은 그대로 남겨 두었습니다.
+**First public release.** Numbers made before publishing (1.1 – 1.9.0) were internal development numbers, so public versions start again at 1.0.0. The pre-release history below is kept.
 
-### 공개 전에 추가한 기능 (테스터 의견 반영)
-- **노치 가로 위치**(설정 › 화면 › 노치 가로 위치, `notchPos`): 16:9 화면을 가로로 5칸으로 나눈 자리 중 하나로 옮깁니다 — 맨 왼쪽 / 왼쪽 / 가운데(기본) / 오른쪽 / 맨 오른쪽. 가로로만 움직이고, 위쪽 끝(화면 맨 위)은 그대로입니다. 칸 폭은 모니터 높이 기준 16:9 폭(더 좁은 화면이면 실제 폭)의 1/5 이며, 위치는 **접힌 노치가 아니라 펼친 노치**(가장 넓은 선반 560px 기준) 가 화면 안에 들어오도록 안쪽으로 당겨 맞춥니다. "왼쪽/오른쪽"은 위치만 달라지고 다른 것은 그대로입니다. **"맨 왼쪽/맨 오른쪽"**에서는 바깥쪽에 보조 노치가 들어갈 자리가 없어서, 보조 노치 둘(타이머·스톱워치·시계 등 최대 네 정보)을 모두 **안쪽 한 줄**에 놓습니다(큰 노치 바로 옆에 먼저 나온 것, 그 바깥에 두 번째). 바깥 쪽 보조 노치는 앞의 것 뒤로 지나 나오고, 앞의 것의 폭이 바뀌면 함께 따라 움직입니다. 이를 위해 노치 창의 폭이 740px 에서 1040px 로 넓어졌습니다(창은 투명하고 클릭 영역이 노치 모양으로 제한돼 있어서 아래 창을 가리지 않습니다).
-- **슬림 노치**(설정 › 화면 › 슬림 노치, `slimNotch`, 기본 꺼짐): 접힌 큰 노치를 한 번 더 줄여, 아무 내용 없이 화면 맨 위에 살짝 돌출된 가는 선(92×6px)만 남깁니다. 선 둘레의 넉넉한 투명 영역(164×14px)에 마우스를 올리면 큰 노치가 펼쳐집니다. 이 상태에서는 보조 노치가 나오지 않고, 알림(곡 바뀜·시스템 알림)은 평소처럼 잠깐 나타났다가 슬림으로 돌아갑니다. 노치 위치와는 독립적인 설정이라 어느 위치에서나 쓸 수 있습니다.
-- **게임 중에는 노치 숨기기**(설정 › 화면 › 전체화면, `hideInGames`, 기본 켜짐): 앞에 있는 창이 모니터 전체를 덮고, 그 프로세스가 **DirectX(9/10/11/12) · OpenGL · Vulkan** DLL 중 하나를 불러온 경우(= 게임)에만 노치를 숨깁니다. 게임이 끝나면 다시 나타나며, 숨겨 둔 동안 뒤 화면 캡처(리퀴드 글래스 '전체')도 멈춥니다. 유튜브·영상 플레이어·브라우저·발표 프로그램 같은 일반 전체화면 앱은 게임으로 보지 않습니다(기본 제외 목록: 브라우저, VLC/PotPlayer/MPC/mpv 등, 오피스, 화상회의·원격 접속 프로그램 등. 크로미움 계열(Electron/CEF/WebView2) 앱과 WPF 앱은 그래픽 DLL 을 써도 앱 틀 DLL 로 알아보고 제외하며, 윈도우 스토어(UWP) 앱은 윈도우가 "DirectX 전체화면"이라고 알릴 때만 게임으로 봅니다). 그런 앱은 기존 "전체화면 앱이 켜지면" 설정을 그대로 따릅니다. 윈도우가 "DirectX 전체화면 중"이라고 알려 주는 경우도 게임으로 봅니다. 안티치트 보호 등으로 DLL 목록을 읽지 못하면 "모니터 전체를 덮는 전체화면"이라는 사실만으로 게임으로 봅니다. 감지가 안 되는 게임은 **항상 게임으로 볼 앱**(`gameAlways`), 숨기면 안 되는 앱은 **게임으로 보지 않을 앱**(`gameNever`)에 실행 파일 이름(쉼표로 구분)을 적어 직접 지정할 수 있습니다(둘 다 있으면 '보지 않을 앱'이 이깁니다). 앱 이름과 불러온 그래픽 DLL 이름만 읽고 화면·창 내용·입력은 읽지 않습니다. 모니터 전체를 덮지 않는 창 모드 게임은 감지하지 않습니다.
+### Features added before publishing (from tester feedback)
+- **Horizontal notch position** (Settings › Display, `notchPos`): one of five places across a 16:9 screen: Far left / Left / Center (default) / Right / Far right. Moves only horizontally. Column width is 1/5 of the 16:9 width for the monitor height (actual width on narrower screens), and the position is pulled inwards so the **expanded** notch (based on the widest 560px shelf) stays on screen. At the far ends there is no room outside for pills, so both pills (up to four items) are placed in **one row on the inner side** (the first next to the notch, the second beyond it), the outer one passing behind and following width changes. The notch window grew from 740px to 1040px (transparent, click region limited to the notch shape, so it covers nothing).
+- **Slim notch** (Settings › Display, `slimNotch`, off by default): shrinks the collapsed notch to an empty thin line (92×6px) at the top; hovering the generous invisible area around it (164×14px) expands the notch. No pills in this state; notices appear briefly and return to slim. Independent of position.
+- **Hide during games** (Settings › Display › Fullscreen, `hideInGames`, on by default): hides only when the front window covers the monitor and its process loaded a **DirectX (9–12), OpenGL or Vulkan** DLL. It returns after the game, and background capture stops while hidden. Ordinary fullscreen apps such as YouTube, video players, browsers and presentations don't count (default exclusions: browsers, VLC / PotPlayer / MPC / mpv, Office, video calls and remote access; Chromium-based (Electron / CEF / WebView2) and WPF apps are recognised by their framework DLLs; Store apps count only when Windows reports "DirectX fullscreen"). Those follow the existing "When a fullscreen app is on" setting. Windows reporting "DirectX fullscreen" also counts, and if the DLL list can't be read (anti-cheat) covering the monitor is enough. Name executables under **Always treat as games** (`gameAlways`) or **Never treat as games** (`gameNever`, which wins). Only app and graphics DLL names are read. Windowed games not covering the monitor aren't detected.
+- **Right-click menu**: "Toggle compact mode" replaced by **"Toggle slim mode"** (same setting as Display › Slim notch). Compact stays in Settings.
+- **Stopwatch laps** (Timer › Stopwatch): the flag button records laps while running, stacked in the free space on the right (newest on top): number, total time, time since the previous lap (`+`), to a tenth. With three or more, fastest is green and slowest red. Up to 99, scrollable. Disabled while paused; reset clears. Not saved.
+- **Glass transparency** (Settings › Appearance, `glassClear`, 0–100%, default 50%): how transparent the notch is with Liquid Glass "Full". Large notch, pills and neck change together; the top black band stays. The default matches the earlier look (4 languages).
+- **Installer when already installed or run twice**: asks **Update (reinstall for the same version) / Uninstall / Cancel** instead of installing again (over the same folder, so no two copies). `Setup.exe -Uninstall` also uninstalls. Running twice or during uninstall reports another install in progress (`-Quiet` updates without asking).
 
-- **우클릭 메뉴**: "컴팩트 모드 전환"을 빼고 **"슬림 모드 전환"**을 넣었습니다(설정 › 화면 › 슬림 노치와 같은 설정). 켜면 노치가 바로 슬림으로 접히고, 끄면 원래 접힌 모양으로 돌아옵니다. "작은 노치"(컴팩트)는 설정 창에서 그대로 켜고 끌 수 있습니다.
+### Fixed before publishing (clipping after boot, right-click menu)
+- **Long titles overlapping the source button** (user report): the title width now avoids the real button width, ellipsized if needed (unchanged with a single source).
+- **Stale background for over 3 s after re-expanding with Liquid Glass "Full"** (user report): in a multipart `<img>` stream Chromium shows a part only when the next begins, so the last change waited for another frame (3–8 s). Frames are sent twice; in the real app the delay fell from about 3.3 s to 0.4 s (the expand animation) over six repeats.
+- **Bottom sometimes clipped when expanding** (user report): ① the spring overshoots and the click region's 10px margin could cut it at high elasticity (1.7px at 160%, up to 7px at 200%) → the margin follows elasticity. ② Region calls could run unordered in Python and an old smaller region overwrite the latest → calls are numbered, old ones dropped, processed one at a time and applied once more after the transition.
+- **Removed "Show / hide lyrics" from the right-click menu** (the lyrics button and Settings remain).
+- **Square patches on Liquid Glass buttons**: size was measured during the entrance scale, making a 50×24 filter on an 88×41 button. Layout size (`offsetWidth/Height`) is measured instead.
+- **Liquid Glass showing a blank background with "Shown"**: the first frame was frozen even if blank after boot. A nearly single-colour frame isn't frozen; it waits for a real one (frozen anyway after 8 s). Settings explain that "Shown" freezes the background and recommend "Auto".
+- **Content jumping under the band when switching tabs during a popup**: the tab animation overrode the downward `translate`; the offset is kept during transitions. Clipped popup text tops fixed.
+- Title and artist moved up 5–6px away from the play buttons.
+- **Quick clicks in Settings being swallowed or lagging** (all settings), three causes: ① the whole screen recomputed on every change (up to 50 ms at 4× CPU slowdown) → only changed parts update (click handling 121 ms → 1–6 ms, full redraw 52 → 0.5 ms). ② The notch picked changes up late (140 ms batching + polling) → toggles, choices and buttons send after 30 ms and the notch fetches at once. ③ Save requests could arrive out of order → one at a time, merging changes (25 rapid clicks: one request in flight, final value matches).
+- **Earbud custom equalizer sliders reacting much later**: ① each curve send waited 3 s for an acknowledgement the buds never send (measured about 3.0 s on Buds3 Pro) → 0.05 s, now about 0.1 s (5 per second); 12 rapid curves matched what was read back and restored. ② It sent only 0.35 s after release → now sends while moving, one at a time with the latest value, 80 ms apart, and immediately on release (reset too).
+- **The slim notch's hover area not receiving the mouse**: the transparent area lacked pointer events, so only the 6px line worked. Fixed and checked with the real mouse (expands 60px to the side, returns when leaving).
+- **At most 6 buttons per plugin** (3×2 tiles): Spotify lost "search current track", Volume the 75% preset, App launcher Figma and Epic Games. JSON plugins use the first 6 `actions` (limit was 24); noted in the plugin guide.
+- **Content staying 38px low after returning to the media tab as a popup left**: band offset and tab animation both moved `translate` with overlapping transitions. The offset now uses `margin-top`, which no animation touches. Not reproducible in headless tests (45 random runs) even before, so the real screen still needs confirming; a safeguard corrects a stuck band state within 1 s.
+- **One notice style**: expanded notices were small grey bubbles unlike the collapsed pill; now the same layout as a **band at the top of the notch** (the notch grows 38px, content moves down, returns later). Repeating notices such as volume update in place. Album / page light continues behind the band. The notch window grew from 200 to 240px.
+- **Corner radius lagging while collapsing**: `--r` was missing from the transition list, so outline and glass jumped while corners followed slowly.
+- **Right-click menu clipped after a few seconds** (introduced during development): the new window-size self-repair shrank the enlarged menu window; height isn't checked while the menu is open.
+- **Bottom clipped after auto-start at boot**: DPI was derived from the pywebview screen width, which flickered between 1.5 and 1.0 after boot. Now uses the system DPI (`GetDpiForSystem`) and per-monitor DPI, and a watcher re-fixes the window size every 3 s if it differs.
 
-- **스톱워치 구간 기록**(타이머 탭 › 스톱워치): 돌아가는 동안 깃발 버튼을 누르면 구간이 기록되어 오른쪽 빈 자리에 쌓입니다(새 기록이 맨 위). 한 줄에 번호 · 지금까지의 시간 · 앞 기록 이후의 시간(`+`)을 소수 첫째 자리까지 보여 주고, 구간이 셋 이상이면 가장 빠른 구간은 초록, 가장 느린 구간은 빨강으로 표시합니다. 기록은 최대 99개이고 목록은 스크롤됩니다. 일시정지 중에는 기록할 수 없고(버튼이 흐려짐), 초기화하면 기록도 지워집니다. 기록은 화면에만 있고 저장하지 않습니다.
+### Fixed in the final pre-release check
+- **A developer PC path and old name in one place of the build**: leftover pywebview debug logging was copied into `runtime`. Removed, and the build now stops if any text file in `app` + `runtime` contains this PC's user path or the old name.
+- Translated the monitor picker's first button left as "Primary" in Chinese and Japanese.
+- **Settings cleanup**: ① removed "Center the notch"; ② notice duration in seconds (default 3.2 s) instead of percent (`peekTime` → `peekDur`); ③ shortened the capture description; ④ moved "Clock in the small notch" under "Small notch"; ⑤ explained Slide vs Fade; ⑥ removed the "Applied" message on earbud changes.
+- **Bottom clipped when the tab icons folded back to dots**: the click region shrank before the notch; now grows at once and shrinks after the animation.
+- **Hover the page dots for tab icons**: resting on the dots (0.13 s) turns them into 20px icon buttons and extends the notch 23px (names on hover). Can be turned off; delays (`tabDockDelay` 130 ms, `tabDockLeave` 260 ms) and margin (`tabDockMargin` 10px) adjustable.
+- **License set to PolyForm Noncommercial 1.0.0**: free personal use and modification, no commercial use; name and icon excluded (`TRADEMARK.md`), official downloads and SHA-256 in `SECURITY.md`; SPDX headers added.
+- **Chinese / Japanese check**: all 11 settings pages, 11 notch pages and notices rendered in 4 languages. Fixed an empty capture-mode icon, a mid-word wrap of a Japanese noise-cancelling label and truncated capture notices.
+- **All 116 settings checked**: notice duration not applying to track-change and text notices; 24-hour off affecting only the clock; three duplicated earbud toggles merged; outdated descriptions; window title not changing with language.
+- **A bright translucent band sometimes left around the expanded notch**: only visible on the real screen. The culprit was the rim line (`.rimring`) occasionally clipped wrongly by GPU compositing; moved to its own layer (`will-change`).
+- **Left notification dot appearing before the large notch finished collapsing** without music; the wait now applies, and an unnecessary 1.5 s extra wait was removed.
+- **The source button flashing on expand** with a single source: the entrance animation overrode its hidden state. Also shown only after two sources persist over 1.2 s; sources are logged.
+- **Clipboard list drawn on one line**: the item class name `clip` collided with the notch frame.
+- **Notch stuck open after leaving an input**: the to-do input now closes on focus loss or 15 s idle.
+- **Click-through doing nothing**: the whole window also needed the pass-through style; turning it on shows how to turn it off (Ctrl over the notch).
+- **Invisible volume button** on the music page and volume / source buttons popping out early.
+- Lists (clipboard, agenda, shortcuts, plugins) losing their entrance animation when data arrived late; water hour ticks animate too.
+- The English water page "Settings" button covering the "09" tick (icon only now).
+- File shelf cards' top and × clipped on hover.
+- Korean two-line button labels now break at spaces.
 
-- **글래스 투명도**(설정 › 모양·동작 › 글래스 투명도, `glassClear`, 0~100%, 기본 50%): 리퀴드 글래스 "전체"에서 노치가 얼마나 투명한지 정합니다. 높을수록 뒤 화면이 선명하게 비치고, 낮을수록 어둡고 불투명해집니다. 큰 노치·보조 노치(시계 등)·물줄기가 같은 값으로 함께 움직이고, 위쪽 검정 띠(베젤과 이어지는 부분)는 그대로입니다. 기본값(50%)은 지금까지의 모양과 같아서 기존 사용자에게는 달라지는 게 없습니다(4개 언어).
+### New
+- **Settings redraws briefly showing empty or default earbud equalizer, mixer and app list**: last known values are kept and shown at once; the 3 s preset table read removed.
+- **Capture settings merged** into one "Hidden / Auto / Shown" row (Auto = former automatic capture, default).
+- **Earbud equalizer and advanced settings**: ① presets and a **9-band custom** curve (63 Hz–16 kHz, −10 to +10) sent to the buds; ② **noise control with one earbud** (same setting as Samsung's app, confirmed on Buds3 Pro; Buds2 / Buds2 Pro / Buds3 read the same place but only Buds3 Pro was tested). Samsung's gaming mode needs a Samsung codec and is not included (Buds3 Pro didn't answer the command).
+- Unified the Korean spelling of "earbuds".
+- **NVIDIA recording failing "because of Python"**: Liquid Glass "Full" excluded the notch from capture and NVIDIA refused desktop recording (`NVFBC_ERROR_PROTECTED_CONTENT`). Choosing **Shown** under "Notch in screenshots & video" (default then "Hidden") captures the notch and allows recording (frozen background). Capture-mode hotkey can be turned off; NVIDIA's `Alt+F9` detected.
+- **New to-do time picker** inside the notch (± buttons or wheel, 5-minute steps, clear time) instead of the browser's popup.
+- **Week / month view in Agenda**, with past events, arrows, today by month name; default view and week start in settings.
+- **To-do early reminder** 5 / 10 / 15 minutes before (off by default).
+- **Snooze** from the clock button on to-dos and water (default 10 min).
+- **"Apps that notified" list** in Settings › Notifications with per-app switches; only app names and counts are remembered (see `PRIVACY.md`).
+- **"Capture mode notice"** can be turned off.
+- **"Notch border line"** can be turned off with Liquid Glass "Full".
+- Settings window taskbar icon and title now Dalu instead of Python, grouped as Dalu.
+- New app icon as the settings window logo.
 
-- **설치 프로그램: 이미 설치돼 있을 때와 겹쳐 실행할 때**: 이미 설치돼 있으면 묻지 않고 또 설치하지 않고, **업데이트(같은 버전이면 다시 설치) / 제거 / 취소** 중에서 고르게 합니다(이미 설치된 자리에 덮어써서 두 벌이 생기지 않습니다). `Setup.exe -Uninstall` 로 제거할 수도 있습니다. Setup.exe 를 두 번 눌렀거나 제거하는 중에 설치하면 "다른 설치 또는 제거가 이미 진행 중"이라고 알리고 멈춥니다(`-Quiet` 는 묻지 않고 기존처럼 바로 업데이트).
+### Checks made for this release
+- Automatic and visual checks of clipping, overlap and overflow across 4 languages × 12 notch pages and 11 settings pages (only the English overlap above).
+- Animations checked frame by frame: collapse / expand, 11 page transitions, peek, toasts, pills, to-do / water / shelf / volume / plugins.
+- Soft-lock checks: hovering, rapid in/out, right-click menu, to-do input, volume popover, and returning to normal after 160 random actions, including with the real mouse on the notch monitor.
 
-### 공개 전에 고친 것 (부팅 직후 잘림 · 우클릭 메뉴)
-- **재생 소스 버튼("Media Player" 같은 이름표)이 있을 때 긴 곡 제목이 그 밑으로 겹쳐 들어가던 문제**(사용자 제보): 소스가 둘 이상으로 보이면 음악 페이지 오른쪽 위에 소스 버튼이 생기는데, 제목 최대 폭이 그 버튼을 피하지 못했습니다. 이제 버튼의 실제 폭을 재서 제목·가수가 버튼 왼쪽에서 끝나고, 넘치면 …로 줄입니다(소스가 하나뿐이면 예전 폭 그대로).
-- **리퀴드 글래스 '전체'에서 뒤 화면이 멈춘 뒤에 노치를 다시 펼치면 3초 넘게 옛 화면이 비치던 문제**(사용자 제보: 큰 노치를 펼쳤다 접고, 뒤 창의 채팅을 스크롤하고, 다시 펼치면 약 3초 뒤에야 배경이 반영됨): 뒤 화면 그림을 multipart 스트림(`<img>`)으로 보내는데, Chromium 은 한 조각을 '다음 조각이 시작될 때' 비로소 화면에 올려서 마지막으로 바뀐 화면이 다음 프레임(뒤 화면이 또 바뀔 때, 보통 3~8초 뒤)까지 안 보였습니다. 프레임을 연달아 두 번 보내도록 고쳐서, 실제 앱에서 같은 동작을 6번 반복해 지연이 약 3.3초에서 0.4초(펼침 애니메이션 시간)로 줄어든 것을 확인했습니다.
-- **큰 노치를 펼칠 때 가끔 아랫부분이 잘려 보이던 문제**(사용자 제보): 원인 두 가지를 고쳤습니다. ① 스프링 효과로 노치가 목표 높이를 잠깐 넘어서는데, 클릭 영역(창 모양)의 아래쪽 여유가 10px뿐이라 설정 › 애니메이션 › 탄성이 높으면(160%에서 선반 1.7px, 200%에서 최대 7px 시험) 그 부분이 잘렸습니다 → 탄성에 맞춰 여유를 늘립니다(기본 100%에서 약 5px). ② 영역을 바꾸는 호출이 파이썬 쪽에서 순서 없이 동시에 실행될 수 있어, 늦게 도착한 옛(작은) 영역이 최신 영역을 덮어쓸 수 있었습니다 → 호출에 순번을 붙여 옛 호출은 버리고, 하나씩 처리하고, 전환이 끝난 뒤 한 번 더 맞춥니다.
-- **우클릭 메뉴의 "가사 표시 켜기/끄기"를 뺐습니다.** 가사 켜고 끄기는 음악 페이지의 가사 버튼과 설정 › 가사 표시에 그대로 있습니다.
-- **리퀴드 글래스 버튼에 네모 조각이 생기던 문제**(이어버드 모드 버튼 등 여러 탭): 버튼이 나타나는 연출(작게 시작해 커짐) 중에 크기를 재서, 88×41 버튼에 50×24 짜리 유리 필터가 만들어져 그 크기만큼만 굴절되는 네모가 보였습니다(변형은 크기 변화로 잡히지 않아 고쳐지지도 않았습니다). 변형에 영향받지 않는 레이아웃 크기(`offsetWidth/Height`)로 재도록 고쳤습니다.
-- **'캡처·영상 녹화에서 노치 = 표시'에서 리퀴드 글래스가 빈 배경을 비추던 문제**: '표시'는 첫 화면이 오는 즉시 뒤 화면을 정지시키는데, 부팅 직후나 그래픽 드라이버가 준비되기 전이면 그 첫 화면이 빈 화면이라 글래스가 영영 빈 배경을 비췄습니다. 이제 거의 한 가지 색인 빈 화면이면 얼리지 않고 진짜 화면이 올 때까지 기다립니다(8초가 지나도 빈 화면이면 그대로 얼립니다). 설정 설명에도 "표시에서는 노치 뒤 화면이 정지 화면이 된다"는 점과 평소엔 "자동"을 쓰라는 안내를 넣었습니다.
-- **팝업이 떠 있는 동안 탭을 옮기면 내용이 띠 밑으로 올라갔다 내려오던 문제**: 탭 전환 애니메이션이 내용을 아래로 내리는 값(`translate`)까지 덮어써서 생긴 것입니다. 전환 중에도 띠 높이만큼 내려간 상태를 유지하도록 했습니다. 팝업 띠의 글자 윗부분이 잘리던 것(줄 높이 부족)도 고쳤습니다.
-- **음악 페이지의 제목·아티스트가 재생 버튼에 너무 가깝던 것**: 두 줄을 5~6px 위로 올렸습니다.
-- **설정 창에서 빠르게 누르면 씹히거나 한 박자 늦던 문제**(탭 구성뿐 아니라 모든 설정): 세 가지가 겹쳐 있었습니다. ① **매번 화면 전체를 다시 계산**: 값을 하나 바꿀 때마다 모든 행의 글자를 같은 값으로 다시 쓰고, 선택 막대(세그먼트)마다 레이아웃을 읽고(글자를 쓴 직후 읽어서 강제 재계산), 탭 구성은 목록 전체를 다시 만들고, 루트 CSS 변수까지 다시 넣고 있었습니다. 한 번에 50ms(CPU를 4배 느리게 한 환경)까지 걸려서 연달아 누르면 밀렸습니다. 이제 바뀐 것만 고칩니다(같은 글자는 다시 쓰지 않고, 선택값·언어가 같으면 막대 위치를 건드리지 않고, 탭 구성은 순서·숨김·언어가 바뀔 때만 다시 그리고, 설정 창 자신의 값이 바뀔 때만 루트 변수를 갱신). 클릭 처리 121ms → 1~6ms, 전체 다시 그리기 52ms → 0.5ms. ② **노치에 반영되기까지 한 박자**: 값을 140ms 모아서 보낸 뒤 노치가 다음 폴링(최대 200ms)에 가져갔습니다. 토글·선택·버튼은 30ms 뒤 바로 보내고(슬라이더·글자 입력은 그대로 모아서), 저장 직후 노치가 바로 가져가게 했습니다. ③ **저장 요청의 순서 뒤바뀜**: 저장 요청마다 파이썬이 다른 스레드에서 처리해서, 빠르게 연달아 보내면 순서가 뒤바뀌어 마지막 값이 옛 값으로 덮일 수 있었습니다. 이제 한 번에 하나씩 보내고, 보내는 동안 바뀐 값은 모았다가 이어서 보냅니다(같은 키는 마지막 값만 남음). 응답이 제각각 늦는 상황에서 25번 연타해도 동시에 나가는 요청은 1개이고 최종 값이 화면과 같음을 확인했습니다.
-- **이어버드 '사용자 설정' 슬라이더가 한참 뒤에야 반응하던 것**: 원인이 둘이었습니다. ① **곡선을 보낼 때마다 3초를 기다리고 있었습니다.** 곡선 전송(0x89)에는 이어버드가 확인 응답을 보내지 않는데, 응답을 최대 3초(`ACK_TIMEOUT`) 기다린 뒤에야 다음 단계(프리셋 선택)로 넘어갔습니다. 실제 Buds3 Pro 로 재 보니 한 번에 약 3.0초였습니다. 응답을 보내지 않는 메시지라 대기를 0.05초로 줄였고(응답이 오면 바로 끝남), 한 번에 약 0.1초(초당 5회)가 됐습니다. 곡선 12번을 연달아 보내도 마지막 값이 이어버드에서 읽은 값과 일치하고 원래 곡선으로 복원됨을 확인했습니다. ② **손을 놓고 0.35초 뒤에야 한 번 보냈습니다.** 이제 움직이는 동안에도 보냅니다: 한 번에 하나만 보내고, 보내는 동안 바뀐 값은 모았다가 끝나면 가장 최근 값 하나만 이어서 보내며, 보내는 사이에 80ms 간격을 둡니다. 놓으면 기다리지 않고 마지막 값을 바로 보내고, 초기화 버튼도 같습니다. 값이 한 번만 바뀌면 한 번만 보냅니다.
-- **슬림 노치의 넉넉한 마우스 반응 영역이 실제로는 마우스를 받지 못하던 문제**: 노치 화면은 배경(`body`)이 마우스를 무시하고 `.island` 만 켜 두는 구조인데, 슬림에서 선 둘레에 만든 투명 반응 영역(164×14px)에 그 설정이 빠져 있어서, 6px 높이의 선 위에 정확히 올려야만 펼쳐졌습니다. 반응 영역이 마우스를 받도록 고쳤고, 이번에는 이벤트를 직접 보내지 않고 실제 마우스 위치로 확인했습니다(선 옆 60px 위치에서 펼쳐지고, 벗어나면 슬림으로 돌아감).
-- **플러그인 버튼은 플러그인마다 최대 6개**: 동작 타일이 3열×2행이라 7번째부터는 스크롤해야 보였습니다. Spotify는 의미가 약한 "현재 곡 검색"을 빼서 6개(재생/정지 · 이전 · 다음 · 셔플 · 반복 · 열기), 볼륨은 75% 프리셋을 빼서 6개, 앱 열기는 Figma·Epic Games 를 빼서 6개(Slack · Notion · Telegram · Obsidian · VS Code · Teams)가 됐습니다. 사용자가 JSON 으로 만드는 플러그인도 앞의 6개 `actions` 만 쓰고(예전 한도는 24개), 설정 창의 플러그인 만들기 안내에도 적었습니다.
-- **팝업이 사라지는 순간 미디어 플레이어 탭으로 돌아오면 내용이 38px 내려간 채 남던 문제**(가사 버튼을 눌러 팝업이 뜬 상태에서 다른 탭으로 갔다가 팝업이 사라질 때 돌아오는 경우): 알림 띠가 뜰 때 내용을 아래로 내리는 데 `translate` 를 쓰고 있었는데, 탭 전환 애니메이션도 같은 `translate` 를 움직이고 CSS 전환(transition)까지 겹쳐서 타이밍이 맞으면 값이 어긋난 채 남았습니다(앨범 아트·핀·페이지 점은 제자리인데 제목·컨트롤만 내려가고 위에 검은 줄이 보임). 이제 내용을 내리는 데 `margin-top` 을 써서 어떤 애니메이션과도 겹치지 않습니다. 증상(제목·컨트롤이 있는 레이어만 내려가고 앨범 아트·핀·페이지 점은 제자리)이 가리키는 `translate` 겹침을 구조적으로 없앤 것입니다. 개발 환경(헤드리스 브라우저)에서는 이전 방식도 무작위 조작 45회에서 재현되지 않았기 때문에, 실제 화면에서 같은 증상이 다시 나오는지는 확인이 필요합니다. 만일을 위해 알림 띠의 상태가 어긋난 채 남으면 1초 안에 바로잡는 안전장치도 넣었습니다.
-- **알림 모양을 하나로 통일**: 노치가 접혀 있을 때의 알림(곡 바뀜·볼륨·문구 등)은 예쁜 알약(peek)이었는데, 펼쳐져 있을 때는 아래에 작은 회색 말풍선이 따로 떠서 일관성이 없었습니다. 이제 펼쳐져 있을 때도 같은 모양(아이콘 + 제목 + 보조 글 + 막대, 또는 가운데 글)이 **노치 맨 위 띠**로 뜹니다. 띠가 뜨면 큰 노치 높이가 38px 늘어나고(스프링) 기존 내용(앨범 아트·컨트롤·페이지 점·핀 버튼)이 그만큼 아래로 내려가며, 시간이 지나면 원래대로 돌아옵니다. 볼륨처럼 같은 알림이 계속 갱신될 때는 띠가 새로 뜨지 않고 값만 바뀝니다. 앨범색/페이지 빛은 띠 뒤까지 이어져 띠만 검은 줄로 보이지 않습니다. 이를 위해 노치 창 높이를 200px 에서 240px 로 늘렸습니다.
-- **큰 노치가 접힐 때 모서리 곡률이 어긋나던 문제**: 접힌 상태로 들어가는 전환에서 모서리 반지름(`--r`)이 전환 목록에서 빠져 있어, 윤곽선·유리 바탕은 새 값(예: 슬림 4px)으로 즉시 바뀌고 실제 모서리만 천천히 따라가서 접히는 도중 아래 모서리가 각져 보였습니다. 반지름도 같이 전환하도록 고쳤습니다(프레임을 시간별로 확인).
-- **우클릭 메뉴가 열려 있는 동안 몇 초 뒤 아랫부분이 잘리던 문제**(새 기능을 넣는 중에 생긴 것): 메뉴는 기본 창보다 커서 창 높이를 일부러 키우는데, 새로 넣은 "창 크기 자가 복구"(3초마다 확인)가 그것을 잘못된 크기로 보고 원래 높이로 되돌렸습니다. 메뉴가 열려 있는 동안에는 높이를 확인하지 않도록 고쳤습니다(폭은 계속 확인).
-- **PC를 켜자마자 자동 실행됐을 때 노치 아래쪽이 잘려 보이던 문제**: 화면 배율(DPI)을 "물리 화면 폭 ÷ pywebview 가 알려 주는 주 화면 폭"으로 구하고 있었는데, 부팅 직후에는 모니터 번호·목록이 흔들리는 동안 이 값이 1.5 와 1.0 사이를 오갔습니다(`app.log` 에서 같은 모니터인데 창 위치 x=1365 → 1550 으로 바뀐 것으로 확인). 150% 배율에서 창이 100% 크기로 만들어지면 CSS 화면 높이가 133px 로 줄어 노치(140px, 탭 독이 열리면 163px) 아래가 잘렸습니다. 이제 프로세스 내내 변하지 않는 시스템 DPI(`GetDpiForSystem`)로 배율을 구하고, 모니터 비교에 모니터별 DPI(`GetDpiForMonitor`)도 넣었으며, 감시 스레드가 3초마다 **창의 실제 크기가 기대 크기와 같은지** 확인해 다르면 스스로 다시 맞춥니다.
-
-### 공개 전 최종 점검에서 고친 것
-- **배포본에 개발 PC의 사용자 경로와 옛 이름이 한 곳 섞여 들어가던 문제**: 개발용 파이썬의 pywebview 에 진단용으로 남아 있던 디버그 기록 코드(옛 이름이 들어간 내 PC 경로)가 `runtime` 에 그대로 복사되고 있었습니다. 배포본에서 그 코드를 빼고, 빌드할 때 `app` + `runtime` 전체 텍스트 파일에 이 PC의 사용자 경로·옛 이름이 있으면 빌드를 멈추는 검사를 넣었습니다.
-- **중국어·일본어 설정 창에서 "노치를 띄울 모니터"의 첫 버튼이 영어 "Primary"로 남아 있던 것**을 번역했습니다(主显示器 / メインモニター).
-- **설정 정리**: ① "노치를 화면 가운데로" 버튼을 없앴습니다(노치는 항상 자동으로 가운데에 놓여서 쓸 일이 없습니다). ② "알림 표시 시간"이 퍼센트(100%)로 나오던 것을 초 단위(기본 3.2초)로 바꿨습니다(다른 알림도 같은 비율로 늘고 줄어듭니다. 설정 키 `peekTime` → `peekDur`). ③ "캡처·영상 녹화에서 노치" 설명을 4줄로 줄였습니다. ④ "작은 노치에서 시계 표시"가 보조 노치 아래에 있던 것을 "작은 노치" 바로 아래로 옮겼습니다. ⑤ "페이지 전환"에 "밀면서 전환"과 "페이드"의 차이를 설명하는 문구를 붙였습니다. ⑥ 이어버드 설정에서 값을 바꿀 때마다 나오던 "적용했어요" 문구를 없앴습니다(실패했을 때의 안내는 그대로입니다).
-- **탭 아이콘이 점으로 접힐 때 노치 아래쪽이 잘려 보이던 문제**: 독이 닫힐 때 창을 자르는 클릭 영역을 노치가 줄어들기도 전에 바로 줄이고 있었습니다. 다른 크기 변화와 같이 "커질 때는 즉시, 줄어들 때는 애니메이션이 끝난 뒤"로 고쳤습니다.
-- **페이지 점에 마우스를 올리면 탭 아이콘으로 바뀝니다**: 휠로 탭을 넘길 수 있다는 걸 모르는 사용자가 많아서, 노치 아래의 작은 점 위에 마우스를 잠깐(0.13초) 올려 두면 점이 20px 아이콘 버튼으로 바뀌고 노치 아래쪽이 23px 늘어납니다(아이콘 위에 올려 두면 이름이 뜹니다). 아이콘을 누르면 해당 탭으로 가고, 마우스를 치우면 다시 점으로 돌아갑니다. 설정 › 펼침/접힘에서 끌 수 있고, 나타나기까지의 시간(기본 130ms, `tabDockDelay`)·사라지기까지의 시간(기본 260ms, `tabDockLeave`)·아이콘 위아래 여백(기본 10px, `tabDockMargin`)을 바꿀 수 있습니다. 아이콘 위쪽(내용과의 간격)과 아래쪽(노치 끝과의 간격)이 같은 여백이 되도록 노치 아래가 늘어나며(20 + 2×여백 − 17px, 기본 23px), 보통 페이지의 내용이 노치 아래 끝에서 14~22px 위에서 끝나는 것을 기준으로 맞춥니다.
-- **라이선스를 PolyForm Noncommercial 1.0.0 으로 정했습니다**: 개인적으로 쓰고 고치는 것은 자유이고 판매 등 상업적 이용은 허용되지 않습니다. "Dalu" 이름과 아이콘은 라이선스에 포함되지 않으며(`TRADEMARK.md`), 공식 배포처와 SHA-256 확인 방법은 `SECURITY.md` 에 적었습니다. 소스 파일마다 라이선스·저작권 머리말(SPDX)을 넣었습니다.
-- **중국어·일본어 화면 점검**: 설정 창 11개 페이지와 노치 11개 페이지, 알림 문구를 4개 언어로 모두 렌더링해 번역 누락·글자 잘림을 확인했습니다. 캡처 모드 알림의 **아이콘이 비어 있던 것**(노치용 아이콘 표에 빠져 있었음)을 고치고, 일본어 "アクティブノイズキャンセリング"가 단어 중간에서 줄바꿈되던 것을 "ノイズキャンセル"로, 일본어·영어에서 "…"로 잘리던 캡처 모드 알림 문구를 짧게 고쳤습니다.
-- **설정 전체 점검**: 모든 설정(116개)이 실제로 값을 읽는지, 설명이 맞는지, 겹치는 항목이 없는지 확인해 고쳤습니다.
-  - **"알림 표시 시간"이 곡이 바뀔 때 나오는 알림과 문구 알림에는 적용되지 않던 문제**를 고쳤습니다(이제 모든 접힌 상태 알림에 같게 적용).
-  - **"24시간제"를 끄면 시계만 12시간제가 되고 할 일·일정의 시각은 24시간제로 남던 문제**를 고쳤습니다.
-  - 이어버드 탭의 알림 토글 3개가 알림 탭과 **같은 설정을 두 번 보여 주고 있어서** 한 곳(알림 탭)으로 합쳤습니다. 충전 중지 경고가 "충전 상태·경고 항상 받기"가 꺼져 있어도 켜진 것처럼 보이던 것도 고쳤습니다.
-  - 오래된 설명을 고쳤습니다: 리퀴드 글래스 "전체"(캡처에 노치가 안 찍힌다고만 적혀 있던 것), 전체화면 동작(숨기기/그대로 설명 빠짐), "충전 상태·경고 항상 받기"(이퀄라이저 등도 연결이 필요함), "알림을 무시할 앱"(아래 목록과 같은 값임), 남아 있던 "버즈" 표기.
-  - 설정 창을 연 채로 언어를 바꾸면 창 제목(작업 표시줄)이 이전 언어로 남던 것을 고쳤습니다.
-- **펼친 노치 둘레에 밝은 반투명 띠(유리판처럼 보이는)가 간헐적으로 남던 문제**: 모든 탭에서, 펼쳐져 있을 때만 생겼습니다. 앱 화면 안쪽(웹 캡처)에는 보이지 않고 실제 화면에만 보여서 한참 못 잡았습니다. 실제 앱에서 요소를 하나씩 끄며 확인한 결과 범인은 노치 테두리선(`.rimring`)이었고, 선의 크기·모양 잘림·변수 값은 매 순간 맞는데 GPU 합성 단계에서 모양 잘림만 가끔 틀리게 그려지는 문제였습니다. 테두리선을 독립된 합성 층으로 분리(`will-change`)해서 사라졌습니다.
-- **노치를 펼쳤다 접을 때 왼쪽 알림 동그라미가 이상하게 나오던 문제**: 음악이 없을 때(시계가 보이는 접힌 상태)는 큰 노치가 다 줄어들기도 전에 알림 동그라미가 먼저 떠서, 큰 노치와 물줄기 사이가 끊겨 보였습니다. 음악이 있을 때만 "다 줄어든 뒤에 나온다"는 기다림이 걸려 있었고, 음악이 없는 상태에는 빠져 있던 것을 고쳤습니다. 왼쪽 동그라미 혼자일 때 필요 없이 1.5초를 더 기다리던 것도 없앴습니다. (펼침·접힘을 길이를 달리해 반복하는 검사와 프레임 확인을 했습니다.)
-- **노치가 펼쳐질 때 "⇄ Cider"(재생 소스 전환) 버튼이 잠깐 번쩍 보이던 문제**: 볼륨·소스 버튼을 서서히 나타나게 하는 등장 연출이 소스가 하나뿐일 때 투명하게 숨어 있어야 할 소스 버튼에도 걸려서, 연출이 숨김을 덮어쓰고 약 0.4초 동안 보였다 사라졌습니다. 소스 버튼은 켜져 있을 때만 연출을 걸도록 고쳤고, 모든 페이지에서 같은 종류(평소엔 투명한데 연출이 걸리는 요소)가 더 없는지 검사했습니다. 또 다른 앱의 미디어 세션이 순간적으로 잡혔다 사라져도 버튼이 켜지지 않도록, 소스가 둘 이상인 상태가 1.2초 넘게 이어질 때만 켜고, 어떤 앱이 둘째 소스로 잡히는지 `app.log` 의 "Media sources" 줄에 남깁니다.
-- **클립보드 목록이 한 줄로 겹쳐 보이던 문제**: 항목의 클래스 이름(`clip`)이 노치 본체 틀의 이름과 같아서, 항목이 전부 같은 자리에 겹쳐 그려졌습니다. 이름을 바꿔 고쳤습니다(점검에서 4개 언어 모두에서 확인).
-- **입력창이 열린 채 떠나면 노치가 계속 안 접히던 문제(소프트락)**: 할 일 입력창에 커서가 있으면 마우스를 떼도 노치가 접히지 않고 계속 화면을 가렸습니다. 이제 창이 포커스를 잃거나 15초 동안 입력이 없으면 입력창을 닫고 접습니다. 접힌 뒤 다시 펼쳤을 때 입력창이 그대로 남아 있던 것도 함께 고쳤습니다.
-- **클릭 투과 모드가 아무 일도 하지 않던 문제**: 창 전체가 클릭을 통과시키는 속성을 함께 걸어야 해서 고쳤습니다. 켜면 해제 방법(노치 위에서 Ctrl)이 안내됩니다.
-- **음악 페이지의 볼륨 버튼이 보이지 않던 문제**와, 노치가 커지는 동안 볼륨·소스 버튼이 먼저 튀어나와 보이던 문제: 아이콘을 시작할 때 그리고, 다른 요소들처럼 함께 서서히 나타납니다.
-- **페이지를 열 때 목록(클립보드·일정·바로가기·플러그인) 항목의 등장 연출이 사라지던 문제**: 데이터가 늦게 도착해 목록이 다시 그려지면 연출이 날아갔습니다. 새로 그려진 항목에도 같은 연출을 겁니다. 물 마시기 페이지의 시간 눈금도 함께 나타납니다.
-- **영어에서 물 마시기 페이지의 "Settings" 버튼이 시간 눈금("09")을 가리던 문제**: 설정 버튼을 아이콘만 남겼습니다(이름은 마우스를 올리면 보입니다).
-- **파일 선반 카드가 호버할 때 위쪽과 삭제(×) 버튼이 잘리던 문제**를 고쳤습니다.
-- 한국어에서 두 줄로 나뉘는 버튼 글자가 단어 중간(예: "캔/슬링")에서 끊기지 않고 띄어쓰기에서 나뉩니다.
-
-### 새로 들어간 것
-- **설정 창을 다시 그릴 때(탭 이동, 언어 바꿈) 이어버드 이퀄라이저·스위치, 볼륨 믹서, 알림 앱 목록이 잠깐 비거나 초기값으로 보이던 문제**: 이 값들은 몇 초마다 읽어 오기 때문에 새로 그려지는 동안 비어 보였습니다. 마지막으로 알던 값을 기억했다가 바로 보여 주고, 이어버드의 9밴드 곡선도 앱이 기억해 둡니다(저장된 설정이 바뀐 것은 아니었습니다). 이어버드 프리셋 표를 읽는 데 걸리던 약 3초도 없앴습니다.
-- **캡처 설정을 하나로 합쳤습니다**: "스크린샷·녹화 때 자동으로 노치 보이기"(켬/끔)와 "캡처·영상 녹화에서 노치"(가리기/표시)가 겹쳐서, "가리기 / 자동 / 표시" 한 줄로 정리했습니다. "자동"이 예전의 자동 캡처 모드와 같고 기본값입니다.
-- **이어버드 이퀄라이저와 고급 설정**(설정 › 이어버드): ① 이퀄라이저 프리셋(일반 / 베이스 부스트 / 소프트 / 다이내믹 / 클리어 / 트레블 부스트)과 **9밴드 사용자 설정**(63 Hz ~ 16 kHz, 밴드마다 -10 ~ +10, 슬라이더를 놓으면 바로 적용)을 이어버드에 직접 보냅니다. 이어버드가 알려 주는 현재 값을 따라갑니다. ② **한쪽만 끼고도 소음 제어**를 켜고 끌 수 있습니다. 삼성 Galaxy Buds 앱과 같은 이어버드 설정이고 Galaxy Buds3 Pro에서 켜고 끄며 확인했습니다(Buds2·Buds2 Pro·Buds3 계열도 같은 위치를 읽지만 직접 확인한 것은 Buds3 Pro뿐입니다). 삼성의 게이밍 모드(저지연)는 삼성 전용 코덱이 필요해 Windows에서는 쓸 수 없어서 넣지 않았습니다(Buds3 Pro는 해당 명령에 응답하지 않는 것을 확인했습니다). 노치 화면은 그대로이고 모드 전환만 노치에서 합니다.
-- 한국어 표기를 "이어버즈"에서 "이어버드"로 통일했습니다(제품명 "갤럭시 버즈"는 그대로).
-- **NVIDIA 녹화가 "Python 때문에" 안 되던 문제**: 리퀴드 글래스 "전체"는 노치 창을 화면 캡처에서 빼 두는데, NVIDIA 녹화는 그런 창을 보호된 콘텐츠로 보고 바탕화면 녹화를 거부합니다(로그: `NVFBC_ERROR_PROTECTED_CONTENT`). **설정 › 모양·동작 › 노치 리퀴드 글래스 › "캡처·영상 녹화에서 노치"(가리기 / 자동 / 표시, 기본 자동)를 "표시"로 바꾸면** 노치가 스크린샷·녹화에 찍히고 NVIDIA 녹화도 됩니다(대신 노치 유리 뒤 화면은 정지 화면). 기본은 "가리기"입니다. 캡처 모드 단축키(`Ctrl+Alt+P`)는 켜고 끌 수 있게 바꿨고, NVIDIA 녹화 단축키 `Alt+F9`도 알아챕니다.
-- **할 일 시간 고르기**를 새로 만들었습니다: 브라우저 기본 시간 입력창(노치 밖으로 삐져나오는 회색 팝업) 대신, 노치 안에서 시·분을 ±버튼이나 마우스 휠로 고르는 선택기입니다(분은 5분 단위, "시간 지우기" 가능).
-- **일정 탭의 주 / 월 보기**: 일정 페이지 위쪽의 "목록 · 주 · 월"로 바꿉니다. 주 보기는 7일 띠, 월 보기는 달력 칸과 고른 날의 일정을 보여 주고(월 보기에서는 노치가 조금 커집니다), 지난 날의 일정도 볼 수 있습니다. 화살표로 이전/다음, 달 이름을 누르면 오늘로 돌아옵니다. 설정 › 클립보드·일정에서 기본 보기와 "한 주의 시작(일/월요일)"을 정합니다.
-- **할 일 마감 미리 알림**: 설정 › 집중·물·할 일 › 할 일 › "마감 미리 알림"에서 마감 5/10/15분 전에 한 번 먼저 알립니다(기본은 끔).
-- **알림 미루기**: 할 일 줄에 마우스를 올리면 나오는 시계 버튼, 물 마시기 페이지의 시계 버튼으로 알림을 설정한 시간(기본 10분, 설정 › "미루기 시간") 뒤로 미룹니다. 시간이 되면 한 번 더 알립니다.
-- **설정 › 알림 › "알림을 보낸 앱"**: 윈도우 알림을 한 번이라도 보낸 앱이 자동으로 목록에 모이고, 앱마다 스위치로 켜고 끕니다(끄면 그 앱의 알림은 동그라미로 알리지 않습니다). 이름을 직접 쓰지 않아도 되고, 아래 "알림을 무시할 앱" 입력칸과 같은 값을 함께 씁니다. 앱 이름과 횟수만 이 PC 에 기억하고 알림 제목·내용은 읽지 않습니다(`PRIVACY.md` 에 적었습니다).
-- **설정 › 알림 › "캡처 모드 안내"**: 스크린샷·녹화 캡처 모드를 켤 때 나오는 안내를 끌 수 있습니다.
-- **설정 › 모양·동작 › "노치 테두리 선"**: 리퀴드 글래스 "전체"에서 노치 둘레를 도는 밝은 선을 끌 수 있습니다(기본은 켜짐, 4개 언어).
-- **설정 창의 작업 표시줄 아이콘**이 파이썬 로고로 보이던 것을 Dalu 앱 아이콘으로 바꾸고, 창 제목도 언어별 "Dalu 설정"으로 했습니다. 작업 표시줄이 이 프로그램을 python 이 아니라 Dalu 로 묶어 보여 줍니다.
-- 설정 창 왼쪽 위의 로고를 예전의 검은 노치 모양(눈처럼 보이던 점 포함)에서 새 앱 아이콘(밤하늘 + 노치 + 초승달)으로 바꿨습니다.
-
-### 이번에 한 점검
-- 4개 언어(한국어·English·简体中文·日本語) × 노치의 모든 페이지 12개와 설정 창의 모든 페이지 11개에서 글자 잘림·겹침·가장자리 넘침을 자동 검사하고 눈으로 확인했습니다(위 영어 겹침 1건 외에는 없음).
-- 접힘↔펼침, 페이지 전환 11쌍, 알림(peek)·토스트·보조 노치(물방울)·할 일/물/선반/볼륨/플러그인 동작의 애니메이션을 멈추고 한 프레임씩 확인했습니다.
-- 소프트락 점검: 마우스를 올렸다 내리기, 빠른 들락날락, 우클릭 메뉴(바깥 클릭·Esc), 할 일 입력창(Esc), 볼륨 팝오버, 무작위 조작 160회 뒤에도 평상시(접힘)로 돌아오는지 확인했습니다. 노치가 있는 모니터에서 실제 마우스로도 확인했습니다.
-
-### 이 버전에 들어 있는 기능
-- 음악(Cider, Windows 미디어 컨트롤 앱): 단어 싱크 가사, 재생 컨트롤, 볼륨, 앨범 색·유리 테마, 리퀴드 글래스.
-- 집중·생활: 포모도로, 타이머·스톱워치, 물 마시기, 할 일, 일정(.ics), 클립보드 기록(선택), 파일 선반, 바로가기, 플러그인.
-- 시스템 알림(볼륨·밝기·Caps Lock·입력 언어·충전기·네트워크·헤드폰·이어버드), 윈도우 알림 동그라미, 보조 노치(물방울), 삼성 이어버드 배터리·노이즈 컨트롤.
-- 4개 언어, 설치 프로그램(Setup.exe)과 포터블 zip, 개인정보 안내(`PRIVACY.md`).
+### Features in this version
+- Music (Cider, Windows media control apps): word-synced lyrics, controls, volume, album-colour and glass themes, Liquid Glass.
+- Focus and daily life: Pomodoro, timer / stopwatch, water, to-dos, agenda (.ics), clipboard history (optional), file shelf, shortcuts, plugins.
+- System notices (volume, brightness, Caps Lock, input language, charger, network, headphones, earbuds), Windows notification dot, satellite pills, Samsung earbud battery and noise control.
+- 4 languages, installer (Setup.exe) and portable zip, privacy notice (`PRIVACY.md`).
 
 ---
-## 공개 전 개발 기록 (내부 번호 1.x ~ 1.9.0)
+## Pre-release development history (internal numbers 1.x – 1.9.0)
 
 ## 1.9.0
-### 아이콘
-- **새 앱 아이콘**: 밤하늘 색 바탕 위에 노치가 매달려 있고 그 아래 초승달(달 = 달루)이 뜬 그림입니다. 트레이 아이콘과 설치 파일 아이콘이 같은 그림입니다.
-- 중국어에서 "灵动岛"(Apple 용어)로 부르던 곳을 "刘海"(노치)로 바꿨습니다.
-- **배포 문서**: `PRIVACY.md`(무엇이 PC 밖으로 나가는지, 4개 언어)를 추가하고, README 에 "비공식 프로젝트·상표" 안내를 넣었습니다. 설치 안내(`INSTALL.md`)에 SmartScreen 경고 대처와 SHA-256 확인 방법을 4개 언어로 적었고, 빌드 때 `Dalu-<버전>-SHA256.txt` 가 함께 만들어집니다. LICENSE 의 저작권 표기를 "Dalu authors"로 바꿨습니다.
+### Icon
+- **New app icon**: a notch hanging against a night sky with a crescent moon below (moon = "dal" in Korean). Tray and installer use the same picture.
+- Chinese text that used Apple's term "灵动岛" now says "刘海" (notch).
+- **Release documents**: added `PRIVACY.md` (4 languages) and an "unofficial project / trademarks" note in the README; `INSTALL.md` explains the SmartScreen warning and SHA-256 check in 4 languages; the build writes `Dalu-<version>-SHA256.txt`. LICENSE copyright is "Dalu authors".
 
-### 추가
-- **4개 언어 지원: 한국어 · English · 简体中文 · 日本語.** 노치 화면, 설정 창, 플러그인(이름·설명·버튼·상태), 알림, 트레이 메뉴, 설치 프로그램 안내 문구가 모두 번역됩니다. 처음 실행하면 윈도우 표시 언어를 따르고(한국어/중국어/일본어가 아니면 English), 설정 › 일반 › 언어 또는 노치를 우클릭한 메뉴의 "언어"(누르면 다음 언어로)로 바꿉니다. 언어별 글꼴(중국어: 微软雅黑, 일본어: 游ゴシック)을 쓰고, 슬라이더 값의 단위(분·초 등)도 언어에 맞게 표시합니다. 번역이 빠진 문구는 영어로 보입니다. 새 문구를 추가할 때는 `i18n_cjk.js` 에도 중·일 문구를 넣어 주세요.
-- **윈도우 알림 동그라미: "알림을 무시할 앱"** — 알림이 잦은 앱(브라우저, 메신저 등)을 쉼표로 적어 두면 그 앱의 알림은 동그라미로 알리지 않습니다(앱 이름의 일부만 써도 됩니다).
+### Added
+- **4 languages: Korean, English, Simplified Chinese, Japanese** across the notch, settings, plugins, notices, tray and installer. First run follows the Windows language (English otherwise); change in Settings or the right-click menu. Per-language fonts and slider units; missing text shows English. Add new text to `i18n_cjk.js` too.
+- **"Apps to ignore"** for the notification dot (comma separated, partial names allowed).
 
-### 변경
-- **설정 정리**: ① "모든 애니메이션 끄기" 토글을 없앴습니다(프리셋 "끔"과 같은 기능이라 하나로 합쳤습니다. 이미 "끔"으로 둔 설정은 그대로입니다). ② 캡처 모드 설명에 단축키가 `Ctrl+Alt+P` 로 박혀 있던 것을 "단축키로도 켤 수 있어요"로 고쳤습니다(단축키는 바꿀 수 있습니다). ③ 윈도우 알림 설명을 줄였습니다. ④ 설명이 없던 항목(둘 다 재생 중일 때 우선순위, 접힘 지연, 일시정지 후 시계로 돌아가기)에 설명을 달았습니다.
-- 웹 바로가기 플러그인의 "네이버"·"캘린더", 런처의 "자주 쓰는 것"(메모장 등)이 한국어로만 나오던 것을 언어별로 나오게 했습니다. 제목 없는 일정의 "(제목 없음)"도 언어별로 나옵니다.
-- 플러그인 JSON 에서 `name`/`desc`/`label` 에 `zh`, `ja` 문구를 줄 수 있습니다(생략하면 영어).
-- 소리 출력 장치 이름에 중국어·일본어 이어폰/헤드폰 이름도 알아봅니다.
+### Changed
+- **Settings cleanup**: removed "Turn off all animations" (same as the "Off" preset), fixed a hard-coded hotkey in the capture description, shortened the notification description, added missing descriptions.
+- Web shortcut names, launcher suggestions and "(No title)" events are localized.
+- Plugin JSON accepts `zh` and `ja` for `name` / `desc` / `label` (English if omitted).
+- Chinese / Japanese earphone and headphone device names are recognised.
 
-### 수정
-- **"클릭 투과"가 아무 일도 하지 않던 문제**: 창에 `WS_EX_TRANSPARENT` 만 걸었는데, 이것만으로는 최상위 창이 마우스를 그대로 받습니다(레이어드 스타일과 함께여야 창 전체가 클릭을 아래 창으로 흘려보냅니다). 이제 둘을 같이 걸어서 노치 위 클릭이 실제로 뒤의 창으로 통과합니다. 켜면 알림창에 해제 방법(노치 위에서 Ctrl)이 같이 나옵니다.
-- **파일 선반 카드가 호버할 때 위쪽과 삭제(×) 버튼이 잘리던 문제**: 카드가 위로 떠오르고 × 버튼이 모서리 밖으로 나오는데 가로 스크롤 영역이 그 부분을 잘랐습니다. 영역을 넓히고 같은 만큼 안쪽 여백을 둬서(카드 자리는 그대로) 잘리지 않습니다.
-- **음악 페이지의 볼륨 버튼이 보이지 않던 문제**: 아이콘이 볼륨을 한 번 만지기 전까지 그려지지 않았습니다. 이제 앱을 켜자마자, 그리고 음악·가사 페이지로 들어갈 때마다 현재 마스터 볼륨(음소거 포함)에 맞는 아이콘을 그립니다.
+### Fixed
+- **"Click-through" doing nothing**: `WS_EX_TRANSPARENT` alone isn't enough; combined with the layered style so clicks pass through. A notice explains how to turn it off (Ctrl over the notch).
+- File shelf cards and × clipped on hover (area enlarged with matching padding).
+- Music page volume button invisible until volume was touched.
 
 ## 1.8.11
-### 수정
-- **음악 패널(과 다른 페이지)에서 가끔 가장자리가 직각 사각형으로 보이던 진짜 원인을 고쳤습니다.** 리퀴드 글래스 렌즈 필터의 id 를 '캐시 크기'로 만들었는데, 임시 필터를 치우는 정리(gc) 뒤에는 모양이 다른 필터(모서리 반지름이 0 인 것 포함)가 같은 id 를 받았습니다. id 가 겹치면 브라우저가 먼저 만든 필터를 써서, 반지름 0 인 직각 렌즈가 쓰일 때 가장자리 굴절 띠가 직각으로 보였습니다(전환 순서에 따라 가끔 발생). 이제 id 번호를 계속 늘려 절대 겹치지 않습니다. (1.8.10 의 틀 반지름 복구도 필요했지만 이것이 근본 원인입니다.)
-- **플러그인의 연결 표시 점(불빛)**: 연결 상태가 의미 없는 플러그인(볼륨, 시스템, 웹 바로가기 등)에서는 점 자체를 없앴습니다(전에는 꺼진 회색 점이 남았습니다). 연결 상태가 있는 플러그인(Cider, Spotify, Discord, Apple Music, 브라우저 미디어)에서만 점이 보이고, 연결되면 초록, 아니면 회색입니다.
+### Fixed
+- **Fixed the real cause of the music panel (and other pages) sometimes showing square edges.** Liquid Glass lens filter ids were built from the cache size, so after cleaning up temporary filters (gc) a differently shaped filter (including one with corner radius 0) got the same id. With duplicate ids the browser uses the first filter, so when a radius-0 square lens was used the edge refraction band looked square (sometimes, depending on the order of transitions). Ids now only increase and never collide. (Restoring the frame radius in 1.8.10 was needed too, but this was the root cause.)
+- **Plugin connection dots**: plugins where connection means nothing (volume, system, web shortcuts and so on) no longer have a dot (a grey off dot used to remain). Only plugins with a connection state (Cider, Spotify, Discord, Apple Music, browser media) show it: green when connected, grey otherwise.
 
 ## 1.8.10
-### 수정
-- **음악 패널에 들어갈 때 가끔 가장자리가 사각형으로 보이던 문제**: 리퀴드 글래스 렌즈가 크기에 맞게 다시 걸릴 때 모서리 반지름을 노치 틀에서 읽는데, 1.8.9 에서 그 값이 0 으로 되어 있어 가장자리 굴절 띠가 직각 모양으로 만들어졌습니다. 반지름을 되돌렸습니다.
-- **플러그인(와 런처) 버튼이 커지며 나타날 때 스크롤 영역 경계에 잘리던 문제**: 스프링으로 살짝 커졌다 돌아오는 동안 버튼이 영역을 최대 약 3px 넘어가 가장자리가 잘렸습니다. 영역을 사방 8px 넓히고 같은 만큼 안쪽 여백을 둬서(버튼 자리는 그대로) 잘리지 않습니다.
-- **플러그인의 초록불(연결됨 표시)**: 이제 연결 상태가 의미 있는 플러그인(Cider, Spotify, Discord, Apple Music, 브라우저 미디어)만, 실제로 연결돼 있을 때 켜집니다. 볼륨·시스템·웹 바로가기처럼 연결이 필요 없는 플러그인에는 초록불이 없고, 예전에는 켜져 있던 'Cider가 꺼져 있어요' 같은 연결 안 됨 상태에서도 켜지지 않습니다(상태 문구는 그대로 보입니다).
+### Fixed
+- **Square edges sometimes seen when entering the music panel**: when the Liquid Glass lens was reapplied for a new size it read the corner radius from the notch frame, which 1.8.9 had set to 0, so the edge refraction band became square. Restored the radius.
+- **Plugin (and launcher) buttons clipped at the scroll area edge while growing in**: during the spring they exceeded the area by up to about 3px. The area is 8px wider on all sides with the same padding (button positions unchanged).
+- **Plugin green light (connected)**: now only for plugins where connection matters (Cider, Spotify, Discord, Apple Music, browser media) and only when actually connected. Plugins needing no connection have none, and "not connected" states such as "Cider is not running" no longer light it (the status text is still shown).
 
 ## 1.8.9
-### 수정
-- **큰 노치의 내용이 테두리 선 바깥으로 1px 정도 삐져나와 보이던 문제**(모든 탭, 접힌 상태 포함)와 **펼침·접힘·흔들림 도중 귀 쪽 선이 일그러지거나 얇아지거나 사라지던 문제**를 구조부터 고쳤습니다.
-  - 노치 내용을 자르는 모양과 테두리 선을 같은 경로(CSS `shape()`)에서 만듭니다. 반올림 없이 소수 좌표 그대로 그려서 내용의 가장자리와 선의 바깥 가장자리가 항상 같은 곳이고(삐져나옴 없음), 선 두께가 일정하며(150% 배율에서 2칸), 귀 곡선·옆면·아래 모서리가 한 경로라 끊김이 없습니다. 아래쪽 선의 밝기도 모서리 곡선을 따라 옆면 색으로 부드럽게 풀립니다(모서리 이음새가 눈에 띄던 것).
-  - 안쪽 기준점이 움직이는 동안 최대 1px 밀리던 원인(귀 자리를 확보하려던 투명 `border` 두께가 정수 물리 픽셀로 내림되던 것)을 없앴습니다. 완전히 펼쳐졌을 때만 맞던 이유입니다.
-  - 구버전 WebView(Chromium 135 미만, `shape()` 미지원)에서는 이전 방식으로 자동 대체됩니다.
-- **작은 노치가 있을 때 큰 노치를 펼치면 귀 아래 옆면 선이 잘려 보이던 문제, 작은 노치에 의해 큰 노치가 좌우로 흔들릴 때 양옆 선이 잘려 보이던 문제**: 보조 노치용 물줄기 구멍이 펼치는 중에도, 물줄기가 끊어진 뒤에도, 부푼 덩어리가 양쪽에서 번갈아 생길 때도 선을 비웠습니다. 이제 접힌 상태에서 물줄기가 실제로 이어져 있는 동안, 그 폭에만 비우고(귀 곡선 위쪽은 그대로) 펼치는 중에는 열지 않습니다.
+### Fixed
+- **The large notch's content sticking out about 1px beyond the border** (all tabs, collapsed too) and **the ear-side line distorting, thinning or disappearing during expanding, collapsing and wobbling**, fixed structurally.
+  - The shape that clips the content and the border line are made from the same path (CSS `shape()`). Drawn with fractional coordinates without rounding, so the content edge and the outer edge of the line always coincide, the thickness is constant (2 pixels at 150% scale) and the ear curve, side and bottom corner are one unbroken path. The bottom line's brightness also fades into the side colour along the corner (the seam used to show).
+  - Removed the cause of the inner reference point shifting up to 1px while moving (the transparent `border` that reserved the ear area was rounded down to whole physical pixels). That is why it matched only when fully expanded.
+  - Older WebView (Chromium below 135, no `shape()`) falls back to the old way.
+- **Side lines under the ears appearing cut when expanding with a satellite pill, and both sides appearing cut when the pill made the notch wobble**: the neck hole for the pill removed the line while expanding, after the neck had snapped, and when bulges appeared on alternate sides. Now it opens only while the neck is actually connected in the collapsed state, only as wide as the neck (above the ear curve unchanged), and not while expanding.
 
 ## 1.8.8
-### 수정
-- **노치가 펼쳐지고 접히는 도중, 그리고 보조 노치(물방울)가 나오며 좌우로 흔들릴 때 귀 쪽 테두리 선이 큰 노치와 안 맞던 문제**를 고쳤습니다. 완전히 펼쳐진 뒤에만 맞던 이유는 아래와 같습니다.
-  - 테두리 선을 마스크 조각으로 그리던 방식은 노치 폭·귀 크기가 소수일 때(움직이는 동안) 조각마다 따로 반올림되어 선 두께가 좌우로 1~3칸씩 흔들리고, 마스크가 선의 바깥 한 칸을 깎았습니다. 선을 상자 그림자(inset)와 테두리로 그리도록 바꿔서 두께가 일정하고(화면 배율에 맞춘 정수 물리 픽셀), 귀 곡선이 옆면 선에 접하며 이어집니다. 모양을 자르는 마스크는 선보다 1px 바깥까지 넓게 잘라 선이 깎이지 않습니다.
-  - 보조 노치가 움직이는 동안 옆면 선만 흐리게 하던 처리를 없앴습니다(귀 곡선은 그대로라 둘이 따로 보였습니다). 물줄기가 붙는 쪽 옆면에서 선을 비우는 동작은 그대로입니다.
-- 화면 배율 100%/125%/150%/200% 에서 펼침·접힘 전 구간과 소수 픽셀 흔들림(0.25~4.2px)을 프레임 단위로 재서 좌우 선 두께와 귀 곡선-옆면 선의 어긋남이 일정한 것을 확인했습니다.
+### Fixed
+- **The ear border line not matching the large notch during expanding / collapsing and while it wobbled as pills came out.** Why it matched only when fully expanded:
+  - Drawing the line as mask pieces rounded each piece separately when the width and ear size were fractional (while moving), so thickness varied by 1–3 pixels and the mask shaved the outer pixel. The line is now drawn with an inset box shadow and border so its thickness is constant (whole physical pixels), and the ear curve joins the side line tangentially. The shaping mask cuts 1px further out so the line isn't shaved.
+  - Removed dimming only the side line while a pill moved (the ear curve stayed, so they looked separate). Clearing the line on the side where the neck attaches is unchanged.
+- Measured frame by frame at 100% / 125% / 150% / 200% scale over the whole expand / collapse range and fractional wobble (0.25–4.2px): line thickness left and right and the ear-to-side alignment stay constant.
 
 ## 1.8.7
-### 수정
-- **큰 노치(리퀴드 글래스 + 앨범색 테마)의 테두리 흰 선이 한 픽셀 정도 어긋나던 문제**: ① 화면 배율이 150% 같은 경우 선 두께 1px 이 물리 픽셀 1.5칸이라, 왼쪽 세로 선은 2칸, 오른쪽은 1칸으로 그려져 양쪽이 달랐습니다. 이제 선 두께를 화면 배율에 맞춰 정수 물리 픽셀(150% 에서는 2칸)로 정해서 왼쪽·오른쪽·아래가 같은 두께로 그려집니다. ② 귀 곡선의 가장자리 경계가 옆면 직선보다 약 0.4픽셀 바깥에 있어서 곡선이 옆면에 이어지는 자리에서 선이 한 칸 꺾이던 것을 고쳤습니다(곡선·직선·아래 모서리의 경계를 같은 위치에 맞춤).
+### Fixed
+- **The white border of the large notch (Liquid Glass + album theme) off by about a pixel**: ① at scales such as 150% a 1px line is 1.5 physical pixels, so the left line drew 2 and the right 1. Thickness is now a whole number of physical pixels (2 at 150%) so left, right and bottom match. ② The ear curve edge was about 0.4px outside the straight side, causing a one-pixel kink where they join (edges of curve, line and bottom corner now align).
 
 ## 1.8.6
-### 수정
-- **큰 노치와 귀를 하나의 물체로 만들었습니다.** 1.8.5 에서 내용(빛)은 귀까지 이어졌지만, 유리 본체(굴절 렌즈·바탕·테마 색)와 테두리 선은 여전히 노치 사각형 안에서만 그려져서 귀와 노치의 경계가 자세히 보면 남아 있었습니다.
-  - 유리 본체가 귀 자리까지 넓어져서 굴절 렌즈, 어두운 유리 바탕, 테마(검정/글래스/앨범 색)가 노치와 귀에 한 장으로 걸립니다(오른쪽 위 모서리 실측: 귀 (15,25,40) / 바로 옆 노치 (16,28,44)).
-  - 테두리 반사광은 노치 옆면 선과 귀 곡선을 따로 그리지 않고, 귀 곡선 -> 노치 옆면 -> 아래 모서리가 끊김 없이 이어지는 윤곽선 하나로 그립니다. 보조 노치가 닿는 옆면에서 선을 비우는 동작은 그대로입니다.
-- 1.8.5 의 귀 자리 유리 바탕 덧칠은 이 방식으로 대체되었습니다.
+### Fixed
+- **The large notch and ears are now one object.** In 1.8.5 the content (light) reached the ears, but the glass body (refraction lens, base, theme colour) and the border were still drawn inside the notch rectangle, so the boundary showed up close.
+  - The glass body now extends into the ear area so the lens, dark glass base and theme (Black / Glass / Album colour) cover notch and ears as one sheet (measured at the top-right corner: ear (15,25,40) / notch beside it (16,28,44)).
+  - The rim reflection is one unbroken outline from ear curve to side to bottom corner instead of separate lines. Clearing the line where a pill touches is unchanged.
+- This replaces 1.8.5's extra glass paint on the ears.
 
 ## 1.8.5
-### 수정
-- **귀(노치 윗면 양옆의 오목한 모서리)가 노치와 따로 칠해져 갈라져 보이던 문제를 구조부터 고쳤습니다.** 귀는 노치와 별개로 칠해지고 있어서, 노치 안쪽의 앨범색 빛(오른쪽 위가 파랗게 보이는 등)과 유리 바탕이 귀에는 닿지 않았고(노치는 파랑, 귀는 검정), 옆면의 세로 선이 귀 높이까지 올라가 둘이 선으로 나뉘어 보였습니다. 이제 노치의 내용을 담은 틀이 귀 자리까지 넓어져 있고 모양만 노치 본체 + 귀 곡선으로 잘라서, 앨범색 빛·페이지 빛·유리 바탕이 귀 자리까지 그대로 이어집니다(리퀴드 글래스가 아닐 때도 같습니다). 귀 안쪽 곡선에는 노치 옆면 반사광과 이어지는 가는 유리 테두리가 있고, 귀 높이의 세로 선은 없어졌습니다.
-- 1.8.4 의 귀 색 그라디언트 방식은 이 방식으로 대체되었습니다.
+### Fixed
+- **Ears (the concave corners beside the top of the notch) painted separately and looking split from the notch, fixed structurally.** They were painted apart from the notch, so the album-colour light (blue at the top right, for example) and glass base didn't reach them (notch blue, ear black) and the vertical side line ran up to ear height. The frame holding the notch content now extends into the ear area and only the shape is clipped to notch body + ear curves, so album light, page light and glass continue into the ears (also without Liquid Glass). The inner ear curve has a thin glass rim joined to the side reflection, and the vertical line at ear height is gone.
+- Replaces the 1.8.4 ear gradient.
 
 ## 1.8.4
-### 수정
-- **귀(노치 윗면 양옆의 오목한 모서리)가 리퀴드 글래스/테마와 따로 놀던 것을 눈에 보이게 고쳤습니다.** 1.8.3 에서는 귀를 노치 전체 높이 기준의 색으로 칠했는데, 접힌 노치는 윗부분이 검정이라 귀가 여전히 거의 검정으로만 보였습니다. 이제 귀 자신의 높이 안에서 위(검정, 베젤과 이어짐)에서 아래(테마 색/앨범 색, 노치 옆면과 이어짐)로 바뀌고, 안쪽 곡선에 노치 옆면과 이어지는 가는 유리 반사광 선이 생겼습니다.
+### Fixed
+- **Visibly fixed ears not following Liquid Glass / theme.** 1.8.3 painted them using colours for the full notch height, and the top of the collapsed notch is black, so ears still looked almost black. Now within their own height they go from black at the top (joining the bezel) to the theme / album colour at the bottom (joining the notch side), with a thin glass reflection on the inner curve.
 
 ## 1.8.3
-### 수정
-- **귀(노치 윗면 양옆의 오목한 모서리)에 리퀴드 글래스와 테마(앨범 색 등)가 적용되지 않던 문제**: 귀는 평평한 반투명 검정이라 접힌 노치 윗면(뒤 화면이 비치고 테마 색으로 번지는 그라디언트)과 달라 보였습니다. 리퀴드 글래스 '전체'에서는 귀를 진짜 요소로 바꿔서 노치 본체와 같은 재료(뒤 화면 + 같은 색 그라디언트, 검정/글래스/앨범 색 테마 모두)로 칠합니다. 귀 크기는 노치와 같은 스프링으로 함께 변합니다.
-- 큰 노치의 색 띠(`--gb-*`) 전환이 다른 규칙에 덮여 접힘↔펼침 때 색이 부드럽게 이어지지 않고 바로 바뀌던 것을 고쳤습니다.
+### Fixed
+- **Liquid Glass and theme not applied to the ears**: they were flat translucent black, unlike the top of the collapsed notch (showing the screen behind, shading into the theme colour). With Liquid Glass "Full" the ears are real elements painted with the same material as the body (background + same gradient, all themes). Ear size changes with the same spring as the notch.
+- The large notch's colour band (`--gb-*`) transition was overridden by another rule, so colours jumped on collapse / expand; fixed.
 
 ## 1.8.2
-### 수정
-- **귀(노치 윗면 양옆의 오목한 모서리)**: ① 노치가 접힐 때 귀의 모양이 잠깐 일그러지던 것을 고쳤습니다(귀 크기를 노치와 같은 스프링으로 함께 전환; 예전에는 곡선 반지름만 바로 바뀌고 크기는 따로 움직였습니다). ② 리퀴드 글래스 '전체'에서는 귀도 노치 윗면과 같은 반투명 재료(검정 0.92)로 그리고, 노치 옆 반사광 띠는 귀가 붙는 윗부분을 비워 귀와 노치가 한 덩어리로 이어지게 했습니다.
-- `body` 상자를 창 전체 폭으로 넓혔습니다(노치가 움직일 자리 확보).
-- **가림 영역(경계면)이 직사각형이라 큰 노치 양 끝과 물줄기 뿌리가 '네모에 잘려' 보이던 문제**: 리퀴드 글래스 '전체'에서 큰 노치 자리를 비우는 구멍의 모서리가 직각이라, 노치가 흔들리거나 당겨질 때 노치의 둥근 아래 모서리·물줄기 뿌리와 어긋났습니다. 구멍과 몸통 실루엣을 큰 노치와 같은 곡률(모서리 반지름)로 만들었고(노치 크기·반지름은 노치와 같은 스프링으로 전환), 물줄기·부푼 덩어리의 유리 색도 큰 노치와 같은 높이 기준으로 맞춰 검은 쐐기처럼 보이지 않게 했습니다.
-- **큰 노치가 당겨질 때 단단한 사각형이 옆으로 미끄러져 옆면이 '잘려' 보이던 것**을 고쳤습니다. 당겨지는 쪽 옆면의 물줄기 뿌리에 둥근 덩어리(같은 물방울 필터 레이어)를 붙여서, 옆면이 보조 노치 쪽으로 볼록하게 부풀고 물줄기가 양끝에서 나팔처럼 벌어지며 이어집니다. 부푸는 크기는 당겨진 만큼 + 물줄기 굵기에 따라 달라지고, 테두리 띠도 부푼 만큼 넓게 비워집니다.
+### Fixed
+- **Ears**: ① their shape distorting briefly when the notch collapsed (size now uses the same spring as the notch; only the curve radius used to change at once); ② with Liquid Glass "Full" ears use the same translucent material as the notch top (black 0.92) and the side reflection leaves the ear region empty so ear and notch read as one.
+- Widened the `body` box to the full window width (room for the notch to move).
+- **The ends of the large notch and the neck root looking clipped by a square** because the clip region was rectangular: with Liquid Glass "Full" the hole for the large notch had square corners and didn't match its rounded corners and neck root while wobbling or being pulled. The hole and body silhouette now use the same radius (transitioning with the same spring), and the neck and bulge glass colours use the same height reference so they don't look like black wedges.
+- **A hard square sliding sideways when the notch was pulled, making the side look cut**: a round bulge (same droplet filter layer) is attached to the neck root on the pulled side, so the side swells towards the pill and the neck flares at both ends. The swelling depends on pull and neck thickness, and the rim is cleared as wide as the swelling.
 
 ## 1.8.1
-### 수정
-- **큰 노치·물줄기·보조 노치를 '하나의 물방울'로 다시 만들었습니다.** 셋을 따로 그리던 것이 이어지는 느낌에 이질감을 주고, 큰 노치와 물줄기 사이에 틈이 보이던 원인이었습니다. 이제 하나의 진행으로 한꺼번에 계산해서 매 프레임 그립니다.
-  - **나올 때**: 보조 노치가 노치 옆면에서 빠져나오며 물줄기가 늘어나고, 늘어난 만큼 **큰 노치가 보조 노치 쪽으로 끌려갑니다**(오른쪽 보조 노치면 오른쪽, 왼쪽이면 왼쪽). 물줄기가 끊어지는 순간 큰 노치가 놓여서 **좌우로 흔들리며 잦아듭니다**.
-  - **들어갈 때**: 보조 노치가 끌리듯 다가오며 물줄기가 생기고 큰 노치가 그쪽으로 당겨졌다가, 빨려 들어가면 좌우로 흔들립니다.
-  - 물줄기는 매 프레임 큰 노치 옆면에서 보조 노치 안쪽 끝까지 이어 붙어 틈이 없고, 몸통·가림 영역도 같은 값으로 움직입니다. 왼쪽 보조 노치는 거울상입니다.
-  - **큰 노치의 테두리 띠(반사광)가 몸을 갈라 보이던 문제**: 물줄기/보조 노치가 닿은 자리는 띠를 물줄기 굵기만큼 둥글게 비워서 노치와 물줄기가 한 덩어리로 이어지게 했고(들어갈 때도 경계가 또렷이 남지 않습니다), 움직이는 동안은 옆면(좌우)의 띠를 흐리게 해서 흔들릴 때 양쪽이 잘려 보이지 않게 했습니다. 끊어진 뒤 큰 노치가 좌우로 흔들리는 횟수도 늘렸습니다.
-- **타이머/스톱워치 선택 타원이 가끔 어긋나던 문제**: 글꼴이 늦게 바뀌거나 페이지가 숨겨져 있다 나타날 때 버튼 폭이 달라져도 타원이 옛 크기로 남던 것을, 버튼 크기가 바뀔 때마다 스스로 다시 맞추게 했습니다.
+### Fixed
+- **Rebuilt the large notch, neck and satellite pill as "one droplet".** Drawing them separately felt off and caused a gap between notch and neck. They are now computed together every frame.
+  - **Out**: the neck stretches as the pill leaves the side, **the large notch is pulled towards it**, and when the neck snaps it is released and **sways and settles**.
+  - **In**: the pill approaches as if drawn, the neck forms, the notch is pulled that way and sways after absorbing it.
+  - The neck is attached from the notch side to the pill every frame with no gap; body and clip region move with the same values. The left pill is a mirror.
+  - **The rim reflection splitting the body**: where a neck or pill touches, the rim is cleared roundly to the neck thickness (no hard boundary when entering either), and the side rim is dimmed while moving so wobble doesn't look cut. More sways after the neck snaps.
+- **Timer / stopwatch selector ellipse sometimes misplaced**: when fonts changed late or a hidden page appeared, button width changed but the ellipse kept the old size; it now realigns whenever a button resizes.
 
 ## 1.8.0
-### 변경
-- **알림 동그라미가 사라지지 않고 유지됩니다.** 전에는 8초 뒤 사라졌지만, 이제는 동그라미를 누르거나, 윈도우 알림 센터를 열거나, 윈도우에서 새 알림을 모두 처리(닫음/지움)할 때까지 남아 있습니다. 종 오른쪽 위에 **빨간 점**이 있고, 알림이 둘 이상이면 점 안에 숫자가 나옵니다.
-- **동그라미를 누르면 윈도우 알림 센터가 열립니다**(윈도우 11은 Win+N, 10은 Win+A. 이미 열려 있으면 그대로 둡니다).
-- **리퀴드 글래스 '전체' + 앨범 색 테마를 큰 노치에도 보조 노치처럼 함께 적용합니다.** 접힌 노치는 높이가 32px 라서 예전 색 띠(140px 기준)로는 거의 검정으로만 보였습니다. 접힌 상태에서는 보조 노치와 같은 비율로 글래스+테마 색이 보이고, 펼쳐질 때는 부드럽게 원래 모양으로 이어집니다(검정/글래스 테마도 같은 방식).
-### 수정
-- **리퀴드 글래스에서 큰 노치가 흔들릴 때 양옆이 잘리거나 물줄기와 틈이 보이던 문제**: 가림 영역(구멍)이 제자리에 있고 노치만 움직여서 생기던 것을, 몸통·물줄기·가림 영역을 큰 노치의 실제 움직임에 한 번에 맞추도록 고쳤습니다(다른 쪽 보조 노치가 만든 흔들림 속에서도 어긋나지 않습니다).
-- 알림 동그라미의 **종이 가운데에서 밀리던 문제**(비어 있는 글자 칸이 간격을 차지했습니다)를 고쳤습니다.
-- 타이머/스톱워치 **선택 타원**이 넘치는 스프링 때문에 중간에 크기·위치가 이상해 보이던 것을, 넘치지 않는 곡선으로 바꿨습니다.
+### Changed
+- **The notification dot stays.** It used to disappear after 8 s; now it stays until you click it, open the Windows notification center or handle all new notifications in Windows. A **red dot** sits at the top right of the bell, with a number for two or more.
+- **Clicking it opens the Windows notification center** (Win+N on 11, Win+A on 10; left alone if already open).
+- **Liquid Glass "Full" + album colour theme apply to the large notch like the pills.** The collapsed notch is 32px high, so the old colour band (based on 140px) looked almost black. Collapsed it now shows glass + theme colour at the pill's proportions and eases back when expanded (same for Black / Glass).
+### Fixed
+- **Sides cut or gaps with the neck while the notch wobbled with Liquid Glass**: the hole stayed in place while the notch moved; body, neck and hole now follow the notch's actual motion (also within wobble caused by the other pill).
+- The notification dot's **bell pushed off centre** (an empty text slot took space).
+- The timer / stopwatch **selector ellipse** looking odd mid-way because of overshooting spring; now a non-overshooting curve.
 
 ## 1.7.0
-### 추가
-- **윈도우 알림이 오면 작은 동그라미로 알려 줍니다.** 메신저 등 다른 앱의 알림이 오면 큰 노치 옆(왼쪽)에 종 아이콘의 동그란 보조 노치가 약 8초 떠서 “알림이 왔다”는 것만 알려 줍니다. 떠 있는 동안 또 오면 숫자가 늘어나고, 누르면 사라집니다. 음악이 없을 때의 작은 노치 옆에도 뜹니다.
-  - 알림의 제목·내용은 읽지도 저장하지도 않고, 새 알림이 있는지와 어느 앱에서 왔는지만 봅니다(모두 이 PC 안에서만).
-  - 기본은 꺼져 있습니다. 설정 › 알림 › “윈도우 알림이 오면 작은 동그라미로 알리기”에서 켭니다. 윈도우 설정 › 개인 정보 및 보안 › 알림에서 알림 접근이 허용돼 있어야 합니다.
-  - 켜는 순간 이미 쌓여 있던 알림은 새 알림으로 치지 않습니다.
+### Added
+- **Windows notifications shown as a small dot.** When a messenger or other app notifies, a round pill with a bell appears beside the large notch (left) for about 8 s. The number grows with more notifications; click to dismiss. Also beside the small notch without music.
+  - Titles and content are neither read nor stored; only whether there is a new notification and from which app (all on this PC).
+  - Off by default: Settings › Notifications › "Show Windows notifications as a small dot". Notification access must be allowed in Windows Settings › Privacy & security › Notifications.
+  - Notifications already waiting when turned on don't count as new.
 
 ## 1.6.1
-### 수정
-- **물줄기(목)와 큰 노치 사이에 틈이 생기던 문제**를 고쳤습니다. 노치가 흔들릴 때 물줄기·몸통이 같은 값을 거칠게 따라가서 몇 px 어긋나던 것을, 큰 노치의 실제 움직임을 매 프레임 읽어 똑같이 따라가게 바꿨습니다. 물줄기의 길이도 보조 노치 위치까지 이어 붙입니다(폭 넓은 보조 노치가 멀리 튕겨 나갈 때 끊겨 보이던 것).
-- **큰 노치가 펼쳐질 때 폭이 넓은 보조 노치가 중간에 잘려 보이던 문제**를 고쳤습니다. 보조 노치가 들어가는 동안은 클릭/그리기 영역을 줄이지 않습니다.
-- **보조 노치가 큰 노치의 모서리 곡면(R)을 무시하고 들어가던 이질감**을 줄였습니다. 숨어 있을 때는 노치 옆면의 곧은 구간(가운데)에 작고 낮게 있다가, 나올 때 위아래로 커지고 들어갈 때는 먼저 가늘어져서 옆면으로 들어갑니다.
+### Fixed
+- **A gap between the neck and the large notch**: while wobbling, neck and body followed the same value coarsely and drifted a few px; they now read the notch's actual motion every frame. The neck also reaches to the pill's position (wide pills bouncing far used to look detached).
+- **A wide satellite pill cut midway while the notch expanded**: the click / draw region isn't shrunk while the pill goes in.
+- **Pills entering ignoring the notch corner radius**: hidden pills sit small and low in the straight middle of the side, grow vertically as they come out and thin first as they go in.
 
 ## 1.6.0
-### 변경
-- **보조 노치 하나에 정보를 두 개까지** 담습니다(그래서 최대 네 개). 타이머와 스톱워치를 켜도 시계가 같이 보입니다: 앞선 항목부터 오른쪽을 채우고 절반씩 나눕니다(3개면 오른쪽 둘 + 왼쪽 하나). 정보가 둘이면 폭이 넓어지고 구분선이 생기며, 누른 쪽 항목의 페이지가 열립니다.
-### 수정
-- **큰 노치가 접힐 때 앨범 아트·가사 줄이 아래 모서리에 잘려 보이던 문제**를 고쳤습니다. 접히는 도중 높이가 접힌 높이보다 낮아졌다가 올라오는 스프링 때문이었고(느린 속도에서 특히), 접힌 상태로 들어갈 때만 높이가 넘치지 않게 했습니다. 펼쳐질 때의 통통 튀는 느낌은 그대로입니다.
-- 애니메이션을 느리게 하면 노치 클릭 영역이 접히는 도중에 먼저 줄어들어 잘릴 수 있던 문제를 고쳤습니다(영역을 줄이는 시점이 애니메이션 속도를 따릅니다).
+### Changed
+- **Up to two items per satellite pill** (four in all). The clock stays visible with timer and stopwatch on: earlier items fill the right side first, split in half (three: two right + one left). With two items a pill is wider with a divider, and clicking a side opens that item's page.
+### Fixed
+- **Album art and lyric line clipped by the bottom corner while collapsing**: the spring dipped below the collapsed height and came back (especially at slow speed); only collapsing no longer overshoots. The bounce on expanding is unchanged.
+- With slow animation the click region shrank before the collapse finished and could clip (the timing now follows animation speed).
 
 ## 1.5.0
-### 추가
-- **보조 노치가 최대 두 개**입니다. 오른쪽이 먼저 나오고, 그 뒤(약 1초)에 왼쪽이 나옵니다. 가장 앞선 항목(포모도로 > 타이머 > 스톱워치 > 시계)이 오른쪽, 그다음이 왼쪽입니다. 왼쪽은 오른쪽의 거울상으로 나오고 흔들림도 반대 방향입니다.
-- **타이머와 스톱워치를 동시에** 쓸 수 있습니다. 두 개는 서로 독립이라 하나를 돌려 둔 채 다른 탭에서 다른 하나를 시작·정지·초기화할 수 있고, 다른 탭에서 돌고 있으면 탭에 작은 점이 보입니다. (전에는 탭을 바꾸면 초기화됐습니다.)
-- **자동 캡처 모드**: 리퀴드 글래스 '전체'에서 스크린샷·녹화에 노치가 안 찍히던 문제를 줄였습니다. `PrintScreen`, `Win+Shift+S`, `Win+Alt+R`, `Win+Shift+R`을 누르거나 OBS·반디캠이 켜져 있으면 자동으로 캡처 모드(노치가 찍히고 뒤 화면은 잠시 멈춤)가 켜집니다. 설정에서 끌 수 있습니다. 아주 빠른 `PrintScreen`은 놓칠 수 있습니다.
-- 소스에 `LICENSE`(MIT)를 추가했습니다.
-### 변경
-- 스톱워치에서 **줄어드는 원을 없앴습니다**(1분마다 처음으로 돌아가 의미가 없었습니다). 대신 파란 스톱워치 아이콘이 돌아가는 동안 깜빡이고, 멈추면 흐려집니다. 접힌 노치 안의 칩도 같습니다.
+### Added
+- **Up to two satellite pills.** The right one comes out first, then the left (about 1 s later). The first item (Pomodoro > timer > stopwatch > clock) goes right, the next left. The left one comes out as a mirror image and wobbles the other way.
+- **Timer and stopwatch at the same time.** They are independent: leave one running and start, stop or reset the other from another tab; a tab shows a small dot while it runs elsewhere. (Switching tabs used to reset it.)
+- **Automatic capture mode**: reduces the problem of the notch not appearing in screenshots and recordings with Liquid Glass "Full". Pressing `PrintScreen`, `Win+Shift+S`, `Win+Alt+R` or `Win+Shift+R`, or running OBS or Bandicam, turns capture mode on (the notch is captured and the background pauses). Can be turned off in Settings. A very quick `PrintScreen` may be missed.
+- Added `LICENSE` (MIT) to the source.
+### Changed
+- **Removed the shrinking ring from the stopwatch** (it restarted every minute and meant nothing). A blue stopwatch icon blinks while it runs and dims when stopped. The chip inside the collapsed notch does the same.
 
 ## 1.4.0
-### 변경
-- **노치 끌기 차단이 실제로 동작하도록 고쳤습니다.** 1.3.0 에서는 창 라이브러리의 기본 끌기가 남아 있어 여전히 움직였습니다(1.3.0 은 배포하지 마세요).
-- 우클릭 메뉴의 '노치 위치로 재설정'을 없앴습니다. 위치 재설정은 설정 › 화면의 '노치를 화면 가운데로' 버튼에만 있습니다.
-### 추가
-- **설정 창 애니메이션을 노치와 따로 조절합니다.** 설정 › 애니메이션 › '설정 창'에서 켜기/끄기와 속도를 정합니다. 노치 속도를 느리게 해도 설정 창은 영향받지 않고, 애니메이션 미리보기만 노치 설정을 따릅니다.
+### Changed
+- **Blocking notch dragging now really works.** In 1.3.0 the window library's default dragging remained, so it still moved (don't distribute 1.3.0).
+- Removed "Reset notch position" from the right-click menu. Resetting is only the "Center the notch" button in Settings › Display.
+### Added
+- **Settings window animation is adjusted separately from the notch.** Turn it on / off and set speed under Settings › Animation › "Settings window". Slowing the notch doesn't affect the settings window; only the animation preview follows the notch setting.
 
 ## 1.3.0
-### 변경
-- **노치는 이제 끌어서 옮길 수 없습니다.** 위치는 선택한 모니터의 위쪽 가운데로 고정되고, 모니터 구성이 바뀌면 자동으로 다시 맞춰집니다.
-- **재생바를 누른 채 끌어서 조절합니다.** 끄는 동안 바와 시간이 손을 따라 움직이고, 놓는 순간 그 위치로 이동합니다. 한 번 눌러도 이동하고, 바 밖으로 끌어도 처음~끝으로 제한됩니다.
+### Changed
+- **The notch can no longer be dragged.** It stays at the top centre of the chosen monitor and realigns when the monitor layout changes.
+- **Drag the progress bar to seek.** While dragging, the bar and times follow your hand and playback jumps on release. A single click also seeks, and dragging outside the bar is limited to start–end.
 
 ## 1.2.0
-### 추가
-- **Apple Music 가사 (Cider 경유)**: Cider가 켜져 있고 Apple Music에 로그인돼 있으면, Spotify·브라우저 등 다른 앱에서 재생 중인 곡도 같은 곡을 Apple Music에서 찾아 단어 싱크 가사를 받아 옵니다. 가장 먼저 시도하고, 없으면 NetEase·LRCLIB으로 넘어갑니다. 설정 › 가사에서 끌 수 있습니다. Cider가 없거나 꺼져 있으면 건너뛰며 아무 영향이 없습니다.
-- Apple 서버·토큰은 앱이 직접 다루지 않고, 내 PC의 Cider 로컬 API에만 요청합니다.
+### Added
+- **Apple Music lyrics (through Cider)**: with Cider running and signed in to Apple Music, tracks playing in other apps such as Spotify or a browser are looked up on Apple Music and word-synced lyrics are fetched. Tried first, then NetEase and LRCLIB. Can be turned off in Settings › Lyrics. Skipped without any effect if Cider is missing or closed.
+- The app never handles Apple servers or tokens itself; it only calls the local Cider API on your PC.
 
 ## 1.1.0
-### 추가
-- **노치 크기** 설정(설정 › 화면, 80~200%): 노치와 그 안의 글자·버튼·가사·보조 노치까지 함께 커지고 작아집니다. 모니터 위쪽 가운데 위치는 그대로 유지됩니다.
-- 설치 프로그램이 업데이트를 알아봅니다: 더 새 버전이 이미 설치돼 있으면 낮추기 전에 물어봅니다.
+### Added
+- **Notch size** setting (Settings › Display, 80–200%): the notch and its text, buttons, lyrics and satellite pills scale together. The top-centre position is kept.
+- The installer recognises updates: if a newer version is installed it asks before downgrading.
 
 ## 1.0.0
-- 첫 배포: 아이폰식 다이나믹 아일랜드, Cider/미디어 컨트롤 연동, 단어 싱크 가사, 타이머·포모도로, 알림, 이어버드(갤럭시 버즈) 배터리·노이즈 컨트롤, 플러그인, 리퀴드 글래스, 보조 노치(물방울), 설정 창, 설치 프로그램.
+- First release: a phone-style island overlay, Cider / media controls, word-synced lyrics, timer and Pomodoro, notifications, earbud (Galaxy Buds) battery and noise control, plugins, Liquid Glass, satellite pills (droplets), settings window, installer.
