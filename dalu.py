@@ -240,7 +240,7 @@ def topmost_buried(hwnd, user32=None):
 
 PRESENCE_AWAY_SEC = 30          # 폰과 블루투스가 끊긴 뒤 이만큼 지나야 '멀어졌다'고 본다(잠깐 끊김은 무시)
 PRESENCE_LOCK_SEC = 10          # 멀어졌다고 알린 뒤 화면을 잠그기까지(그 사이 폰이 돌아오면 취소)
-APP_VERSION = "1.2.1"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
+APP_VERSION = "1.2.2"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
 SETTINGS_W = 980
 SETTINGS_H = 680
 

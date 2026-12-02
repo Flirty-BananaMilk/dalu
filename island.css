@@ -144,15 +144,17 @@ input { font-family: inherit; user-select: text; -webkit-user-select: text; }
   position: absolute;
   z-index: -1;      /* 내용(.clip) 아래: 내용이 귀 자리까지 이어져 그려진다 */
   top: 0;
-  width: var(--e);
+  /* 귀는 노치 본체 쪽으로 1.5px 겹친다. 맞닿기만 하면 화면 배율이 소수(125%·150%·250% 등)이거나 노치 위치가 소수일 때 두 조각의 경계가 같은 픽셀을 반씩 덮어
+     그 픽셀이 완전히 채워지지 않아 뒤 화면이 비치는 가는 세로선이 생겼다(귀 높이만큼, 위쪽 모서리 양옆). 겹치면 그 픽셀은 귀가 꽉 채운다. 둥근 곡선의 중심은 바깥쪽 가장자리에 그대로 둔다. */
+  width: calc(var(--e) + 1.5px);
   height: var(--e);
 }
 .island::before {
-  right: 100%;
+  right: calc(100% - 1.5px);
   background: radial-gradient(circle at 0 100%, transparent calc(var(--e) - 0.5px), var(--ear, #000) calc(var(--e) + 0.5px));
 }
 .island::after {
-  left: 100%;
+  left: calc(100% - 1.5px);
   background: radial-gradient(circle at 100% 100%, transparent calc(var(--e) - 0.5px), var(--ear, #000) calc(var(--e) + 0.5px));
 }
 
@@ -1459,16 +1461,19 @@ html[data-glass="full"][data-desk="1"][data-theme="glass"] .goo-bulge::after {
 html { transition: --island-w 0.62s var(--spring), --island-h 0.62s var(--spring), --island-r 0.62s var(--spring), --goo-pad var(--goo-dur, 0.3s) ease; }      /* --goo-dur: 물줄기가 움직이는 동안에는 0s(마스크를 즉시 걷는다), 자리 잡은 뒤에는 0.3s(천천히 다시 채운다) */
 html[data-anim="off"] { transition: none; }
 .goo-body { border-radius: 0 0 var(--island-r, 15px) var(--island-r, 15px); transition: none; }      /* 크기는 html 에서 --island-w/-h 가 이미 스프링으로 변한다. 여기서 또 전환을 걸면 매 프레임 목표가 바뀌며 큰 노치보다 뒤처져서, 보조 가사가 닫힐 때 노치 아래에 옛 높이의 선(그림자)이 한 박자 늦게까지 남았다 */
-html[data-glass="full"][data-desk="1"] .goo-in,
-html[data-glass="full"][data-desk="1"] .sat-wrap {
+/* 구멍을 둥글게 하는 이 마스크는 모든 테마에 쓴다(예전에는 글래스 '전체'에만 있어서, 검정 등 다른 테마는 직사각형 구멍이 물줄기 뿌리를 곧게 잘라
+   큰 노치의 둥근 아래 모서리와 물줄기 사이에 작은 턱(갈고리)이 생겼다). */
+.goo-in,
+.sat-wrap {
   --iw: var(--island-w, 300px); --ih: var(--island-h, 32px); --ir: var(--island-r, 15px);
+  --ov: max(0px, min(2px, -1 * var(--goo-pad, 8px)));          /* 움직이는 동안(pad=-2px) 2px, 자리 잡은 뒤(pad=8px) 0: 옆면의 겹침과 같은 만큼 둥근 모서리도 겹쳐서, 노치 곡선과 물방울 레이어가 딱 맞닿아 생기던 가는 호 모양 선을 없앤다 */
   -webkit-mask-image:
-    radial-gradient(circle at 0 0, transparent calc(var(--ir) - 0.6px), #000 var(--ir)),
-    radial-gradient(circle at 100% 0, transparent calc(var(--ir) - 0.6px), #000 var(--ir)),
+    radial-gradient(circle at 0 0, transparent calc(var(--ir) - 0.6px - var(--ov, 0px)), #000 calc(var(--ir) - var(--ov, 0px))),
+    radial-gradient(circle at 100% 0, transparent calc(var(--ir) - 0.6px - var(--ov, 0px)), #000 calc(var(--ir) - var(--ov, 0px))),
     linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
   mask-image:
-    radial-gradient(circle at 0 0, transparent calc(var(--ir) - 0.6px), #000 var(--ir)),
-    radial-gradient(circle at 100% 0, transparent calc(var(--ir) - 0.6px), #000 var(--ir)),
+    radial-gradient(circle at 0 0, transparent calc(var(--ir) - 0.6px - var(--ov, 0px)), #000 calc(var(--ir) - var(--ov, 0px))),
+    radial-gradient(circle at 100% 0, transparent calc(var(--ir) - 0.6px - var(--ov, 0px)), #000 calc(var(--ir) - var(--ov, 0px))),
     linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
   /* (그림자 띠의 폭은 --goo-pad 와 상관없이 항상 노치 + 8px 씩: pad 는 옆 목의 뿌리를 위해 움직이는 동안 0 이 되는데, 띠까지 같이 좁아지면 모서리 아래 그림자가 노치 옆에서 잘려 계단처럼 보인다)
   /* 셋째 겹 = 노치 바로 아래 그림자 띠(노치보다 4px 씩 넓고 12px 높이): 이 레이어의 drop-shadow 가 큰 노치 그림자 위에 한 번 더 겹쳐 노치 아래가 갑자기 짙어지던 것을 없앤다 */
@@ -1489,9 +1494,14 @@ html[data-glass="full"][data-desk="1"] .sat-wrap {
   mask-composite: add, add, exclude, exclude, add;
 }
 /* 안쪽 물방울 레이어(.goo-in)의 노치 밑 띠는 3px 만: 큰 노치 몸통 그림자는 만들어지기 전에 비워 두었으니 12px 로 가릴 필요가 없고, 가림 띠가 두꺼우면 가장자리가 그림자 계단으로 보인다 */
-html[data-glass="full"][data-desk="1"] .goo-in {
+.goo-in {
   -webkit-mask-size: var(--ir) var(--ir), var(--ir) var(--ir), calc(var(--iw) + 16px) 3px, calc(var(--iw) + 2 * var(--goo-pad, 8px)) var(--ih), 100% 100%;
   mask-size: var(--ir) var(--ir), var(--ir) var(--ir), calc(var(--iw) + 16px) 3px, calc(var(--iw) + 2 * var(--goo-pad, 8px)) var(--ih), 100% 100%;
+}
+/* 보조 노치 몸통(.sat-wrap)의 노치 밑 띠(12px)는 글래스 '전체'에서 겹친 그림자를 가리려는 것이다: 다른 테마에서는 예전처럼 띠를 두지 않는다(높이 0) */
+html:not([data-glass="full"][data-desk="1"]) .sat-wrap {
+  -webkit-mask-size: var(--ir) var(--ir), var(--ir) var(--ir), calc(var(--iw) + 16px) 0px, calc(var(--iw) + 2 * var(--goo-pad, 8px)) var(--ih), 100% 100%;
+  mask-size: var(--ir) var(--ir), var(--ir) var(--ir), calc(var(--iw) + 16px) 0px, calc(var(--iw) + 2 * var(--goo-pad, 8px)) var(--ih), 100% 100%;
 }
 
 /* 물줄기·부푼 덩어리의 유리 색을 큰 노치와 같은 높이 기준으로 맞춘다: 각자의 높이(18px 등)에 그라디언트를 펼치면 큰 노치(32px)보다 훨씬 어둡게 보여서

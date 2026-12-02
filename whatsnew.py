@@ -12,6 +12,24 @@ LANGS = ("ko", "en", "zh", "ja")
 CHANGELOG_URL = "https://github.com/Flirty-BananaMilk/dalu/blob/main/CHANGELOG.md"
 
 NOTES = {
+    "1.2.2": {
+        "ko": [
+            "노치 위쪽 모서리에 생기던 가는 흰 선을 없앴어요. (화면 배율이 125%·150% 같을 때 보였어요.)",
+            "보조 노치가 나올 때 물줄기가 노치의 둥근 모서리 옆에서 잘려 보이던 작은 턱을 고쳤어요.",
+        ],
+        "en": [
+            "Fixed a thin light line that could appear at the top corners of the notch (on screen scales such as 125% or 150%).",
+            "Fixed a small step where the stream to a satellite pill leaves the notch's rounded corner.",
+        ],
+        "zh": [
+            "修复了刘海顶部边角偶尔出现的细白线（在 125%、150% 等屏幕缩放下可见）。",
+            "修复了副刘海弹出时，水流连接处在刘海圆角旁出现小台阶的问题。",
+        ],
+        "ja": [
+            "ノッチの上の角に出ることがあった細い白い線を直しました（画面の拡大率が 125%・150% などのときに見えました）。",
+            "サブノッチが出るとき、水の筋がノッチの丸い角のそばで切れて見えた小さな段差を直しました。",
+        ],
+    },
     "1.2.1": {
         "ko": [
             "리퀴드 글래스를 켜도 스크린샷·녹화·화면 공유에 노치가 보여요. 알림 내용도 함께 보이니, 원치 않으면 설정 › 모양에서 ‘가리기’를 고르세요. (윈도우 버전에 따라 다를 수 있어요)",
