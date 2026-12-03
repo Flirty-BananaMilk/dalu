@@ -7,6 +7,9 @@ Versions are `MAJOR.MINOR.PATCH` (for example 1.2.0).
 
 To raise the version: ① write a `## <new version>` entry in this file → ② change `APP_VERSION` in `dalu.py` → ③ run `python installer/build_release.py` (the build stops if they differ). The installer file name and the version shown by the installer both follow `APP_VERSION`.
 
+## 1.2.3
+- **"Calls on this PC" now tells you how to pair the phone.** Under Settings › Dalu Link › Calls, while the phone is not connected, Dalu shows four short steps for pairing it with this PC over Bluetooth, and a button that opens Windows Bluetooth settings. The steps disappear once the phone is connected (and stay hidden when the feature is off or not available on the PC). Available in all four languages.
+
 ## 1.2.2
 - **Fixed a thin light line at the top corners of the notch.** On some screen scales (such as 125%, 150% or 250%) the two pieces of each ear and the notch body met on a half pixel, so the picture behind showed through as a hairline. The ears now overlap the body slightly.
 - **Fixed a small step where the stream between the notch and a satellite pill leaves the notch.** The cut-out that clears the notch had square corners while the notch's lower corners are round, so the stream root was sliced off straight next to the corner. The cut-out is now rounded like the notch in every theme (it already was with Liquid Glass "Full"), with a small overlap so no seam shows along the corner.

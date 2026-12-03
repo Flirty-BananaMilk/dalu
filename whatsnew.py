@@ -12,6 +12,20 @@ LANGS = ("ko", "en", "zh", "ja")
 CHANGELOG_URL = "https://github.com/Flirty-BananaMilk/dalu/blob/main/CHANGELOG.md"
 
 NOTES = {
+    "1.2.3": {
+        "ko": [
+            "‘PC로 통화’에 블루투스 페어링 방법을 안내해요. (설정 › Dalu Link › 전화: 단계별 안내와 ‘윈도우 블루투스 설정’ 열기 단추)",
+        ],
+        "en": [
+            "“Calls on this PC” now explains how to pair your phone over Bluetooth (Settings › Dalu Link › Calls: step-by-step help and a button that opens Windows Bluetooth settings).",
+        ],
+        "zh": [
+            "“在电脑上通话”现在会说明如何通过蓝牙配对手机（设置 › Dalu Link › 通话：分步说明，以及打开 Windows 蓝牙设置的按钮）。",
+        ],
+        "ja": [
+            "「PCで通話」に Bluetooth でスマホをペアリングする手順を追加しました（設定 › Dalu Link › 通話：手順の案内と、Windows の Bluetooth 設定を開くボタン）。",
+        ],
+    },
     "1.2.2": {
         "ko": [
             "노치 위쪽 모서리에 생기던 가는 흰 선을 없앴어요. (화면 배율이 125%·150% 같을 때 보였어요.)",

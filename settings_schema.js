@@ -348,6 +348,10 @@ const SETTINGS_PAGES = [
           desc: L('PC로 통화할 때 쓸 마이크예요. 통화 중에만 바꾸고 끝나면 되돌려요. 통화 카드의 음소거 버튼을 길게 눌러도 바꿀 수 있어요.', 'Microphone used for calls on this PC. It is switched only during a call and put back afterwards.') },
         { id: 'pcCallStatus', type: 'note', indent: true, descFn: 'pcCall', label: L('상태', 'Status'), desc: L('', ''),
           enabledIf: (d) => d.settings.linkOn && d.settings.linkPcCall },
+        // 폰과 이 PC 를 블루투스로 페어링하는 방법: 아직 연결되지 않았을 때만 보인다(연결되면 사라진다)
+        { id: 'pcCallGuide', type: 'note', indent: true, descFn: 'pcCallGuide', showIf: () => pcCallNeedsGuide(), label: L('페어링 방법', 'How to pair'), desc: L('', '') },
+        { id: 'pcCallBtOpen', type: 'button', action: 'openBtSettings', indent: true, showIf: () => pcCallNeedsGuide(),
+          label: L('윈도우 블루투스 설정', 'Windows Bluetooth settings'), btn: L('열기', 'Open') },
         { id: 'phoneCallMedia', type: 'seg', path: 'settings', key: 'phoneCallMedia', def: 'duck',
           label: L('전화가 오면 PC 소리', 'PC sound during calls'),
           options: [{ v: 'off', label: L('그대로', 'Leave it') }, { v: 'duck', label: L('줄이기', 'Lower') }, { v: 'pause', label: L('멈추기', 'Pause') }] },

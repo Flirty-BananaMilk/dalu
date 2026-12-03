@@ -1224,3 +1224,6 @@ Object.assign(I18N_CJK.ja, {"wnTitle": "Dalu {v} に更新しました", "wnSub"
 Object.assign(TR_CJK.zh, {"What's new": "新功能", "Show what's new after updates": "更新后提示新功能", "The notch tells you once after an update.": "更新后在刘海上提示一次。"});
 Object.assign(TR_CJK.ja, {"What's new": "新機能", "Show what's new after updates": "更新後に新機能を知らせる", "The notch tells you once after an update.": "更新後にノッチで一度お知らせします。"});
 
+// ---- 1.2.3: PC로 통화 페어링 안내(설정 > Dalu Link > 전화)
+Object.assign(TR_CJK.zh, {"How to pair": "配对方法", "Windows Bluetooth settings": "Windows 蓝牙设置"});
+Object.assign(TR_CJK.ja, {"How to pair": "ペアリング方法", "Windows Bluetooth settings": "Windows の Bluetooth 設定"});

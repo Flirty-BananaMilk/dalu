@@ -614,10 +614,12 @@ function makeRow(item, opts) {
   const update = () => {
     const tt = tr(item.label);
     if (title.textContent !== tt) title.textContent = tt;
-    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : item.descFn === 'capture' ? captureDesc() : tr(item.desc);
+    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : item.descFn === 'pcCallGuide' ? pcCallGuideDesc() : item.descFn === 'capture' ? captureDesc() : tr(item.desc);
     if (desc.textContent !== d) desc.textContent = d;
     const disp = d ? '' : 'none';
     if (desc.style.display !== disp) desc.style.display = disp;
+    const shown = item.showIf ? (item.showIf(D) ? '' : 'none') : '';          // showIf 가 거짓이면 줄 전체를 숨긴다
+    if (row.style.display !== shown) row.style.display = shown;
     if (pageTag && pageTag.textContent !== opts.pageTitle) pageTag.textContent = opts.pageTitle;
     const rt = S('reset');
     if (reset.title !== rt) reset.title = rt;
@@ -679,10 +681,36 @@ function pcCallDesc() {
   if (!su.trusted || !su.registered || (st && st.error === 'no_identity')) return prep;
   if (!st) return lx('시작하는 중…', 'Starting…', '正在启动…', '開始中…');
   if (st.error === 'denied' || st.error === 'register_failed') return lx('윈도우가 거부했어요. Phone Link 같은 다른 앱이 이 폰을 쓰는 중이면, PC에서 폰을 제거한 뒤 다시 페어링하세요.', 'Windows refused. If another app (e.g. Phone Link) uses this phone, remove it from this PC and pair again.', 'Windows 拒绝了。如果 Phone Link 等其他应用在使用此手机，请在电脑上移除后重新配对。', 'Windowsが拒否しました。Phone Linkなど他のアプリが使用中なら、PCから電話を削除して再ペアリングしてください。');
-  if (st.error === 'no_device') return lx('페어링된 폰을 찾지 못했어요. 폰을 이 PC와 블루투스로 페어링해 주세요.', 'No paired phone found. Pair the phone with this PC over Bluetooth.', '未找到已配对的手机。请先通过蓝牙配对。', 'ペアリング済みの電話が見つかりません。Bluetoothでペアリングしてください。');
+  if (st.error === 'no_device') return lx('페어링된 폰을 찾지 못했어요. 아래 ‘페어링 방법’대로 폰을 이 PC와 블루투스로 페어링해 주세요.', 'No paired phone found. Pair the phone with this PC over Bluetooth as described under “How to pair” below.', '未找到已配对的手机。请按下方“配对方法”通过蓝牙配对。', 'ペアリング済みの電話が見つかりません。下の「ペアリング方法」に従って Bluetooth でペアリングしてください。');
   if (st.error === 'crashed' || st.error === 'spawn' || st.error === 'missing') return lx('통화 도우미를 시작하지 못했어요. 앱을 다시 시작해 보세요.', 'The call helper could not start. Try restarting the app.', '通话助手无法启动。请重启应用。', '通話ヘルパーを起動できません。アプリを再起動してください。');
   if (st.ready) return lx('연결됨: ' + (st.device || '') + ' — 전화가 오면 노치에서 받으면 돼요.', 'Connected: ' + (st.device || '') + ' — answer calls from the notch.', '已连接：' + (st.device || '') + ' — 来电时可在刘海接听。', '接続済み：' + (st.device || '') + ' — 着信はノッチで応答できます。');
   return lx('폰과 연결하는 중… 폰의 블루투스를 켜 주세요.', 'Connecting… turn on Bluetooth on the phone.', '正在连接… 请开启手机蓝牙。', '接続中… 電話のBluetoothをオンにしてください。');
+}
+// 'PC로 통화'를 켰는데 아직 폰과 연결되지 않았을 때만 페어링 안내를 보인다(이 기능을 쓸 수 없는 PC 에서는 보이지 않는다)
+function pcCallNeedsGuide() {
+  if (!D.settings || !D.settings.linkOn || !D.settings.linkPcCall) return false;
+  const c = PCC;
+  if (!c || c.available === false) return false;
+  return !(c.status && c.status.ready);
+}
+function pcCallGuideDesc() {
+  return lx(
+    '1. 폰에서 설정 › 연결(블루투스)을 열고 블루투스를 켠 뒤, ‘새 기기 페어링’ 화면을 열어 둔 채로 두세요.\n' +
+    '2. 아래 ‘열기’를 눌러 윈도우 블루투스 설정을 열고, ‘장치 추가’ › ‘Bluetooth’에서 내 폰을 고르세요.\n' +
+    '3. PC와 폰에 뜬 번호가 같으면 양쪽에서 ‘연결(페어링)’을 누르세요. 폰이 연락처·통화 기록 접근을 물으면 허용해 주세요.\n' +
+    '4. 위 상태가 ‘연결됨’으로 바뀌면 끝이에요. 안 바뀌면 폰의 블루투스 설정에서 이 PC 항목의 ‘통화 오디오’가 켜져 있는지 확인해 주세요.',
+    '1. On the phone, open Settings › Connections (Bluetooth), turn Bluetooth on and leave the “pair new device” screen open.\n' +
+    '2. Press Open below to open Windows Bluetooth settings, then choose Add device › Bluetooth and pick your phone.\n' +
+    '3. If the codes shown on the PC and the phone match, confirm on both. Allow access to contacts and call history if the phone asks.\n' +
+    '4. When the status above says Connected, you are done. If it does not, check in the phone’s Bluetooth settings that “Call audio” is on for this PC.',
+    '1. 在手机上打开 设置 › 连接（蓝牙），开启蓝牙，并停留在“配对新设备”页面。\n' +
+    '2. 点下方“打开”进入 Windows 蓝牙设置，选择“添加设备” › “Bluetooth”，在列表中选你的手机。\n' +
+    '3. 电脑和手机上显示的配对码一致时，在两边都点“连接/配对”。如果手机询问是否允许访问联系人和通话记录，请允许。\n' +
+    '4. 上面的状态变为“已连接”即完成。若没有变化，请在手机的蓝牙设置中确认这台电脑的“通话音频”已开启。',
+    '1. スマホで 設定 › 接続（Bluetooth）を開き、Bluetooth をオンにして「新しいデバイスとペア設定」の画面を開いたままにします。\n' +
+    '2. 下の「開く」で Windows の Bluetooth 設定を開き、「デバイスを追加」›「Bluetooth」からスマホを選びます。\n' +
+    '3. PC とスマホに表示されたコードが同じなら、両方で「接続（ペア設定）」を押します。連絡先と通話履歴へのアクセスを聞かれたら許可してください。\n' +
+    '4. 上の状態が「接続済み」になれば完了です。ならない場合は、スマホの Bluetooth 設定でこの PC の「通話の音声」がオンか確認してください。');
 }
 function pcCallPoll() {
   const api = getApi();
@@ -761,6 +789,7 @@ function runAction(item, btn) {
         tick();
       });
       break;
+    case 'openBtSettings': if (api && api.open_bluetooth_settings) api.open_bluetooth_settings().then((r) => { if (r && r.status === 'ok') done(); else toast(S('failed')); }, () => toast(S('failed'))); break;
     case 'openFileFolder': if (api && api.phone_file_folder) api.phone_file_folder().then(() => done(), () => done()); break;
     case 'clearCache': if (api) api.clear_lyrics_cache().then((r) => done(S('removed')(r ? r.removed : 0)), () => done()); break;
     case 'testChime': if (api && api.chime) { const st = D.settings; api.chime('pomo', { type: st.soundType, volume: st.soundVolume, file: st.soundFile, system: st.soundSystem }); done(); } break;

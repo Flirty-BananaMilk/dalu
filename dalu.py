@@ -240,7 +240,7 @@ def topmost_buried(hwnd, user32=None):
 
 PRESENCE_AWAY_SEC = 30          # 폰과 블루투스가 끊긴 뒤 이만큼 지나야 '멀어졌다'고 본다(잠깐 끊김은 무시)
 PRESENCE_LOCK_SEC = 10          # 멀어졌다고 알린 뒤 화면을 잠그기까지(그 사이 폰이 돌아오면 취소)
-APP_VERSION = "1.2.2"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
+APP_VERSION = "1.2.3"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
 SETTINGS_W = 980
 SETTINGS_H = 680
 
@@ -3927,6 +3927,15 @@ class IslandAPI:
     def _pc_call_status(self):
         m = self._pc
         return (m.status().get("call") or {}).get("status", "") if m is not None else ""
+
+    def open_bluetooth_settings(self):
+        """'PC로 통화' 페어링 안내의 단추: 윈도우 설정의 블루투스 화면을 연다(정해진 한 곳만 연다)."""
+        try:
+            os.startfile("ms-settings:bluetooth")
+            return {"status": "ok"}
+        except Exception as e:
+            log(f"open_bluetooth_settings failed: {e!r}")
+            return {"status": "error", "message": str(e)}
 
     def pccall_status(self):
         """설정 화면·휴대폰 탭용: {available, enabled, setup:{files,trusted,registered,version}, install:{busy,ok,step,error}, status}. 설치 상태는 10초 캐시."""
