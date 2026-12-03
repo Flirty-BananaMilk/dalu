@@ -19,6 +19,7 @@ import time
 PKG_NAME = "Dalu.PcCall"
 CERT_THUMB = "9CDE9A1922785CEA06AED09BED569666A3BA4BCE"       # 서명 인증서(공개) 지문: 이 인증서로 서명한 패키지만 신뢰한다
 ACK_TIMEOUT = 12
+RETRY_FIRST, RETRY_MAX = 5.0, 30.0          # 등록·연결이 안 됐을 때 다시 시도하는 간격(초): 처음 5초, 점점 늘려 최대 30초
 MAX_RESTARTS = 4                    # 1분 안에 도우미가 이만큼 죽으면 더 살리지 않는다
 _NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
 
@@ -278,7 +279,7 @@ class Manager:
                         self._set(error="no_identity")          # 패키지가 등록돼 있지 않아 통화 API 가 열리지 않는다
                     elif not started_sent:
                         started_sent = True
-                        threading.Thread(target=self._start_cmd, args=(device_id,), daemon=True).start()
+                        threading.Thread(target=self._start_cmd, args=(device_id, p), daemon=True, name="pccall-start").start()
                 elif ev == "state":
                     sig = (bool(m.get("connected")), str(m.get("routing", "")))
                     if sig != getattr(self, "_state_sig", None):          # 통화가 PC 에 안 보일 때 원인을 알 수 있게: 블루투스 핸즈프리 연결이 바뀌면 남긴다
@@ -303,14 +304,35 @@ class Manager:
             self._log("pccall: read loop ended: %s" % type(e).__name__)
         self._on_exit(p)
 
-    def _start_cmd(self, device_id):
-        kw = {"id": device_id} if device_id else {}
-        r = self.request("start", timeout=30, **kw)
-        if r["ok"]:
-            self._set(error="", detail="")
-        elif r["error"] and r["error"] not in ("denied", "register_failed", "no_device"):
-            self._set(error=r["error"])
-        # denied / register_failed / no_device 는 도우미가 이미 error 이벤트로 알렸다
+    def _start_cmd(self, device_id, proc=None):
+        """도우미에게 등록·연결을 시킨다. 안 되면(폰을 아직 페어링하지 않았거나 블루투스가 꺼져 있음) 스위치를 껐다 켜지 않아도 되게
+        연결될 때까지 점점 간격을 늘려 가며 다시 시도한다(기능을 끄거나 도우미가 끝나면 멈춘다). start 는 여러 번 불러도 안전하다."""
+        delay, said = RETRY_FIRST, None
+        while True:
+            kw = {"id": device_id} if device_id else {}
+            r = self.request("start", timeout=30, **kw)
+            if r["ok"]:
+                self._set(error="", detail="")
+                if said:
+                    self._log("pccall: connected after retrying")
+                return
+            err = r["error"]
+            if err in ("notrunning", "stopped"):
+                return
+            if err and err not in ("denied", "register_failed", "no_device"):
+                self._set(error=err)          # denied / register_failed / no_device 는 도우미가 이미 error 이벤트로 알렸다
+            if err != said:
+                said = err
+                self._log("pccall: not connected yet (%s); will keep trying" % (err or "?"))
+            waited = 0.0
+            while waited < delay:
+                with self._lock:
+                    alive = self._enabled and self._proc is not None and (proc is None or self._proc is proc) and self._proc.poll() is None
+                if not alive:
+                    return
+                time.sleep(0.2)
+                waited += 0.2
+            delay = min(RETRY_MAX, delay * 1.6)
 
     def _on_exit(self, p):
         with self._lock:

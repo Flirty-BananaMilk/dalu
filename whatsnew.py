@@ -15,15 +15,19 @@ NOTES = {
     "1.2.3": {
         "ko": [
             "‘PC로 통화’에 블루투스 페어링 방법을 안내해요. (설정 › Dalu Link › 전화: 단계별 안내와 ‘윈도우 블루투스 설정’ 열기 단추)",
+            "폰을 나중에 페어링해도 스위치를 껐다 켜지 않고 저절로 연결돼요.",
         ],
         "en": [
             "“Calls on this PC” now explains how to pair your phone over Bluetooth (Settings › Dalu Link › Calls: step-by-step help and a button that opens Windows Bluetooth settings).",
+            "If you pair the phone after turning the feature on, it now connects by itself — no need to switch it off and on.",
         ],
         "zh": [
             "“在电脑上通话”现在会说明如何通过蓝牙配对手机（设置 › Dalu Link › 通话：分步说明，以及打开 Windows 蓝牙设置的按钮）。",
+            "先开启功能、之后再配对手机时，现在会自动连接，无需关闭再打开开关。",
         ],
         "ja": [
             "「PCで通話」に Bluetooth でスマホをペアリングする手順を追加しました（設定 › Dalu Link › 通話：手順の案内と、Windows の Bluetooth 設定を開くボタン）。",
+            "機能をオンにしたあとでスマホをペアリングしても、スイッチを入れ直さずに自動で接続されます。",
         ],
     },
     "1.2.2": {

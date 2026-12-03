@@ -9,6 +9,7 @@ To raise the version: ① write a `## <new version>` entry in this file → ② 
 
 ## 1.2.3
 - **"Calls on this PC" now tells you how to pair the phone.** Under Settings › Dalu Link › Calls, while the phone is not connected, Dalu shows four short steps for pairing it with this PC over Bluetooth, and a button that opens Windows Bluetooth settings. The steps disappear once the phone is connected (and stay hidden when the feature is off or not available on the PC). Available in all four languages.
+- **"Calls on this PC" now connects by itself after you pair the phone.** Before, Dalu tried to register the phone only once when the switch was turned on (or Dalu started); if the phone was not paired yet, it never tried again, so you had to turn the switch off and on or restart Dalu after pairing. It now keeps trying (every 5 s at first, up to every 30 s) until the phone is reachable, and stops when you turn the feature off.
 
 ## 1.2.2
 - **Fixed a thin light line at the top corners of the notch.** On some screen scales (such as 125%, 150% or 250%) the two pieces of each ear and the notch body met on a half pixel, so the picture behind showed through as a hairline. The ears now overlap the body slightly.
