@@ -455,7 +455,7 @@ function makeRow(item, opts) {
       const step = room < 0 ? 0 : Math.min(refW / 5, room / 2);           // monitors.py notch_center_x 와 같은 식: 다섯 자리는 같은 간격
       const centers = [-2, -1, 0, 1, 2].map((p) => m.width / 2 + p * step);
       const stepPx = step * sc;                                            // 이웃 자리까지의 간격(그림 px)
-      const notchW = stepPx > 0 ? Math.max(6, Math.min(44, W * 0.12, stepPx * 0.85)) : Math.min(44, W * 0.12);      // 접힌 노치 표시의 폭: 그림판 폭의 12 %(약 41px, 최대 44px), 이웃 자리와 붙지 않게 간격의 80 % 까지만
+      const notchW = stepPx > 0 ? Math.max(6, Math.min(44, W * 0.12, stepPx * 0.8)) : Math.min(44, W * 0.12);      // 접힌 노치 표시의 폭: 그림판 폭의 12 %(약 41px, 최대 44px), 이웃 자리와 붙지 않게 간격의 80 % 까지만
       const slotLabels = (item.options || []);
       const slots = [];
       [-2, -1, 0, 1, 2].forEach((p, i) => {
