@@ -698,19 +698,19 @@ function pcCallGuideDesc() {
     '1. 폰에서 설정 › 연결(블루투스)을 열고 블루투스를 켠 뒤, ‘새 기기 페어링’ 화면을 열어 둔 채로 두세요.\n' +
     '2. 아래 ‘열기’를 눌러 윈도우 블루투스 설정을 열고, ‘장치 추가’ › ‘Bluetooth’에서 내 폰을 고르세요.\n' +
     '3. PC와 폰에 뜬 번호가 같으면 양쪽에서 ‘연결(페어링)’을 누르세요. 폰이 연락처·통화 기록 접근을 물으면 허용해 주세요.\n' +
-    '4. 위 상태가 ‘연결됨’으로 바뀌면 끝이에요. 처음에 윈도우에 ‘연결할 수 없음’이 잠깐 떠도 그대로 두세요. Dalu가 연결될 때까지 계속 다시 시도해요. 끝내 안 바뀌면 폰의 블루투스 설정에서 이 PC 항목의 ‘통화 오디오’가 켜져 있는지 확인해 주세요.',
+    '4. 위 상태가 ‘연결됨’으로 바뀌면 끝이에요. 처음에 폰에 ‘연결할 수 없음’이 잠깐 떠도 그대로 두세요. Dalu가 연결될 때까지 계속 다시 시도해요. 끝내 안 바뀌면 폰의 블루투스 설정에서 이 PC 항목의 ‘통화 오디오’가 켜져 있는지 확인해 주세요.',
     '1. On the phone, open Settings › Connections (Bluetooth), turn Bluetooth on and leave the “pair new device” screen open.\n' +
     '2. Press Open below to open Windows Bluetooth settings, then choose Add device › Bluetooth and pick your phone.\n' +
     '3. If the codes shown on the PC and the phone match, confirm on both. Allow access to contacts and call history if the phone asks.\n' +
-    '4. When the status above says Connected, you are done. Windows may briefly say “Couldn’t connect” at first — leave it; Dalu keeps trying until it connects. If it never changes, check in the phone’s Bluetooth settings that “Call audio” is on for this PC.',
+    '4. When the status above says Connected, you are done. Your phone may briefly say “Can’t connect” at first — leave it; Dalu keeps trying until it connects. If it never changes, check in the phone’s Bluetooth settings that “Call audio” is on for this PC.',
     '1. 在手机上打开 设置 › 连接（蓝牙），开启蓝牙，并停留在“配对新设备”页面。\n' +
     '2. 点下方“打开”进入 Windows 蓝牙设置，选择“添加设备” › “Bluetooth”，在列表中选你的手机。\n' +
     '3. 电脑和手机上显示的配对码一致时，在两边都点“连接/配对”。如果手机询问是否允许访问联系人和通话记录，请允许。\n' +
-    '4. 上面的状态变为“已连接”即完成。刚开始时 Windows 可能短暂显示“无法连接”，请不要理会，Dalu 会持续重试直到连接成功。若始终没有变化，请在手机的蓝牙设置中确认这台电脑的“通话音频”已开启。',
+    '4. 上面的状态变为“已连接”即完成。刚开始时手机上可能短暂显示“无法连接”，请不要理会，Dalu 会持续重试直到连接成功。若始终没有变化，请在手机的蓝牙设置中确认这台电脑的“通话音频”已开启。',
     '1. スマホで 設定 › 接続（Bluetooth）を開き、Bluetooth をオンにして「新しいデバイスとペア設定」の画面を開いたままにします。\n' +
     '2. 下の「開く」で Windows の Bluetooth 設定を開き、「デバイスを追加」›「Bluetooth」からスマホを選びます。\n' +
     '3. PC とスマホに表示されたコードが同じなら、両方で「接続（ペア設定）」を押します。連絡先と通話履歴へのアクセスを聞かれたら許可してください。\n' +
-    '4. 上の状態が「接続済み」になれば完了です。最初に Windows に「接続できません」と一瞬表示されても、そのままにしてください。Dalu は接続できるまで再試行を続けます。ずっと変わらない場合は、スマホの Bluetooth 設定でこの PC の「通話の音声」がオンか確認してください。');
+    '4. 上の状態が「接続済み」になれば完了です。最初にスマホに「接続できません」と一瞬表示されても、そのままにしてください。Dalu は接続できるまで再試行を続けます。ずっと変わらない場合は、スマホの Bluetooth 設定でこの PC の「通話の音声」がオンか確認してください。');
 }
 function pcCallPoll() {
   const api = getApi();
