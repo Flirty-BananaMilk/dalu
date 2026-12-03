@@ -455,8 +455,9 @@ function makeRow(item, opts) {
       const step = room < 0 ? 0 : Math.min(refW / 5, room / 2);           // monitors.py notch_center_x 와 같은 식: 다섯 자리는 같은 간격
       const centers = [-2, -1, 0, 1, 2].map((p) => m.width / 2 + p * step);
       const stepPx = step * sc;                                            // 이웃 자리까지의 간격(그림 px)
-      const notchW = Math.max(16, Math.min(44, W * 0.12, stepPx > 0 ? stepPx * 0.8 : 44));      // 접힌 노치 표시의 폭: 그림판 폭의 12 %(약 41px, 최대 44px), 이웃 자리와 붙지 않게 간격의 80 % 까지만
+      const notchW = stepPx > 0 ? Math.max(6, Math.min(44, W * 0.12, stepPx * 0.85)) : Math.min(44, W * 0.12);      // 접힌 노치 표시의 폭: 그림판 폭의 12 %(약 41px, 최대 44px), 이웃 자리와 붙지 않게 간격의 80 % 까지만
       const slotLabels = (item.options || []);
+      const slots = [];
       [-2, -1, 0, 1, 2].forEach((p, i) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'pm-slot' + (p === cur ? ' on' : '');
@@ -464,9 +465,29 @@ function makeRow(item, opts) {
         const o = slotLabels.find((x) => x.v === p);
         b.title = o ? tr(o.label) : String(p);
         b.setAttribute('aria-pressed', p === cur ? 'true' : 'false');
-        b.addEventListener('click', () => commit(item, p));
+        b.addEventListener('click', () => commit(item, p));          // 키보드(Enter·Space)용. 마우스는 아래 .pm-hit 가 받는다
         stage.appendChild(b);
+        slots.push(b);
       });
+      // 마우스: 그림 위 어디를 눌러도 가장 가까운 자리가 골라진다(자리별 영역을 겹쳐 두면 간격이 좁을 때 옆 자리가 눌렸다)
+      const hit = document.createElement('div');
+      hit.className = 'pm-hit';
+      hit.style.cssText = `left:${((W - sw) / 2).toFixed(1)}px;top:${PAD}px;width:${sw.toFixed(1)}px;height:${sh.toFixed(1)}px`;
+      const nearest = (clientX) => {
+        const r = hit.getBoundingClientRect();
+        const x = (clientX - r.left) * (sw / (r.width || sw));
+        let best = 0, bd = Infinity;
+        centers.forEach((c, i) => { const d = Math.abs(c * sc - x); if (d < bd) { bd = d; best = i; } });
+        return best;
+      };
+      hit.addEventListener('click', (e) => { commit(item, [-2, -1, 0, 1, 2][nearest(e.clientX)]); });
+      hit.addEventListener('mousemove', (e) => {
+        const k = nearest(e.clientX);
+        slots.forEach((s, i) => s.classList.toggle('hov', i === k));
+        hit.title = slots[k].title;
+      });
+      hit.addEventListener('mouseleave', () => slots.forEach((s) => s.classList.remove('hov')));
+      stage.appendChild(hit);
       const co = slotLabels.find((x) => x.v === cur);
       cap.textContent = co ? tr(co.label) : '';
     };
