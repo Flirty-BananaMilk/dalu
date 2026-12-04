@@ -3153,7 +3153,7 @@ class IslandAPI:
             return {"ok": False, "error": "exception"}
 
     def link_apk_start(self):
-        """폰에 앱을 설치하는 방법: 같은 와이파이의 폰이 받을 수 있는 주소(QR)를 만든다. 설치 파일은 Dalu 에 들어 있고 15분 동안만 열어 둔다."""
+        """폰에 앱을 설치하는 방법: 같은 네트워크(같은 공유기)의 폰이 받을 수 있는 주소(QR)를 만든다. 설치 파일은 Dalu 에 들어 있고 15분 동안만 열어 둔다."""
         try:
             if linkserver is None:
                 return {"ok": False, "error": "unavailable"}
