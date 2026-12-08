@@ -6,9 +6,11 @@
 외부 패키지 없이 표준 라이브러리만 쓴다. 해석할 수 없는 항목은 건너뛴다.
 """
 import calendar as _cal
+import html
 import re
 import threading
 import time
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -434,6 +436,48 @@ def expand(start, rule, until_limit, tz_aware=True, from_dt=None):
     return out
 
 
+# ---------------------------------------------------------------- 회의 참가 주소
+# 캘린더 글은 남이 보낼 수 있다(초대): 아는 회의 서비스의 '참가' 꼴 https 주소만 고르고, 열 때도 같은 검사를 다시 한다
+_URL_RE = re.compile(r"https://[^\s<>\"'\\]+", re.I)
+
+
+def meeting_service(url):
+    """열어도 되는 회의 참가 주소면 서비스 이름('Zoom', 'Google Meet', 'Teams', 'Webex'), 아니면 ''."""
+    url = url or ""
+    if len(url) > 2048 or any(c <= " " or c == "\\" or ord(c) > 126 for c in url):
+        return ""
+    try:
+        u = urllib.parse.urlsplit(url)
+        port = u.port
+    except ValueError:
+        return ""
+    if u.scheme != "https" or not u.hostname or u.username is not None or u.password is not None or port not in (None, 443):
+        return ""
+    host, path = u.hostname.lower(), u.path
+    if host in ("zoom.us", "zoomgov.com") or host.endswith((".zoom.us", ".zoomgov.com")):
+        return "Zoom" if re.match(r"^/(j|my|w|s|wc)/", path) else ""
+    if host == "meet.google.com":
+        return "Google Meet" if re.match(r"^/([a-z]{3}-[a-z]{4}-[a-z]{3}|lookup/[\w-]+)$", path) else ""
+    if host == "teams.microsoft.com":
+        return "Teams" if path.startswith(("/l/meetup-join/", "/meet/")) else ""
+    if host == "teams.live.com":
+        return "Teams" if path.startswith("/meet/") else ""
+    if host.endswith(".webex.com"):
+        return "Webex" if re.search(r"/(meet|join)/|/j\.php$", path) else ""
+    return ""
+
+
+def meeting_link(*texts):
+    """글들(앞의 것이 우선)에서 첫 회의 참가 주소 -> (url, 서비스) 또는 ('', '')."""
+    for text in texts:
+        for m in _URL_RE.finditer(html.unescape(text or "")):
+            url = m.group(0).rstrip(".,;:!?)]}*_")
+            service = meeting_service(url)
+            if service:
+                return url, service
+    return "", ""
+
+
 # ---------------------------------------------------------------- 일정 목록
 def parse_events(text):
     """ICS 텍스트 -> 원본 이벤트 목록(반복 확장 전)."""
@@ -454,6 +498,7 @@ def parse_events(text):
             continue
         if up == "END:VEVENT":
             if cur and cur.get("start"):
+                cur["join"] = meeting_link(cur.pop("conference", ""), cur.pop("url", ""), cur.get("location", ""), cur.pop("description", ""))
                 events.append(cur)
             cur = None
             continue
@@ -467,6 +512,12 @@ def parse_events(text):
             cur["title"] = unescape(value)
         elif name == "LOCATION":
             cur["location"] = unescape(value)
+        elif name == "DESCRIPTION":
+            cur["description"] = unescape(value)
+        elif name == "URL":
+            cur["url"] = value.strip()
+        elif name in ("X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK"):
+            cur["conference"] = cur.get("conference", "") + " " + value.strip()
         elif name == "UID":
             cur["uid"] = value.strip()
         elif name == "STATUS":
@@ -491,6 +542,7 @@ def parse_events(text):
 
 def upcoming(text, now=None, days=14, since=None):
     """지금부터 days 일 안에 시작하는(또는 진행 중인) 일정: [{title, start, end, allDay, location}] (시작 순, epoch 초).
+    회의 참가 주소가 있는 일정에는 join(주소)·service(서비스 이름)가 더 붙는다.
     since 를 주면 지금 대신 그 시각부터 센다(월/주 보기에서 지난 날의 일정까지 보여 주기 위해)."""
     now = since or now or datetime.now(timezone.utc)
     horizon = now + timedelta(days=days)
@@ -501,14 +553,17 @@ def upcoming(text, now=None, days=14, since=None):
             overrides[(e["uid"], e["recurrenceId"])] = e
     out = []
 
-    def add(title, s, e, all_day, loc):
+    def add(title, s, e, all_day, loc, join=("", "")):
         if e is None or e <= s:
             e = s + (timedelta(days=1) if all_day else timedelta(0))
         if e < now:
             return                                   # 이미 끝난 일정(진행 중인 것은 남긴다)
         if s > horizon:
             return
-        out.append({"title": title or "", "start": s.timestamp(), "end": e.timestamp(), "allDay": bool(all_day), "location": loc or ""})
+        item = {"title": title or "", "start": s.timestamp(), "end": e.timestamp(), "allDay": bool(all_day), "location": loc or ""}
+        if join[0]:
+            item["join"], item["service"] = join
+        out.append(item)
 
     for e in raw:
         if e.get("status") == "CANCELLED":
@@ -516,16 +571,16 @@ def upcoming(text, now=None, days=14, since=None):
         s, all_day = e["start"], e.get("allDay", False)
         dur = (e["end"] - s) if e.get("end") else (e.get("duration") or (timedelta(days=1) if all_day else timedelta(0)))
         if e.get("recurrenceId"):                       # 반복 일정 중 이 날만 바뀐 것: 그대로 하나로 취급
-            add(e.get("title"), s, s + dur, all_day, e.get("location"))
+            add(e.get("title"), s, s + dur, all_day, e.get("location"), e.get("join", ("", "")))
             continue
         if e.get("rrule"):
             ex = {d for d in e["exdates"]}
             for occ in _safe_expand(s, e["rrule"], horizon, from_dt=now - max(dur, timedelta(0)) - timedelta(days=1)):
                 if occ in ex or (e.get("uid"), occ) in overrides:
                     continue
-                add(e.get("title"), occ, occ + dur, all_day, e.get("location"))
+                add(e.get("title"), occ, occ + dur, all_day, e.get("location"), e.get("join", ("", "")))
         else:
-            add(e.get("title"), s, s + dur, all_day, e.get("location"))
+            add(e.get("title"), s, s + dur, all_day, e.get("location"), e.get("join", ("", "")))
     out.sort(key=lambda x: (x["start"], x["title"]))
     # 같은 일정이 겹쳐 들어오는 경우(구독 중복) 제거
     seen, uniq = set(), []

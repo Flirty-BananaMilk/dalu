@@ -22,6 +22,7 @@
   <!-- IDLE: 시계 (포모도로가 돌고 있으면 타이머) -->
   <div class="ly l-idle">
     <div class="clock" id="clock">--<i>:</i>--</div>
+    <div class="mc-dots" hidden></div>
     <div class="idle-timer"><div class="tchip"><div class="tring"></div><svg class="sw-ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span class="js-ttime">25:00</span></div></div>
   </div>
 
@@ -42,6 +43,15 @@
     <div class="mini-bg" id="miniBg"><div class="mini-bg-line" id="miniBgLine"></div></div>
     <div class="tchip"><div class="tring"></div><svg class="sw-ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span class="js-ttime">25:00</span></div>
     <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="mc-dots" hidden></div>
+  </div>
+
+  <!-- MEET: 곧 시작하는 회의의 참가 카드 -->
+  <div class="ly l-meet off" id="meetLayer">
+    <span class="mt-ic"><svg viewBox="0 0 24 24" id="mtIcon"></svg></span>
+    <span class="mt-tx"><b id="mtTitle"></b><span id="mtSub"></span></span>
+    <button class="mt-go" id="mtGo" data-i18n="meetJoin">-</button>
+    <button class="mt-x" id="mtClose" data-i18n-title="meetClose">&#10005;</button>
   </div>
 
   <!-- PEEK: 곡이 바뀔 때 / 시스템·기능 알림 -->
@@ -251,6 +261,7 @@
     <div class="a sysbody">
       <div class="sysrow" id="sysRowVol"><button class="sysic" id="sysMute"><svg viewBox="0 0 24 24" id="sysMuteIcon"></svg></button><input type="range" id="sysVol" min="0" max="100" step="1"><output id="sysVolOut">0%</output></div>
       <div class="sysrow" id="sysRowBri"><span class="sysic" id="sysBriIcon"><svg viewBox="0 0 24 24"></svg></span><input type="range" id="sysBri" min="0" max="100" step="1"><output id="sysBriOut">0%</output></div>
+      <button class="sysrow scr-row" id="sysRowScr" hidden><span class="sysic" id="sysScrIcon"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="scrTitle">-</span><span class="go">&#8250;</span></button>
       <div class="systog" id="sysTog">
         <button class="ltile" id="sysWifi"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm"></span></button>
         <button class="ltile" id="sysBt"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm"></span></button>
@@ -260,6 +271,7 @@
     <div class="a thead spk-head" id="spkHead" hidden><button class="sysic" id="spkBack" data-i18n-title="spkBack"><svg viewBox="0 0 24 24"></svg></button><span class="ttl" id="spkTitle"></span><span class="spk-hint" id="spkHint"></span></div>
     <div class="a spk-list" id="spkList" hidden></div>
     <span class="a spk-more" id="spkMore" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+    <div class="a scr-grid" id="scrGrid" hidden></div>
     <div class="a spk-pw" id="spkPw" hidden><span class="spk-pwname" id="spkPwName"></span><input type="password" id="spkPwIn" autocomplete="off" spellcheck="false" data-i18n-ph="spkPassword"><button class="pill" id="spkPwGo" data-i18n="spkConnect">-</button></div>
   </div>
 
@@ -377,7 +389,7 @@
   </button>
   <div class="toast" id="toast"></div>
   <!-- 알림 띠: 노치가 펼쳐져 있을 때 알림은 접힌 노치의 알림과 같은 모양으로 맨 위에 뜨고, 기존 내용은 그만큼 아래로 내려간다 -->
-  <div class="popbar" id="popBar" aria-live="polite">
+  <div class="popbar" id="popBar" aria-live="polite"><div class="pb-cap" id="pbCap"></div>
     <div class="pk-ico pb-ico" id="pbIco"></div>
     <div class="pb-text"><span class="pb-title" id="pbTitle"></span><span class="pb-sub" id="pbSub"></span></div>
     <div class="pk-meter pb-meter" id="pbMeter"><i></i></div>

@@ -219,7 +219,7 @@ def _spotify_plugin():
         action("next", L("다음 곡", "Next"), "next", target("next")),
         action("shuffle", L("셔플", "Shuffle"), "shuffle", shuffle),
         action("repeat", L("반복", "Repeat"), "repeat", repeat),
-        action("open", L("Spotify 열기", "Open Spotify"), "launch", lambda c: open_target("spotify:")),
+        action("open", L("열기", "Open"), "launch", lambda c: open_target("spotify:")),
     ], status, states=states)      # 6개: 동작 타일은 3열 x 2행이라 6개가 스크롤 없이 한눈에 들어온다 (의미가 약한 '현재 곡 검색'은 뺐다)
 
 

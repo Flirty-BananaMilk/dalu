@@ -12,6 +12,32 @@ LANGS = ("ko", "en", "zh", "ja")
 CHANGELOG_URL = "https://github.com/Flirty-BananaMilk/dalu/blob/main/CHANGELOG.md"
 
 NOTES = {
+    "1.3.0": {
+        "ko": [
+            "앱이 마이크·카메라를 쓰면 노치에 점이 떠요. 펼치면 마이크를 음소거할 수 있어요.",
+            "화상 회의 3분 전에 ‘참가’ 버튼이 떠요.",
+            "시스템 탭에서 볼륨을 길게 누르면 앱별 볼륨, 밝기를 길게 누르면 화면 설정이 열려요.",
+            "폰 소리를 PC 스피커로 들어요. (설정 › Dalu Link › 소리)",
+        ],
+        "en": [
+            "A dot shows while an app uses the microphone or camera. Open the notch to mute.",
+            "A Join button appears 3 minutes before video meetings.",
+            "On the system tab, hold the volume slider for per-app volume, or brightness for screen switches.",
+            "Hear your phone on this PC's speakers (Settings › Dalu Link › Sound).",
+        ],
+        "zh": [
+            "应用使用麦克风或摄像头时，刘海上显示圆点，展开即可静音。",
+            "视频会议开始前 3 分钟显示“加入”按钮。",
+            "在系统页长按音量可调节各应用音量，长按亮度可打开屏幕设置。",
+            "用电脑扬声器听手机的声音（设置 › Dalu Link › 声音）。",
+        ],
+        "ja": [
+            "アプリがマイクやカメラを使うとノッチに点が出ます。開くとミュートできます。",
+            "ビデオ会議の3分前に「参加」ボタンが出ます。",
+            "システムタブで音量を長押しするとアプリ別の音量、明るさを長押しすると画面設定が開きます。",
+            "スマホの音をPCのスピーカーで聴けます（設定 › Dalu Link › サウンド）。",
+        ],
+    },
     "1.2.3": {
         "ko": [
             "‘PC로 통화’에 블루투스 페어링 방법을 안내해요. (설정 › Dalu Link › 전화: 단계별 안내와 ‘윈도우 블루투스 설정’ 열기 단추)",

@@ -6,7 +6,7 @@
 const STR = {
   ko: { title: 'Dalu · 폰 화면', waiting: '폰에서 허용해 주세요', waitingSub: '폰에 뜬 알림을 누르고, 안드로이드가 묻는 ‘지금 시작’을 눌러 주세요.', connecting: '연결하는 중…', connectingSub: '', starting: '화면을 불러오는 중…', startingSub: '',
         denied: '폰에서 허용하지 않았어요', deniedSub: '다시 하려면 휴대폰 탭의 ‘화면 보기’를 눌러 주세요.', stopped: '화면 공유가 끝났어요', stoppedSub: '', stoppedLink: '폰과 연결이 끊겼어요', stoppedLinkSub: '연결이 돌아오면 휴대폰 탭에서 다시 시작해 주세요.',
-        error: '화면을 시작하지 못했어요', errorSub: '폰의 Dalu Link 가 최신인지 확인하고 다시 해 주세요.', nodecoder: '이 PC 에서는 화면을 풀 수 없어요', nodecoderSub: 'H.264 디코더(WebView2)를 쓸 수 없는 환경이에요.',
+        error: '화면을 시작하지 못했어요', errorSub: '폰의 Dalu Link가 최신인지 확인하고 다시 해 주세요.', nodecoder: '이 PC에서는 화면을 풀 수 없어요', nodecoderSub: 'H.264 디코더(WebView2)를 쓸 수 없는 환경이에요.',
         sharing: '폰 화면 공유 중', send: '보내기', stop: '끝내기', type: '폰에 글자 보내기', typeView: '보기 전용',
         noctl: '조작은 꺼져 있어요(설정 › Dalu Link)', inputfail: '조작이 안 돼요: 폰 앱의 ‘복사 감지’(접근성)를 켜 주세요', black: '검은 화면은 폰이 꺼져 있거나 보안 화면(은행 앱 등)일 수 있어요',
         back: '뒤로', home: '홈', recents: '최근 앱', notifications: '알림창' },

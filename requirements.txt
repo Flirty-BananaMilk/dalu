@@ -33,3 +33,5 @@ cryptography
 segno
 # 중계 서버(선택, 모바일 데이터용) 접속: 순수 파이썬 WebSocket 클라이언트. 없으면 중계만 꺼진다.
 websockets
+# 폰 소리를 이 PC 스피커로 듣기(블루투스 A2DP 수신 연결 열기). 없으면 이 기능만 빠진다.
+winrt-Windows.Media.Audio

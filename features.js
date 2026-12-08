@@ -1067,6 +1067,14 @@ function handleSysEvent(e) {
     case 'link_state':
       if (typeof phoneLinkState === 'function') phoneLinkState(e);
       break;
+    case 'meeting': if (typeof meetEvent === 'function') meetEvent(e); break;
+    case 'miccam': if (typeof miccamEvent === 'function') miccamEvent(e); break;
+    case 'btaudio':       // 폰 소리 PC로 듣기: 연결됐다(on) / 끊겼거나 못 열었다(error). 같은 실패는 한 번만 온다
+      if (typeof notify === 'function') {
+        if (e.state === 'on') notify({ icon: 'headphones', tone: 'blue', ms: 3200, title: t('phoneBtAudioOn') });
+        else if (e.state === 'error') notify({ icon: 'headphones', tone: 'red', ms: 4500, title: t('phoneBtAudio_' + (e.error || 'failed')), sub: t('phoneBtAudio_' + (e.error || 'failed') + 'S') });
+      }
+      break;
     case 'win_notify_clear':
       if (typeof satNotifDismiss === 'function') satNotifDismiss();      // 윈도우에서 알림을 처리했거나 알림 센터가 열렸다: 동그라미를 지운다
       break;

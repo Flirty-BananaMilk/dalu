@@ -27,7 +27,7 @@ const ICONS = {
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICONS[name] || ''}</svg>`;
 
 const STR = {
-  ko: { lkTitle: '폰 앱 (Dalu Link)', lkNone: '연결된 폰이 없어요', lkConnected: '연결됨: {n}', lkBatt: '배터리 {p}%', lkCharging: '충전 중', lkOff: '먼저 위의 “폰 앱으로 연결” 스위치를 켜 주세요', lkStep1: '1. 폰에 앱 설치', lkStep1d: '폰과 이 PC가 같은 공유기(같은 네트워크)에 연결돼 있어야 해요. PC는 랜선이어도 돼요. 버튼을 누르고 폰 카메라로 QR을 찍으면 앱을 받을 수 있어요. 설치할 때 “출처를 알 수 없는 앱” 허용이 필요할 수 있어요.', lkStep2: '2. 폰과 연결', lkStep2d: '폰에서 Dalu Link를 열고 “QR로 PC와 연결”을 눌러 이 QR을 비춰 주세요. 알림 접근 허용과 배터리 최적화 제외도 앱 안에서 안내해요.', lkShowInstall: '설치 QR 보기', lkShowPair: '연결 QR 보기', lkOpenFor: '{m}분 동안만 열려 있어요', lkExpires: '{s}초 뒤 만료돼요', lkExpired: '만료됐어요. 다시 눌러 주세요', lkNoApk: '이 Dalu에는 폰 앱 파일이 들어 있지 않아요', lkNoNet: '같은 네트워크 주소를 찾지 못했어요', lkErr: '열지 못했어요', lkForget: '연결 해제', lkFirewall: '처음 켤 때 Windows 방화벽이 물으면 “개인 네트워크”를 허용해 주세요. 폰과 PC가 같은 공유기(같은 네트워크)에 있을 때만 연결돼요. 알림 내용은 폰과 이 PC 사이에서만 오가고 저장하지 않아요. 연결이 안 되면: 학교·학원·회사 와이파이나 공유기의 게스트 네트워크는 같은 네트워크여도 기기끼리의 접속을 막는 경우가 있어요. 그럴 땐 폰의 핫스팟을 켜고 PC를 그 핫스팟에 연결한 뒤 다시 해 보세요. 모바일 데이터에서도 쓰려면 위의 “모바일 데이터에서도 연결(중계 서버)”을 켜세요(앱 설치용 QR 은 그래도 같은 네트워크에서만 받을 수 있어요).', lkJustConnected: '폰이 연결됐어요', lkServerErr: '연결을 받을 수 없어요(포트가 막혀 있을 수 있어요)', lkRelay_off: '중계 서버: 꺼짐', lkRelay_connecting: '중계 서버에 연결하는 중…', lkRelay_online: '중계 서버에 연결됨 · 모바일 데이터의 폰도 연결할 수 있어요', lkRelay_offline: '중계 서버에 닿지 않아요(인터넷과 주소를 확인하세요). 계속 다시 시도해요', lkRelay_error: '중계 서버를 쓸 수 없어요(필요한 구성 요소가 없어요)', lkRelayNeedUrl: '중계 서버 주소를 입력해 주세요(wss:// 로 쓸 수 있는 주소만 돼요)', lkRelayQr: '이 QR에는 중계 서버 정보가 들어 있어요(모바일 데이터에서도 연결돼요)', wxTitle: '날씨', wxPrivacy: 'Open-Meteo(무료 날씨 서비스)에서 받아요. 도시를 고르기 전에는 아무것도 보내지 않고, 고른 뒤에는 그 도시의 위도·경도(약 1km 로 뭉뚱그림)만 보내요. 계정이 필요 없고 내 위치를 자동으로 알아내지 않아요. 미세먼지는 관측소 값이 아니라 모델 추정값이에요.', wxCityTitle: '도시', wxPick: '선택', ddTitle: '내 D-day', ddDone2: '완료', ddHint: '일정 탭에서 일정 옆 별 버튼을 눌러도 D-day 로 추가돼요.', ddDoneTag: '완료함', ddRestore: '되돌리기', ddDel: '삭제', swWarnMany: '켠 항목이 많아요. 작은 노치는 최대 네 칸이라 시계·타이머 같은 다른 보조 노치가 밀려서 안 보일 수 있어요.', swWarnOff: '보조 노치가 꺼져 있어요. “모양·동작 > 보조 노치”를 켜야 여기서 고른 항목이 보여요.', wxSearchPh: '도시 이름 (예: 서울, Tokyo)', wxSearchBtn: '검색', wxSearching: '찾는 중…', wxNoResult: '찾지 못했어요', wxClearCity: '지우기', wxCityNone: '고른 도시가 없어요', wxCityNow: '지금: {c}', wxSearchFail: '검색하지 못했어요', ddName: '이름', ddAdd: '추가', ddFull: 'D-day 는 40개까지예요', ddEmpty: '직접 만든 D-day 가 없어요', ddSaved: '저장했어요', search: '설정 검색', searchTitle: '검색 결과', noResults: '일치하는 설정이 없어요', ver: '버전', reset: '기본값으로', copied: '완료',
+  ko: { lkTitle: '폰 앱 (Dalu Link)', lkNone: '연결된 폰이 없어요', lkConnected: '연결됨: {n}', lkBatt: '배터리 {p}%', lkCharging: '충전 중', lkOff: '먼저 위의 “폰 앱으로 연결” 스위치를 켜 주세요', lkStep1: '1. 폰에 앱 설치', lkStep1d: '폰과 이 PC가 같은 공유기(같은 네트워크)에 연결돼 있어야 해요. PC는 랜선이어도 돼요. 버튼을 누르고 폰 카메라로 QR을 찍으면 앱을 받을 수 있어요. 설치할 때 “출처를 알 수 없는 앱” 허용이 필요할 수 있어요.', lkStep2: '2. 폰과 연결', lkStep2d: '폰에서 Dalu Link를 열고 “QR로 PC와 연결”을 눌러 이 QR을 비춰 주세요. 알림 접근 허용과 배터리 최적화 제외도 앱 안에서 안내해요.', lkShowInstall: '설치 QR 보기', lkShowPair: '연결 QR 보기', lkOpenFor: '{m}분 동안만 열려 있어요', lkExpires: '{s}초 뒤 만료돼요', lkExpired: '만료됐어요. 다시 눌러 주세요', lkNoApk: '이 Dalu에는 폰 앱 파일이 들어 있지 않아요', lkNoNet: '같은 네트워크 주소를 찾지 못했어요', lkErr: '열지 못했어요', lkForget: '연결 해제', lkFirewall: '처음 켤 때 Windows 방화벽이 물으면 “개인 네트워크”를 허용해 주세요. 폰과 PC가 같은 공유기(같은 네트워크)에 있을 때만 연결돼요. 알림 내용은 폰과 이 PC 사이에서만 오가고 저장하지 않아요. 연결이 안 되면: 학교·학원·회사 와이파이나 공유기의 게스트 네트워크는 같은 네트워크여도 기기끼리의 접속을 막는 경우가 있어요. 그럴 땐 폰의 핫스팟을 켜고 PC를 그 핫스팟에 연결한 뒤 다시 해 보세요. 모바일 데이터에서도 쓰려면 위의 “모바일 데이터에서도 연결(중계 서버)”을 켜세요(앱 설치용 QR은 그래도 같은 네트워크에서만 받을 수 있어요).', lkJustConnected: '폰이 연결됐어요', lkServerErr: '연결을 받을 수 없어요(포트가 막혀 있을 수 있어요)', lkRelay_off: '중계 서버: 꺼짐', lkRelay_connecting: '중계 서버에 연결하는 중…', lkRelay_online: '중계 서버에 연결됨 · 모바일 데이터의 폰도 연결할 수 있어요', lkRelay_offline: '중계 서버에 닿지 않아요(인터넷과 주소를 확인하세요). 계속 다시 시도해요', lkRelay_error: '중계 서버를 쓸 수 없어요(필요한 구성 요소가 없어요)', lkRelayNeedUrl: '중계 서버 주소를 입력해 주세요(wss://로 쓸 수 있는 주소만 돼요)', lkRelayQr: '이 QR에는 중계 서버 정보가 들어 있어요(모바일 데이터에서도 연결돼요)', wxTitle: '날씨', wxPrivacy: 'Open-Meteo(무료 날씨 서비스)에서 받아요. 도시를 고르기 전에는 아무것도 보내지 않고, 고른 뒤에는 그 도시의 위도·경도(약 1km로 뭉뚱그림)만 보내요. 계정이 필요 없고 내 위치를 자동으로 알아내지 않아요. 미세먼지는 관측소 값이 아니라 모델 추정값이에요.', wxCityTitle: '도시', wxPick: '선택', ddTitle: '내 D-day', ddDone2: '완료', ddHint: '일정 탭에서 일정 옆 별 버튼을 눌러도 D-day로 추가돼요.', ddDoneTag: '완료함', ddRestore: '되돌리기', ddDel: '삭제', swWarnMany: '켠 항목이 많아요. 작은 노치는 최대 네 칸이라 시계·타이머 같은 다른 보조 노치가 밀려서 안 보일 수 있어요.', swWarnOff: '보조 노치가 꺼져 있어요. “모양·동작 > 보조 노치”를 켜야 여기서 고른 항목이 보여요.', wxSearchPh: '도시 이름 (예: 서울, Tokyo)', wxSearchBtn: '검색', wxSearching: '찾는 중…', wxNoResult: '찾지 못했어요', wxClearCity: '지우기', wxCityNone: '고른 도시가 없어요', wxCityNow: '지금: {c}', wxSearchFail: '검색하지 못했어요', ddName: '이름', ddAdd: '추가', ddFull: 'D-day는 40개까지예요', ddEmpty: '직접 만든 D-day가 없어요', ddSaved: '저장했어요', search: '설정 검색', searchTitle: '검색 결과', noResults: '일치하는 설정이 없어요', ver: '버전', reset: '기본값으로', copied: '완료',
         aUpdate: '업데이트', updAvail: (v) => `${v} 받을 수 있어요`, updNew: (v) => `새 버전 ${v}이 있어요. 다운로드 페이지를 열었어요`, updLatest: '최신 버전이에요', updFail: '확인하지 못했어요 (인터넷 연결을 확인해 주세요)',
         updReady: (v) => `새 버전 ${v}이 있어요. 아래 "지금 업데이트"를 눌러 주세요`, updProgress: (p) => `받는 중 ${p}%`, updInstalling: '설치 중…', updNoDirect: '앱 안에서 받을 수 없는 버전이라 다운로드 페이지를 열었어요',
         updErrVerify: '받은 파일이 올바르지 않아 멈췄어요. 다운로드 페이지에서 직접 받아 주세요', updErrNet: '받지 못했어요 (인터넷 연결을 확인해 주세요)', updErrRun: '설치 프로그램을 실행하지 못했어요. 백신이 막았을 수 있어요', updErrStuck: '설치가 시작되지 않았어요. 다운로드 페이지에서 직접 받아 주세요', updErrDisk: '파일을 저장하지 못했어요 (디스크 공간이나 폴더 권한을 확인해 주세요)',
@@ -40,7 +40,7 @@ const STR = {
         pvTitle: '지금 설정으로 움직여 보기', pvPlay: '다시 재생', pvNote: '클릭하면 <b>접힘 → 미니 → 펼침</b> 순서로 노치가 움직여요. 아래 값을 바꾸면 바로 다시 재생돼요.',
         aVersion: '버전', aPython: 'Python', aWebview: 'pywebview', aData: '데이터 폴더', aMedia: '다른 앱 미디어(SMTC)', aViz: '비주얼라이저', aBuds: '이어버드',
         yes: '사용 가능', no: '사용 불가',
-        tabsHint: '위/아래 버튼으로 순서를 바꾸고, 스위치로 탭을 넣거나 뺍니다.', tabsReset: '탭 구성 초기화',
+        tabsHint: '위/아래 버튼으로 순서를 바꾸고, 스위치로 탭을 넣거나 빼요.', tabsReset: '탭 구성 초기화',
         tabNote_clip: '“클립보드·일정” 설정에서 기록을 켜야 보여요', tabNote_agenda: '캘린더 주소를 넣어야 보여요', tabNote_buds: '이어버드가 연결됐을 때만 보여요', tabNote_plugins: '켜 둔 플러그인이 있어야 보여요',
         tabLast: '탭이 하나는 보여야 해요', pluginFolder: '플러그인 폴더 열기', pluginAdd: '추가', pluginRemove: '제거', pluginsAdded: '추가한 플러그인', pluginsAvailable: '추가할 수 있는 플러그인', pluginsNone: '아직 추가한 플러그인이 없어요. 아래에서 필요한 것을 추가하면 노치에 “플러그인” 탭이 나타나요.', pluginsAllAdded: '모든 플러그인을 추가했어요', pluginReload: '다시 읽기', pluginUser: '내가 만든 플러그인', pluginActions: (n) => `동작 ${n}개`,
         
@@ -635,7 +635,7 @@ function makeRow(item, opts) {
   const update = () => {
     const tt = tr(item.label);
     if (title.textContent !== tt) title.textContent = tt;
-    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : item.descFn === 'pcCallGuide' ? pcCallGuideDesc() : item.descFn === 'capture' ? captureDesc() : tr(item.desc);
+    const d = item.descFn === 'monitors' ? monitorDesc() : item.descFn === 'pcCall' ? pcCallDesc() : item.descFn === 'btAudio' ? btAudioDesc() : item.descFn === 'pcCallGuide' ? pcCallGuideDesc() : item.descFn === 'capture' ? captureDesc() : tr(item.desc);
     if (desc.textContent !== d) desc.textContent = d;
     const disp = d ? '' : 'none';
     if (desc.style.display !== disp) desc.style.display = disp;
@@ -732,6 +732,37 @@ function pcCallGuideDesc() {
     '2. 下の「開く」で Windows の Bluetooth 設定を開き、「デバイスを追加」›「Bluetooth」からスマホを選びます。\n' +
     '3. PC とスマホに表示されたコードが同じなら、両方で「接続（ペア設定）」を押します。連絡先と通話履歴へのアクセスを聞かれたら許可してください。\n' +
     '4. 上の状態が「接続済み」になれば完了です。最初にスマホに「接続できません」と一瞬表示されても、そのままにしてください。Dalu は接続できるまで再試行を続けます。ずっと変わらない場合は、スマホの Bluetooth 設定でこの PC の「通話の音声」がオンか確認してください。');
+}
+let BTA = null;
+let BTA_SIG = '';
+function btAudioDesc() {
+  const s = BTA;
+  if (!D.settings.linkBtAudio) return lx('꺼져 있어요.', 'Off.', '已关闭。', 'オフです。');
+  if (!s) return lx('확인하는 중…', 'Checking…', '正在检查…', '確認中…');
+  if (s.supported === false) return lx('이 PC에서는 쓸 수 없어요(윈도우 10 2004 이상 필요).', 'Not available on this PC (needs Windows 10 2004 or later).', '此电脑无法使用（需要 Windows 10 2004 或更高版本）。', 'このPCでは使えません（Windows 10 2004以降が必要）。');
+  if (s.state === 'on') return lx('연결됨: ' + (s.device || '') + ' — 폰 소리가 이 PC로 나와요.', 'Connected: ' + (s.device || '') + ' — the phone’s sound plays on this PC.', '已连接：' + (s.device || '') + ' — 手机声音在这台电脑上播放。', '接続済み：' + (s.device || '') + ' — スマホの音がこのPCで再生されます。');
+  if (s.state === 'opening') return lx('폰과 연결하는 중…', 'Connecting to the phone…', '正在连接手机…', 'スマホに接続中…');
+  if (s.state === 'error') {
+    const again = s.error === 'denied' || s.error === 'unsupported' ? '' : lx(' 잠시 뒤 다시 시도해요.', ' Dalu will try again shortly.', ' 稍后会自动重试。', ' しばらくしてからもう一度試します。');
+    if (s.error === 'nodevice') return lx('블루투스로 페어링된 폰을 찾지 못했어요. 폰을 이 PC와 블루투스로 페어링해 주세요.', 'No Bluetooth-paired phone found. Pair the phone with this PC over Bluetooth.', '找不到已蓝牙配对的手机。请先将手机与这台电脑进行蓝牙配对。', 'Bluetoothでペアリング済みのスマホが見つかりません。スマホをこのPCとBluetoothでペアリングしてください。') + again;
+    if (s.error === 'timeout') return lx('폰이 응답하지 않아요. 폰의 블루투스 설정에서 이 PC의 ‘오디오’가 켜져 있는지 확인해 주세요.', 'The phone did not answer. Check that “Audio” is on for this PC in the phone’s Bluetooth settings.', '手机没有响应。请在手机的蓝牙设置中确认这台电脑的“音频”已开启。', 'スマホが応答しません。スマホのBluetooth設定で、このPCの「オーディオ」がオンか確認してください。') + again;
+    if (s.error === 'denied') return lx('윈도우가 연결을 허용하지 않았어요. 스위치를 껐다가 다시 켜 보세요.', 'Windows did not allow the connection. Turn the switch off and on again.', 'Windows 未允许此连接。请关闭后重新打开开关。', 'Windowsが接続を許可しませんでした。スイッチを入れ直してください。');
+    if (s.error === 'closed') return lx('폰과의 블루투스 연결이 끊겼어요. 다시 연결하는 중…', 'The Bluetooth link to the phone was lost. Reconnecting…', '与手机的蓝牙连接已断开。正在重新连接…', 'スマホとのBluetooth接続が切れました。再接続中…');
+    return lx('연결하지 못했어요.', 'Could not connect.', '无法连接。', '接続できませんでした。') + again;
+  }
+  if (s.waiting) return lx('폰이 Dalu Link에 연결되기를 기다리는 중이에요.', 'Waiting for the phone to connect to Dalu Link.', '正在等待手机连接到 Dalu Link。', 'スマホが Dalu Link に接続されるのを待っています。');
+  return lx('준비 중…', 'Getting ready…', '正在准备…', '準備中…');
+}
+function btAudioPoll() {
+  const api = getApi();
+  if (!api || !api.btaudio_status) return;
+  if (!D.settings.linkBtAudio || !renderedRows.some((r) => r.item.id === 'btAudioStatus')) return;          // 그 상태 줄이 보이는 쪽에서 스위치를 켠 동안만 묻는다
+  api.btaudio_status().then((r) => {
+    const sig = JSON.stringify(r || null);
+    if (sig === BTA_SIG) return;
+    BTA_SIG = sig; BTA = r;
+    updateAll();
+  }, () => {});
 }
 function pcCallPoll() {
   const api = getApi();
@@ -1631,7 +1662,7 @@ COMPONENTS.feedback = function () {
     bad_text: lx('내용을 5자 이상 2000자 이하로 써 주세요.', 'Write between 5 and 2000 characters.', '请输入 5 到 2000 个字符。', '5〜2000文字で入力してください。'),
     wait: lx('방금 보냈어요. 잠시 뒤에 다시 보내 주세요.', 'Just sent. Please wait a moment before sending again.', '刚刚已发送，请稍后再发。', '送信したばかりです。少し待ってからもう一度送ってください。'),
     too_many: lx('너무 여러 번 보냈어요. 나중에 다시 시도해 주세요.', 'Too many reports. Please try again later.', '发送次数过多，请稍后再试。', '送信が多すぎます。しばらくしてからお試しください。'),
-    not_ready: lx('접수 창구가 아직 준비되지 않았어요. GitHub 로 보내 주세요.', 'The report service is not ready yet. Please use GitHub.', '反馈服务尚未就绪，请使用 GitHub。', '受付の準備がまだできていません。GitHub から送ってください。'),
+    not_ready: lx('접수 창구가 아직 준비되지 않았어요. GitHub로 보내 주세요.', 'The report service is not ready yet. Please use GitHub.', '反馈服务尚未就绪，请使用 GitHub。', '受付の準備がまだできていません。GitHub から送ってください。'),
     network: lx('보내지 못했어요. 인터넷 연결을 확인해 주세요.', 'Could not send. Check your internet connection.', '发送失败，请检查网络连接。', '送信できませんでした。インターネット接続を確認してください。'),
   });
   const update = () => {
@@ -2083,6 +2114,8 @@ function loadData(res) {
   applyLocal();
   pcCallPoll();
   if (!window.__pccTimer) window.__pccTimer = setInterval(pcCallPoll, 2500);
+  btAudioPoll();
+  if (!window.__btaTimer) window.__btaTimer = setInterval(btAudioPoll, 2500);
   capturePoll();
   if (!window.__capTimer) window.__capTimer = setInterval(capturePoll, 2500);
 }

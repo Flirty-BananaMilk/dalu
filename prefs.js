@@ -61,6 +61,7 @@ document.addEventListener('transitionrun', (e) => {
 // 호버로 펼침: 지연(hoverDelay) 설정 — 스친 것만으로는 펼치지 않게
 let enterTimer = null;
 function onIslandEnter() {
+  if (view === 'meet') return;          // 회의 참가 카드: 올렸다고 펼치면 단추를 누를 수 없다
   const d = clampN(store.settings.hoverDelay, 0, 2000, 0);
   if (!d || isExpanded) { triggerExpand(); return; }
   clearTimeout(enterTimer);

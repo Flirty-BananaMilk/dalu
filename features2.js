@@ -496,7 +496,8 @@ function agCalRender() {
     const sd = new Date(ev.start * 1000);
     when.textContent = ev.allDay ? t('agendaAllDay') : (ev.start * 1000 < dayMs ? t('agendaCont') : fmtHM(sd.getHours(), sd.getMinutes()));
     const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = title;
-    row.append(when, tx, ddayStarButton(title, ev.start));
+    const join = meetRowButton(ev);
+    row.append(when, tx, ...(join ? [join] : []), ddayStarButton(title, ev.start));
     list.append(row);
   }
 }
@@ -530,7 +531,7 @@ async function agendaRefresh(force) {
   let d; try { d = await api.calendar_get(!!force); } catch (e) { return; }
   if (!d || !Array.isArray(d.events)) return;
   const nowSec = Date.now() / 1000;
-  const sig = JSON.stringify([d.configured, d.error, d.events.map((e) => [e.title, e.start]), Math.floor(nowSec / 60), ddS.items.map((x) => [x.id, x.date, x.done]), lang]);
+  const sig = JSON.stringify([d.configured, d.error, d.events.map((e) => [e.title, e.start, e.join || '']), Math.floor(nowSec / 60), ddS.items.map((x) => [x.id, x.date, x.done]), lang]);
   if (sig === agendaSig && !force) return;
   agendaSig = sig;
   const list = $('agendaList'), empty = $('agendaEmpty');
@@ -554,7 +555,8 @@ async function agendaRefresh(force) {
     const rel = document.createElement('span'); rel.className = 'due';
     const mins = Math.round((ev.start - nowSec) / 60);
     rel.textContent = ev.start <= nowSec ? t('agendaNow') : (mins < 60 ? t('agendaInMin', { n: mins }) : '');
-    row.append(when, tx, rel, ddayStarButton(evTitle, ev.start));
+    const join = meetRowButton(ev);
+    row.append(when, tx, rel, ...(join ? [join] : []), ddayStarButton(evTitle, ev.start));
     list.appendChild(row);
   }
   enterLate('agenda', '.l-agenda .trow', RISE, 260, 45, { duration: 480 });
@@ -905,6 +907,63 @@ function agendaAlert(e) {
 }
 
 
+// ---------------------------------------------------------------- 회의 참가: 시작 3분 전 카드(접힌 노치)와 일정 줄의 참가 단추
+const meetS = { card: null, tick: null };
+function meetVisible() { return !!(meetS.card && Date.now() < meetS.card.until && store.settings.meetingJoin !== false); }
+function meetSub(c) {
+  const now = Date.now() / 1000, mins = Math.max(1, Math.ceil((c.start - now) / 60));
+  const hm = (s) => { const d = new Date(s * 1000); return fmtHM(d.getHours(), d.getMinutes()); };
+  return [c.start <= now ? t('agendaNow') : t('agendaInMin', { n: mins }), c.end > c.start ? `${hm(c.start)}–${hm(c.end)}` : hm(c.start), c.service].filter(Boolean).join(' · ');
+}
+function meetPaint() {
+  const c = meetS.card; if (!c) return;
+  setText($('mtTitle'), c.title || t('agendaNoTitle'));
+  setText($('mtSub'), meetSub(c));
+}
+function meetDismiss() {
+  clearInterval(meetS.tick); meetS.tick = null;
+  meetS.card = null;
+  updateView();
+}
+async function meetOpen(url) {
+  const api = getApi(); if (!api || !api.meeting_open) return false;
+  let r = null; try { r = await api.meeting_open(url); } catch (e) { r = null; }
+  if (!r || r.status !== 'ok') { showToast(t('sysFail')); return false; }
+  return true;
+}
+function meetEvent(e) {
+  if (store.settings.meetingJoin === false || typeof e.join !== 'string' || !e.join.startsWith('https://')) return;
+  const now = Date.now();
+  meetS.card = { title: String(e.title || ''), start: Number(e.start) || now / 1000, end: Number(e.end) || 0, service: String(e.service || ''), join: e.join, until: Math.max(now + 30000, (Number(e.start) + 120) * 1000) };          // 시작하고 2분까지
+  clearInterval(meetS.tick);
+  meetS.tick = setInterval(() => { if (!meetS.card || Date.now() >= meetS.card.until) meetDismiss(); else meetPaint(); }, 5000);
+  meetPaint();
+  playChime('todo');
+  if (isExpanded) notify({ icon: 'calendar', tone: 'blue', ms: 7000, title: meetS.card.title || t('agendaNoTitle'), sub: meetSub(meetS.card), key: 'meeting' });          // 펼쳐져 있으면 띠로 알리고, 접으면 카드
+  updateView();
+  if (view === 'meet') {
+    anim(document.querySelector('#meetLayer .mt-ic'), [{ opacity: 0, scale: 0.35, rotate: '-28deg' }, { opacity: 1, scale: 1, rotate: '0deg' }], { duration: 560, delay: 150, easing: SPRING });
+    enterEach(document.querySelectorAll('#meetLayer .mt-tx > *, #mtGo, #mtClose'), [{ opacity: 0, translate: '14px 0' }, { opacity: 1, translate: '0 0' }], 220, 55, { duration: 460 });
+  }
+}
+// 일정 줄의 참가 단추(아직 끝나지 않은, 회의 주소가 있는 일정)
+function meetRowButton(ev) {
+  if (!ev.join || ev.end < Date.now() / 1000) return null;
+  const b = document.createElement('button'); b.className = 'ag-join'; b.title = ev.service || ''; b.setAttribute('aria-label', t('meetJoin'));
+  b.innerHTML = '<svg viewBox="0 0 24 24">' + ((typeof UI_ICONS !== 'undefined' && UI_ICONS.webcam) || '') + '</svg><span></span>';
+  b.querySelector('span').textContent = t('meetJoin');
+  b.addEventListener('click', (e) => { e.stopPropagation(); meetOpen(ev.join); });
+  return b;
+}
+function initMeet() {
+  sysSetIc($('mtIcon'), 'calendar');
+  $('mtGo').addEventListener('click', async (e) => { e.stopPropagation(); if (meetS.card && await meetOpen(meetS.card.join)) meetDismiss(); });
+  $('mtClose').addEventListener('click', (e) => { e.stopPropagation(); meetDismiss(); });
+  $('meetLayer').addEventListener('click', (e) => { e.stopPropagation(); meetDismiss(); setPage('agenda', 1); triggerExpand(); });
+  langHooks.push(meetPaint);
+}
+
+
 // ---------------------------------------------------------------- 시스템 탭 / 전원 탭
 // 시스템: 배터리(있을 때만) · 볼륨/음소거 · 밝기(바꿀 수 있는 화면이 있을 때만) · Wi-Fi · 블루투스 · 마이크. 값은 파이썬(sysctl.py)이 읽고 바꾼다.
 // 전원: 잠금 · 화면 끄기 · 절전 · 로그아웃 · 다시 시작 · 전원 끄기. 뒤의 세 개는 3초 안에 한 번 더 눌러야 실행된다(서버도 confirmed 가 없으면 실행하지 않는다).
@@ -958,6 +1017,8 @@ function renderSys() {
   // 밝기: 바꿀 수 있는 화면이 있을 때만
   const br = $('sysRowBri');
   br.hidden = !d.brightness;
+  $('sysRowScr').hidden = !!d.brightness;
+  if (!d.brightness) sysSetIc($('sysScrIcon').querySelector('svg'), 'monitor');
   if (d.brightness) {
     sysSetIc($('sysBriIcon').querySelector('svg'), 'sun');
     if (Date.now() >= sysS.holdUntil) { $('sysBri').value = d.brightness.percent; sysFill($('sysBri')); setText($('sysBriOut'), d.brightness.percent + '%'); }
@@ -1007,16 +1068,35 @@ async function sysDo(action, value, tileEl) {
   }
 }
 
-function sysSlider(id, outId, action) {
+function sysSlider(id, outId, action, onHold) {
   const el = $(id);
+  const press = { timer: null, prev: '0', x: 0, y: 0, pending: false, held: false };
+  const sendSoon = () => {
+    clearTimeout(sysS.sendT);
+    sysS.sendT = setTimeout(() => { const api = getApi(); if (api && api.sys_do) api.sys_do(action, Number(el.value)); }, 70);
+  };
+  const settle = () => { clearTimeout(press.timer); press.pending = false; };
+  el.addEventListener('pointerdown', (e) => {                 // 이때의 값은 아직 누르기 전 값이다(브라우저는 이 뒤에 손잡이를 옮긴다)
+    settle(); press.held = false;
+    if (!onHold || e.button !== 0) return;
+    press.prev = el.value; press.x = e.clientX; press.y = e.clientY; press.pending = true;
+    press.timer = setTimeout(() => {
+      press.pending = false; press.held = true;
+      el.value = press.prev; sysFill(el); setText($(outId), el.value + '%'); sysS.holdUntil = 0;
+      onHold();
+    }, SYS_SLIDE_HOLD_MS);
+  });
+  el.addEventListener('pointermove', (e) => { if (press.pending && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) { settle(); if (el.value !== press.prev) sendSoon(); } });          // 끌기 시작: 평소처럼 조절한다
+  el.addEventListener('pointerup', settle); el.addEventListener('pointercancel', settle);
+  el.addEventListener('keydown', () => { press.held = false; });          // 길게 누른 뒤 남은 상태가 키보드 조작을 삼키지 않게
   el.addEventListener('input', () => {
+    if (press.held) return;
     sysFill(el);
     setText($(outId), el.value + '%');
     sysS.holdUntil = Date.now() + 1500;                 // 끄는 동안 주기 갱신이 슬라이더를 되돌리지 않게
-    clearTimeout(sysS.sendT);
-    sysS.sendT = setTimeout(() => { const api = getApi(); if (api && api.sys_do) api.sys_do(action, Number(el.value)); }, 70);
+    if (!press.pending) sendSoon();
   });
-  el.addEventListener('change', () => { clearTimeout(sysS.sendT); sysDo(action, Number(el.value)); sysS.holdUntil = Date.now() + 600; });
+  el.addEventListener('change', () => { if (press.held) return; settle(); clearTimeout(sysS.sendT); sysDo(action, Number(el.value)); sysS.holdUntil = Date.now() + 600; });
   el.addEventListener('click', (e) => e.stopPropagation());
 }
 
@@ -1060,9 +1140,10 @@ function spkSignal(pct) {
 function spkIcon(name) { return typeof uiIconSvg === 'function' ? (uiIconSvg(name) || '') : ''; }
 function spkClose() {
   clearInterval(spk.poll); spk.poll = null;
-  spk.kind = null; spk.pwFor = null;
+  spk.kind = null; spk.pwFor = null; spk.screen = null; spk.seq++;
   const lay = $('sysLayer'); if (lay) lay.classList.remove('picking');
-  for (const id of ['spkHead', 'spkList', 'spkPw']) { const e = $(id); if (e) e.hidden = true; }
+  for (const id of ['spkHead', 'spkList', 'spkPw', 'scrGrid', 'spkMore']) { const e = $(id); if (e) e.hidden = true; }
+  const list = $('spkList'); if (list && list.classList.contains('mix')) { list.classList.remove('mix'); list.textContent = ''; }
   const pw = $('spkPwIn'); if (pw) pw.value = '';           // 비밀번호는 화면에 남기지 않는다
 }
 function spkShowList() {
@@ -1116,6 +1197,7 @@ async function spkLoad() {
 }
 function spkOpen(kind) {
   const lay = $('sysLayer'); if (!lay) return;
+  spkClose();
   spk.kind = kind; spk.items = [];
   lay.classList.add('picking');
   $('spkHead').hidden = false;
@@ -1132,7 +1214,7 @@ async function spkPick(it, row) {
     if (it.kind === 'unsupported' && !it.saved) { showToast(t('spkUnsupported')); return; }
     if (it.kind === 'psk' && !it.saved) {                         // 처음 보는 보안 네트워크: 비밀번호를 받는다
       spk.pwFor = it.ssid;
-      $('spkList').hidden = true; $('spkPw').hidden = false;
+      $('spkList').hidden = true; $('spkPw').hidden = false; $('spkMore').hidden = true;
       setText($('spkPwName'), it.ssid); const pw = $('spkPwIn'); pw.value = ''; setTimeout(() => pw.focus(), 60);
       return;
     }
@@ -1188,6 +1270,135 @@ function sysHoldable(el, onTap, onHold) {
   el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop);
   el.addEventListener('click', (e) => { e.stopPropagation(); if (held) { held = false; return; } onTap(); });
 }
+// ---------------------------------------------------------------- 시스템 탭: 볼륨 슬라이더를 길게 누르면 앱별 볼륨, 밝기를 길게 누르면 화면 설정
+const SYS_SLIDE_HOLD_MS = 560;
+const MIX_COLORS = ['#5865f2', '#fa2d48', '#b87d00', '#169c46', '#0a74e0', '#e8590c', '#8e5cf7', '#0b8f8f'];
+function panelOpen(kind, title) {
+  const lay = $('sysLayer'); if (!lay) return false;
+  spkClose();
+  spk.kind = kind;
+  lay.classList.add('picking');
+  $('spkHead').hidden = false;
+  setText($('spkTitle'), title); setText($('spkHint'), '');
+  sysSetIc($('spkBack').querySelector('svg'), 'back');
+  return true;
+}
+function mixLabel(a) { return a.system ? t('mixSystem') : (a.phone ? t('mixPhone') : a.name); }
+function mixColor(name) { let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; return MIX_COLORS[h % MIX_COLORS.length]; }
+function mixPaint(row, a) {
+  row.mix = a;
+  const ic = row.querySelector('.mix-ic'), range = row.querySelector('input'), out = row.querySelector('output');
+  if (a.system) ic.innerHTML = spkIcon('speaker'); else ic.textContent = a.phone ? '\u266a' : (Array.from(a.name.trim())[0] || '?').toUpperCase();
+  ic.dataset.name = a.system || a.phone ? '' : a.name.trim();
+  ic.style.background = a.phone ? '#7a3fd0' : (a.system ? 'rgba(255,255,255,0.18)' : mixColor(a.name));
+  setText(row.querySelector('.mix-nm'), mixLabel(a));
+  range.setAttribute('aria-label', mixLabel(a));
+  row.classList.toggle('muted', !!a.muted);
+  if (Date.now() >= (row.holdUntil || 0)) { range.value = Math.round(a.volume * 100); sysFill(range); setText(out, a.muted ? t('sysMuted') : range.value + '%'); }
+}
+function mixLetters(list) {
+  const icons = [...list.querySelectorAll('.mix-ic')].filter((e) => e.dataset.name);
+  const first = (n) => (Array.from(n)[0] || '?').toUpperCase();
+  for (const ic of icons) {
+    const name = ic.dataset.name, same = icons.filter((o) => first(o.dataset.name) === first(name)).length > 1;
+    ic.textContent = same ? first(name) + (Array.from(name)[1] || '').toLowerCase() : first(name);
+  }
+}
+function mixRow(a) {
+  const row = document.createElement('div'); row.className = 'mix-row'; row.dataset.key = a.key;
+  const ic = document.createElement('button'); ic.className = 'mix-ic';
+  const nm = document.createElement('span'); nm.className = 'mix-nm';
+  const range = document.createElement('input'); range.type = 'range'; range.min = '0'; range.max = '100'; range.step = '1';
+  const out = document.createElement('output');
+  row.append(ic, nm, range, out);
+  let timer = null, unmute = false;
+  const send = (volume, muted) => { const api = getApi(); if (api && api.mixer_app_set) api.mixer_app_set(row.mix.ids, volume, muted); };
+  const flush = () => { clearTimeout(timer); timer = null; send(Number(range.value) / 100, unmute ? false : null); unmute = false; };
+  range.addEventListener('input', () => {
+    row.holdUntil = Date.now() + 1500; sysFill(range); setText(out, range.value + '%');
+    row.mix.volume = Number(range.value) / 100;
+    if (row.mix.muted) { row.mix.muted = false; unmute = true; row.classList.remove('muted'); }          // 슬라이더를 움직이면 음소거를 푼다
+    clearTimeout(timer); timer = setTimeout(flush, 70);
+  });
+  range.addEventListener('change', flush);
+  range.addEventListener('click', (e) => e.stopPropagation());
+  ic.addEventListener('click', (e) => { e.stopPropagation(); const m = !row.mix.muted; row.mix.muted = m; row.holdUntil = 0; mixPaint(row, row.mix); send(null, m); });          // 아이콘 = 음소거
+  return row;
+}
+function mixMessage(list, text) {
+  list.textContent = '';
+  const d = document.createElement('div'); d.className = 'spk-empty'; d.textContent = text; list.appendChild(d);
+}
+async function mixLoad() {
+  const api = getApi();
+  if (spk.kind !== 'mix' || !api || !api.mixer_apps) return;
+  const seq = spk.seq;
+  let r = null; try { r = await api.mixer_apps(); } catch (e) { r = null; }
+  if (spk.kind !== 'mix' || seq !== spk.seq) return;
+  const list = $('spkList');
+  if (!r || r.status !== 'ok') { if (!list.querySelector('.mix-row')) mixMessage(list, t('sysFail')); return; }
+  const apps = r.apps || [];
+  const empty = list.querySelector('.spk-empty'); if (empty) empty.remove();
+  const have = new Map([...list.querySelectorAll('.mix-row')].map((e) => [e.dataset.key, e]));
+  const opening = !have.size;
+  for (const a of apps) {                    // 이미 있는 줄은 자리를 지킨다(끄는 도중에 순서가 바뀌지 않게). 새 앱은 끝에 붙는다
+    let row = have.get(a.key);
+    if (row) have.delete(a.key); else { row = mixRow(a); list.appendChild(row); }
+    mixPaint(row, a);
+  }
+  for (const row of have.values()) row.remove();
+  mixLetters(list);
+  if (opening) enterEach(list.querySelectorAll('.mix-row'), RISE, 0, 35, { duration: 380 });
+  if (!apps.length) mixMessage(list, t('mixNone'));
+  $('spkMore').hidden = !(list.scrollHeight > list.clientHeight + 4);
+}
+function mixOpen() {
+  if (!panelOpen('mix', t('mixTitle'))) return;
+  const list = $('spkList'); list.textContent = ''; list.classList.add('mix'); list.scrollTop = 0; list.hidden = false;
+  mixLoad();
+  spk.poll = setInterval(mixLoad, 2000);
+}
+const SCR_TILES = [['night', 'moon', 'scrNight'], ['dark', 'contrast', 'scrDark'], ['glass', 'layers', 'scrGlass'], ['display', 'monitor', 'scrSettings']];
+function scrBuild() {
+  const grid = $('scrGrid'); grid.textContent = '';
+  for (const [k, icon, label] of SCR_TILES) {
+    const b = document.createElement('button'); b.className = 'ltile'; b.dataset.k = k;
+    b.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm"></span>';
+    sysSetIc(b.querySelector('svg'), icon); setText(b.querySelector('.nm'), t(label));
+    b.addEventListener('click', (e) => { e.stopPropagation(); scrPress(k, b); });
+    grid.appendChild(b);
+  }
+}
+function scrPaint(d) {
+  for (const b of $('scrGrid').querySelectorAll('.ltile')) if (b.dataset.k !== 'display') b.classList.toggle('on', !!d[b.dataset.k]);
+}
+async function scrPress(k, b) {
+  const api = getApi(); if (!api || !api.screen_open) return;
+  if (k === 'display') { const r = await api.screen_open('display'); if (!r || r.status !== 'ok') showToast(t('sysFail')); return; }
+  if (!spk.screen) return;
+  if (spk.screen[k] === null || spk.screen[k] === undefined) { await api.screen_open(k === 'night' ? 'night' : 'display'); return; }          // 이 PC 에서 직접 못 바꾼다: 설정 창을 연다
+  b.classList.add('busy');
+  let r = null; try { r = await api.screen_set(k, !spk.screen[k]); } catch (e) { r = null; }
+  b.classList.remove('busy');
+  if (!r || r.status !== 'ok') { showToast(t('sysFail')); return; }
+  if (spk.kind === 'screen') { spk.screen = r; scrPaint(r); }
+}
+async function scrLoad() {
+  const api = getApi();
+  if (spk.kind !== 'screen' || !api || !api.screen_get) return;
+  const seq = spk.seq;
+  let r = null; try { r = await api.screen_get(); } catch (e) { r = null; }
+  if (spk.kind !== 'screen' || seq !== spk.seq || !r || r.status !== 'ok') return;
+  spk.screen = r; scrPaint(r);
+}
+function scrOpen() {
+  if (!panelOpen('screen', t('scrTitle'))) return;
+  scrBuild(); $('scrGrid').hidden = false;
+  enterEach($('scrGrid').querySelectorAll('.ltile'), RISE, 0, 40, { duration: 400 });
+  scrLoad();
+  spk.poll = setInterval(scrLoad, 2000);
+}
+
 function initPickers() {
   $('spkBack').addEventListener('click', (e) => { e.stopPropagation(); if (spk.pwFor) spkShowList(); else spkClose(); });
   $('spkList').addEventListener('wheel', (e) => { const l = $('spkList'); if (l.scrollHeight > l.clientHeight + 1) e.stopPropagation(); }, { passive: true });
@@ -1196,7 +1407,94 @@ function initPickers() {
   $('spkPwIn').addEventListener('click', (e) => e.stopPropagation());
   sysHoldable($('sysWifi'), () => { const d = sysS.data && sysS.data.wifi; sysDo('wifi', !(d && d.on), $('sysWifi')); }, () => spkOpen('wifi'));
   sysHoldable($('sysBt'), () => { const d = sysS.data && sysS.data.bluetooth; sysDo('bluetooth', !(d && d.on), $('sysBt')); }, () => spkOpen('bt'));
-  langHooks.push(() => { if (spk.kind) { setText($('spkTitle'), spk.kind === 'wifi' ? t('sysWifi') : t('sysBluetooth')); setText($('spkHint'), spk.kind === 'wifi' ? t('spkHintWifi') : t('spkHintBt')); spkRender(); } });
+  $('sysRowScr').addEventListener('click', (e) => { e.stopPropagation(); scrOpen(); });
+  langHooks.push(() => {
+    if (spk.kind === 'wifi' || spk.kind === 'bt') { setText($('spkTitle'), spk.kind === 'wifi' ? t('sysWifi') : t('sysBluetooth')); setText($('spkHint'), spk.kind === 'wifi' ? t('spkHintWifi') : t('spkHintBt')); spkRender(); }
+    else if (spk.kind === 'mix') { setText($('spkTitle'), t('mixTitle')); mixLoad(); }
+    else if (spk.kind === 'screen') { setText($('spkTitle'), t('scrTitle')); scrBuild(); if (spk.screen) scrPaint(spk.screen); }
+  });
+}
+
+
+// ---------------------------------------------------------------- 마이크·카메라 사용 표시: 접힌 노치의 점, 펼친 노치 위쪽의 띠(앱 이름 + 음소거)
+const miccam = { mic: [], cam: [], muted: false };
+const miccamOn = () => store.settings.micCamDot !== false && !!(miccam.mic.length || miccam.cam.length);
+function mcBandWanted() { return miccamOn() && isExpanded && isPageView(view); }
+// Windows 카메라 앱은 이름('Camera')을 화면 언어로 부른다
+const mcName = (n) => (n === 'Camera' ? t('mcCamApp') : n);
+function mcDot(kind) { const b = document.createElement('b'); b.className = 'mc-dot ' + kind + (kind === 'mic' && miccam.muted ? ' muted' : ''); return b; }
+function mcDots() {
+  const on = miccamOn();
+  const n = on ? (miccam.mic.length ? 1 : 0) + (miccam.cam.length ? 1 : 0) : 0;
+  for (const box of $$('.mc-dots')) {
+    box.textContent = '';
+    if (on && miccam.mic.length) box.appendChild(mcDot('mic'));
+    if (on && miccam.cam.length) box.appendChild(mcDot('cam'));
+    box.hidden = !n;
+  }
+  const extra = n ? (n === 2 ? 30 : 18) : 0;
+  if (extra !== mcExtraW) {
+    mcExtraW = extra;
+    island.style.setProperty('--mcw', extra + 'px');
+    if (extra) island.dataset.mc = String(n); else delete island.dataset.mc;
+    scheduleRegion();
+  } else if (extra) island.dataset.mc = String(n);
+}
+// 띠의 칸: 한 앱이 둘 다 쓰면 한 칸(점 2개), 서로 다르면 두 칸. 음소거 단추는 마이크 칸에만(카메라는 끌 수 없다)
+function mcSegments() {
+  const more = (list) => (list.length > 1 ? ' +' + (list.length - 1) : '');
+  const cam = miccam.cam[0];
+  const mic = cam && miccam.mic.includes(cam) ? cam : miccam.mic[0];
+  if (mic && cam && mic === cam) return [{ kinds: ['mic', 'cam'], name: mic + (miccam.mic.length > 1 || miccam.cam.length > 1 ? ' +' + (new Set([...miccam.mic, ...miccam.cam]).size - 1 || '') : ''), what: t('mcBoth') }];
+  const out = [];
+  if (mic) out.push({ kinds: ['mic'], name: mic + more(miccam.mic), what: t('mcMic') });
+  if (cam) out.push({ kinds: ['cam'], name: cam + more(miccam.cam), what: t('mcCam') });
+  return out;
+}
+function mcBandRender() {
+  const box = $('pbCap'); if (!box) return;
+  box.textContent = '';
+  for (const s of mcSegments()) {
+    const seg = document.createElement('div'); seg.className = 'mc-seg' + (s.kinds.includes('mic') ? ' act' : '');
+    for (const k of s.kinds) seg.appendChild(mcDot(k));
+    const raw = s.name.replace(/ \+$/, '');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = raw.replace(/^Camera(?=$| )/, t('mcCamApp'));
+    seg.appendChild(nm);
+    if (!(/^Camera(?=$| )/.test(raw) && s.kinds.length === 1 && s.kinds[0] === 'cam')) { const what = document.createElement('em'); what.textContent = s.what; seg.appendChild(what); }
+    if (s.kinds.includes('mic')) {
+      const b = document.createElement('button'); b.className = 'mc-mute'; b.textContent = t(miccam.muted ? 'mcUnmute' : 'mcMute');
+      b.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const api = getApi(); if (!api || !api.miccam_mute) return;
+        b.disabled = true;
+        let r = null; try { r = await api.miccam_mute(); } catch (err) { r = null; }
+        b.disabled = false;
+        if (!r || r.status !== 'ok') { showToast(t('sysFail')); return; }
+        miccam.muted = !!r.muted; mcDots(); mcBandRender();
+      });
+      seg.appendChild(b);
+    }
+    box.appendChild(seg);
+  }
+}
+function mcBandShow() { mcBandRender(); popShow({ sticky: true, key: 'miccam' }); }
+function mcSync() {
+  if (mcBandWanted()) { if (!popOn) mcBandShow(); else if (popKey === 'miccam') mcBandRender(); }          // 다른 알림이 떠 있으면 그게 끝날 때 돌아온다
+  else if (popOn && popKey === 'miccam') popHide();
+}
+function miccamEvent(ev) {
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x).slice(0, 8) : []);
+  miccam.mic = list(ev.mic); miccam.cam = list(ev.cam); miccam.muted = !!ev.muted;
+  mcDots(); mcSync(); updateView();
+  const first = Array.isArray(ev.started) ? ev.started[0] : null;
+  if (first && miccamOn() && !isExpanded) {          // 펼쳐져 있으면 띠가 알려 준다
+    const kinds = first.kinds || [];
+    const mic = kinds.includes('mic'), cam = kinds.includes('cam');
+    notify({ icon: mic ? 'mic' : 'webcam', tone: 'blue', title: mcName(String(first.name || '')), sub: t(mic && miccam.muted ? 'mcMicMuted' : (mic && cam ? 'mcBothOn' : (mic ? 'mcMicOn' : 'mcCamOn'))), ms: 3600 });
+  }
+}
+function initMicCam() {
+  langHooks.push(() => { if (popOn && popKey === 'miccam') mcBandRender(); });
 }
 
 
@@ -1299,7 +1597,7 @@ function renderWeather() {
   body.hidden = false; msg.hidden = true;
   setText($('wxCity'), r.city || t('tab_weather'));
   const upd = new Date((w.updated || 0) * 1000);
-  setText($('wxUpd'), t('wxUpdatedAt', { t: upd.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) }) + (r.stale ? ' ' + t('wxStale') : '') + (r.where === 'city' && store.settings.weatherLocate && r.loc && r.loc !== 'ok' ? ' · ' + t('wxFallback') : ''));
+  setText($('wxUpd'), t('wxUpdatedAt', { t: fmtHM(upd.getHours(), upd.getMinutes()) }) + (r.stale ? ' ' + t('wxStale') : '') + (r.where === 'city' && store.settings.weatherLocate && r.loc && r.loc !== 'ok' ? ' · ' + t('wxFallback') : ''));
   $('wxCity').title = r.city || ''; $('wxUpd').title = $('wxUpd').textContent;          // 길어서 줄임표가 되면 마우스를 올려 전체를 본다
   sysSetIc($('wxIc'), w.icon);
   setText($('wxTemp'), `${w.temp}°`);
@@ -1445,10 +1743,12 @@ function initDday() {
 }
 
 function initSystemTabs() {
-  sysSlider('sysVol', 'sysVolOut', 'volume');
-  sysSlider('sysBri', 'sysBriOut', 'brightness');
+  sysSlider('sysVol', 'sysVolOut', 'volume', mixOpen);
+  sysSlider('sysBri', 'sysBriOut', 'brightness', scrOpen);
   $('sysMute').addEventListener('click', (e) => { e.stopPropagation(); sysDo('mute'); });
   initPickers();
+  initMicCam();
+  initMeet();
   $('sysMic').addEventListener('click', (e) => { e.stopPropagation(); sysDo('mic'); });
   for (const b of $$('#pwrGrid .ltile')) {
     sysSetIc(b.querySelector('svg'), PWR_ICON[b.dataset.k]);

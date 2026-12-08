@@ -21,6 +21,8 @@ import prefs
 import chimes
 import monitors
 import audiomix
+import winlook
+import privacyuse
 import sysctl
 import perf
 import weather
@@ -46,6 +48,10 @@ try:
     import btdevices
 except Exception:   # 다른 무선 기기 배터리 없이도 앱은 떠야 한다
     btdevices = None
+try:
+    import btaudio
+except Exception:   # 폰 소리 PC로 듣기 없이도 앱은 떠야 한다
+    btaudio = None
 try:
     import updatecheck
 except Exception:   # 새 버전 알림 없이도 앱은 떠야 한다
@@ -115,6 +121,9 @@ ICON_FILE = os.path.join(ISLAND_DIR, "dalu.ico")
 
 LOG_FILE = os.path.join(ISLAND_DIR, "app.log")
 LOG_MAX_BYTES = 1024 * 1024  # 1MB 넘으면 다음 실행 때 새로 시작 (무한 증가 방지)
+MICCAM_FILE = os.path.join(ISLAND_DIR, "mic_muted.json")        # 알림 띠에서 음소거한 마이크(앱이 다시 켜져도 해제할 수 있게)
+MICCAM_POLL = 1.5                                               # 초: 마이크·카메라 사용 기록을 읽는 간격(한 번에 몇 ms)
+MEETING_LEAD = 180                                              # 초: 회의 시작 몇 초 전에 참가 카드를 띄우는지
 CALL_MEDIA_FILE = os.path.join(ISLAND_DIR, "call_media.json")      # 통화 중 줄여 둔 볼륨(앱이 도중에 꺼져도 다음에 되돌리기 위해)
 CALL_DUCK_FACTOR = 0.2
 CALL_DUCK_SKIP = ("discord", "kakao", "zoom", "teams", "slack", "telegram", "skype", "line", "pythonw", "dalu", "yourphone", "phone link", "msedgewebview2")        # 통화·메신저 앱과 Dalu 자신은 줄이지 않는다                                              # 전화 중 PC 볼륨: 원래의 20%
@@ -240,7 +249,7 @@ def topmost_buried(hwnd, user32=None):
 
 PRESENCE_AWAY_SEC = 30          # 폰과 블루투스가 끊긴 뒤 이만큼 지나야 '멀어졌다'고 본다(잠깐 끊김은 무시)
 PRESENCE_LOCK_SEC = 10          # 멀어졌다고 알린 뒤 화면을 잠그기까지(그 사이 폰이 돌아오면 취소)
-APP_VERSION = "1.2.3"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
+APP_VERSION = "1.3.0"   # 배포 버전(MAJOR.MINOR.PATCH). 올릴 때는 CHANGELOG.md 에 같은 버전의 항목을 먼저 쓴다 (installer/build_release.py 가 확인)
 SETTINGS_W = 980
 SETTINGS_H = 680
 
@@ -332,6 +341,14 @@ class IslandAPI:
             except Exception as e:
                 log(f"btdevices start failed: {e!r}")
                 self._bt = None
+        # 폰 소리를 이 PC 스피커로 듣기(블루투스): 설정 › Dalu Link › 소리의 스위치를 켠 동안, 폰이 연결돼 있으면 알아서 연결을 연다
+        self._btaudio = None
+        if btaudio is not None:
+            try:
+                self._btaudio = btaudio.BtAudio(log=log, notify=self._btaudio_event)
+            except Exception as e:
+                log(f"btaudio init failed: {e!r}")
+                self._btaudio = None
         # 새 버전 알림: 하루에 한 번 공개 웹사이트의 version.json 하나만 읽는다(설정에서 끌 수 있다). 설치 파일은 받지도 실행하지도 않는다
         self._update = None
         self._updater = None
@@ -420,6 +437,7 @@ class IslandAPI:
         # 캘린더(.ics)
         self._cal = calendar_ics.CalendarSource()
         self._cal_notified = set()
+        self._cal_joined = set()        # 참가 카드를 이미 띄운 일정
         threading.Thread(target=self._calendar_worker, daemon=True, name="calendar").start()
         self._next_for, self._next_at = None, 0.0
         self._desk = deskcap.DeskCapture(self._get_hwnd, self._desk_rect, self._desk_push, log=log,
@@ -469,6 +487,13 @@ class IslandAPI:
         self._apply_prefs()            # 위에서 만든 서비스(클립보드/캘린더/버즈/SMTC)에 설정을 반영
         self._monitor.start()          # 시스템 감시는 맨 나중에 시작한다: 시작하자마자 부르는 콜백이 아직 안 만들어진 필드(_desk 등)를 건드리지 않게
         threading.Thread(target=self._monitor_watch, daemon=True, name="monitor-watch").start()
+
+        self._miccam = {"mic": [], "cam": [], "muted": False}
+        self._miccam_first = True       # 켜자마자 이미 쓰고 있던 앱은 알림 없이 점만 보인다
+        self._miccam_noticed = {}       # 앱 이름 -> 마지막으로 알린 시각(켰다 껐다 하는 앱이 알림을 쏟지 않게)
+        self._miccam_lock = threading.Lock()
+        self._camera = None             # 카메라 사용 지켜보기(작업 스레드가 시작한다)
+        threading.Thread(target=self._miccam_worker, daemon=True, name="mic-cam").start()
 
         # Start low-latency background polling thread
         self._poll_thread = threading.Thread(target=self._background_poll_worker, daemon=True, name="cider-poll")
@@ -957,6 +982,87 @@ class IslandAPI:
             self._events.append(event)
             del self._events[:-EVENT_QUEUE_MAX]
 
+    # ---- 마이크·카메라 사용 표시 -------------------------------------------
+    def _miccam_read(self):
+        if not self._prefs.get("micCamDot"):
+            return {"mic": [], "cam": [], "muted": False}
+        use = privacyuse.snapshot(self._camera)
+        muted = False
+        if use["mic"]:
+            mics = audiomix.mics()
+            muted = bool(mics) and all(m["muted"] for m in mics)
+        return {"mic": use["mic"], "cam": use["cam"], "muted": muted}
+
+    def _miccam_poll(self):
+        with self._miccam_lock:
+            cur, prev = self._miccam_read(), self._miccam
+            first, self._miccam_first = self._miccam_first, False
+            if cur == prev:
+                return
+            started = {}
+            for kind in ("mic", "cam"):
+                for name in cur[kind]:
+                    if name not in prev[kind]:
+                        started.setdefault(name, []).append(kind)
+            self._miccam = cur
+            if (len(cur["mic"]), len(cur["cam"])) != (len(prev["mic"]), len(prev["cam"])):
+                log(f"mic/cam in use: mic {len(cur['mic'])}, cam {len(cur['cam'])}")          # 앱 이름은 남기지 않는다
+            now = time.monotonic()
+            notices = []
+            for name, kinds in started.items():
+                if not first and now - self._miccam_noticed.get(name, -1e9) >= 60:
+                    notices.append({"name": name, "kinds": kinds})
+                    self._miccam_noticed[name] = now
+            self._push_event(dict(cur, type="miccam", started=notices))
+
+    def _miccam_worker(self):
+        failed = False
+        camera = privacyuse.CameraWatch(log=log)          # 이 스레드가 살아 있는 동안 윈도우가 카메라 사용을 알려 준다
+        if camera.start():
+            self._camera = camera
+        while self._running:
+            try:
+                self._miccam_poll()
+            except Exception as e:
+                if not failed:
+                    log(f"mic/cam watch error: {e}")
+                    failed = True
+            time.sleep(MICCAM_POLL)
+
+    def miccam_state(self):
+        return dict(self._miccam)
+
+    def miccam_mute(self):
+        """알림 띠의 음소거 단추. 음소거: 켜져 있는 마이크 전부(앱이 기본이 아닌 마이크를 써도 막히게).
+        해제: 여기서 음소거한 것과 기본 마이크."""
+        try:
+            mics = audiomix.mics()
+            if not mics:
+                return {"status": "error"}
+            if not all(m["muted"] for m in mics):
+                ids = [m["id"] for m in mics if not m["muted"]]
+                ok = audiomix.mics_mute(ids, True)
+                saved = ids
+            else:
+                try:
+                    with open(MICCAM_FILE, encoding="utf-8") as f:
+                        saved = [i for i in json.load(f) if isinstance(i, str)]
+                except Exception:
+                    saved = []
+                here = {m["id"] for m in mics}
+                ok = audiomix.mics_mute([i for i in set(saved) | set(audiomix.default_mic_ids()) if i in here], False)
+                saved = []
+            if ok:
+                try:
+                    with open(MICCAM_FILE, "w", encoding="utf-8") as f:
+                        json.dump(saved, f)
+                except Exception as e:
+                    log(f"mic mute record not saved: {e}")
+            self._miccam_poll()
+            return dict(self._miccam, status="ok" if ok else "error")
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
     def _update_state(self):
         """노치 안 '업데이트' 칩이 읽는 값: 새 버전이 확인돼 있으면 {version, download, state, percent, error}, 아니면 None(설정에서 끄면 항상 None)."""
         try:
@@ -1227,6 +1333,7 @@ class IslandAPI:
                 self._bt.set_airpods_scan(bool(self._prefs.get("airpodsScan")))
             self._link_sync()
             self._pccall_sync()
+            self._btaudio_sync()
             self._link_push_filter()
             self._link_push_media()
             if not (self._prefs.get("linkOn") and self._prefs.get("linkMirror")) and self._mirror_win is not None:
@@ -1366,6 +1473,52 @@ class IslandAPI:
         try:
             ok = audiomix.master_set(volume, muted) if target == "master" else False
             return {"status": "ok" if ok else "error"}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
+    def mixer_apps(self):
+        """앱별 볼륨(시스템 탭에서 볼륨을 길게 누르면). 같은 이름의 앱은 한 줄로 묶는다."""
+        try:
+            apps = audiomix.list_apps()
+            if apps is None:
+                return {"status": "error"}
+            return {"status": "ok", "apps": audiomix.merge_by_name(apps)}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
+    def mixer_app_set(self, ids, volume=None, muted=None):
+        """mixer_apps 의 ids 로 지정한 앱의 볼륨(0~1)/음소거."""
+        try:
+            ids = [i for i in (ids or []) if isinstance(i, str) and (i == "system" or (i.startswith("pid:") and i[4:].isdigit()))]
+            if not ids:
+                return {"status": "error"}
+            v = None if volume is None else max(0.0, min(1.0, float(volume)))
+            m = None if muted is None else bool(muted)
+            return {"status": "ok" if audiomix.set_app(ids, volume=v, muted=m) else "error"}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
+    # 화면 설정(시스템 탭에서 밝기를 길게 누르면): 야간 모드 · 다크 모드 · 투명 효과 · 디스플레이 설정 창
+    def screen_get(self):
+        try:
+            return dict(winlook.snapshot(), status="ok")
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
+    def screen_set(self, name, on):
+        try:
+            ok = winlook.set_value(str(name), bool(on))
+            return dict(winlook.snapshot(), status="ok" if ok else "error")
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+
+    def screen_open(self, page="display"):
+        try:
+            url = winlook.PAGES.get(str(page))
+            if not url:
+                return {"status": "error"}
+            os.startfile(url)
+            return {"status": "ok"}
         except Exception as e:
             return {"status": "error", "message": str(e)}
 
@@ -1647,10 +1800,17 @@ class IslandAPI:
     def _calendar_remind(self):
         lead = int(self._prefs.get("calendarRemindMin")) * 60
         now = time.time()
+        join_card = bool(self._prefs.get("meetingJoin"))
         for ev in self._cal.events(days=1):
             if ev["allDay"]:
                 continue
             key = (ev["title"], ev["start"])
+            if join_card and ev.get("join"):
+                if key not in self._cal_joined and -120 <= ev["start"] - now <= MEETING_LEAD:
+                    self._cal_joined.add(key)
+                    self._push_event({"type": "meeting", "title": ev["title"], "start": ev["start"], "end": ev["end"], "join": ev["join"], "service": ev["service"]})
+                if lead <= MEETING_LEAD:
+                    continue                                              # 참가 카드가 일정 알림을 겸한다
             if key in self._cal_notified:
                 continue
             if 0 <= ev["start"] - now <= lead:
@@ -1658,6 +1818,18 @@ class IslandAPI:
                 self._push_event({"type": "agenda", "title": ev["title"], "start": ev["start"], "location": ev["location"]})
         if len(self._cal_notified) > 500:
             self._cal_notified = {k for k in self._cal_notified if k[1] > now - 86400}
+        if len(self._cal_joined) > 500:
+            self._cal_joined = {k for k in self._cal_joined if k[1] > now - 86400}
+
+    def meeting_open(self, url):
+        """참가 단추: 아는 회의 서비스의 https 주소만 기본 브라우저(또는 그 앱)로 연다."""
+        try:
+            if not isinstance(url, str) or not calendar_ics.meeting_service(url):
+                return {"status": "error"}
+            os.startfile(url)
+            return {"status": "ok"}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
 
     def calendar_test(self):
         """설정 창의 '지금 불러오기': 동기적으로 읽어 보고 결과(일정 개수/오류)를 돌려준다."""
@@ -3647,6 +3819,41 @@ class IslandAPI:
                 "policy": i.get("policy"), "missed": max(0, int(i.get("missed") or 0) - int(i.get("missed_ack") or 0)), "name": i.get("name", ""), "call": i.get("call"), "callAudio": i.get("call_audio"), "callRec": i.get("call_rec"),
                 "pc": (self._pc.status() if (self._pc is not None and self._prefs.get("linkPcCall")) else None)}
 
+    def _btaudio_status(self):
+        """폰 소리 PC로 듣기의 상태: {supported, auto, waiting, state: off|opening|on|error, device, error}. 이 기능이 없으면 supported False."""
+        try:
+            if self._btaudio is None:
+                return {"supported": False, "auto": False, "waiting": False, "state": "off", "device": "", "error": ""}
+            return self._btaudio.status()
+        except Exception:
+            return {"supported": False, "auto": False, "waiting": False, "state": "off", "device": "", "error": ""}
+
+    def btaudio_status(self):
+        """설정 창의 '상태' 줄: 켜 둔 스위치(linkBtAudio)와 지금 연결 상태."""
+        return {"enabled": bool(self._prefs.get("linkOn") and self._prefs.get("linkBtAudio")), **self._btaudio_status()}
+
+    def _btaudio_sync(self):
+        """설정 linkBtAudio(+ linkOn)에 맞춰 폰 소리 PC로 듣기를 켜거나 끈다(설정이 저장될 때마다 부른다). 켜 두면 폰이 Dalu Link 에 연결돼 있는 동안
+        알아서 연결을 열고 유지한다(끊기면 다시 연다). 끄면 바로 닫아 폰 소리가 폰으로 돌아간다."""
+        if self._btaudio is None:
+            return
+        try:
+            want = bool(self._prefs.get("linkOn")) and bool(self._prefs.get("linkBtAudio"))
+            self._btaudio.configure(want, link_ok=lambda: bool(self._link is not None and self._link.connected_ids()),
+                                    prefer=lambda: str(self._link_info.get("name") or ""),
+                                    playing=self._phone_playing, level=audiomix.phone_level)
+        except Exception as e:
+            log(f"btaudio sync error: {type(e).__name__}")
+
+    def _phone_playing(self):
+        """폰이 Dalu Link 로 '재생 중'이라고 알린 상태인가(설정 '폰에서 재생 중인 음악'이 켜져 있어야 알 수 있다)."""
+        pm = self._pm
+        return bool(pm and pm.get("playing") and self._link is not None and self._link.connected_ids())
+
+    def _btaudio_event(self, ev):
+        """연결이 됐거나(on) 끊겼거나 못 열었을 때(error) 노치에 알린다."""
+        self._push_event({"type": "btaudio", "state": ev.get("state"), "error": ev.get("error", ""), "device": ev.get("device", "")})
+
     def _link_command(self, msg, result_type, timeout=6):
         """연결된 폰에 명령을 보내고 답을 기다린다. -> (답 dict | None, 오류 코드)"""
         pid = self._link_phone_id()
@@ -4822,6 +5029,8 @@ class IslandAPI:
             self._buds.stop()
         if self._bt is not None:
             self._bt.stop()
+        if self._btaudio is not None:
+            self._btaudio.close()
         try:
             if webview.windows:
                 webview.windows[0].destroy()

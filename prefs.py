@@ -38,6 +38,7 @@ PY_DEFAULTS = {
     "phoneNotifyOn": "",         # 표시 방식이 '고른 앱만'일 때 띄울 폰 앱(패키지 이름을 쉼표로)
     "phoneMedia": False,         # 폰에서 재생 중인 미디어(유튜브 뮤직·스포티파이 …)를 노치의 음악 플레이어에 보여 준다
     "linkMirror": False,         # PC 에서 폰 화면 보기(휴대폰 탭의 '화면 보기'): 폰에서 허용해야 시작된다. 기본 꺼짐
+    "micCamDot": True, "linkBtAudio": False,        # 폰 소리를 이 PC 스피커로 듣기(블루투스): 켜 두면 폰이 연결돼 있는 동안 이 PC 가 폰의 블루투스 스피커가 된다. 기본 꺼짐
     "linkMirrorControl": False,  # 화면을 보면서 폰 조작(탭·드래그·글자)도 허용한다(위가 켜져 있을 때만). 기본 꺼짐
     "phoneButtons": "",          # 휴대폰 탭 버튼의 순서·구성(쉼표로 이은 이름): 비우면 기본. 노치에서 버튼을 길게 눌러 끌면 저장된다
     "powerButtons": "",          # 전원 탭 버튼의 순서
@@ -60,6 +61,7 @@ PY_DEFAULTS = {
     "clipboardOn": False,       # 클립보드 기록 (민감한 내용이 있을 수 있어 기본은 꺼짐)
     "calendarUrl": "",          # 캘린더(.ics) 주소 또는 파일 경로
     "calendarRemindMin": 10,    # 일정 시작 몇 분 전에 알릴지
+    "meetingJoin": True,        # 회의 주소가 있는 일정은 3분 전에 참가 카드
     "budsWatch": True,          # 이어버드 제어 연결을 유지해 충전 상태·경고(땀/얼룩으로 충전 중지)를 받는다
     "budsLowPct": 20,           # 이어버드 배터리 부족 알림 기준(%)
     "btDevices": True,          # 갤럭시 버즈 말고 연결된 무선 음향 기기(헤드셋·스피커 등)의 배터리를 윈도우에서 읽어 보여 준다

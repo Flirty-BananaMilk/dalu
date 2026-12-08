@@ -682,6 +682,7 @@ function phoneDialGo() {
 let phoneMicLP = false, phoneMicTimer = 0;
 function phoneMicClose() {
   const m = $('phMicMenu'); if (m) m.remove();
+  delete island.dataset.menu;
   document.removeEventListener('pointerdown', phoneMicOutside, true);
 }
 function phoneMicOutside(e) { const m = $('phMicMenu'); if (m && !m.contains(e.target)) { phoneMicClose(); if (e.target.closest && e.target.closest('#phMute')) phoneMicLP = true; } }
@@ -693,6 +694,7 @@ async function phoneMicMenu() {
   const btns = document.querySelector('#phCall .ph-call-btns'); if (!btns) return;
   const menu = document.createElement('div');
   menu.id = 'phMicMenu'; menu.className = 'ph-mic-menu'; menu.setAttribute('role', 'listbox');
+  island.dataset.menu = '1';
   menu.setAttribute('aria-label', t('phoneMicTitle'));
   const sel = (r && r.selected) || '';
   const add = (id, name) => {
