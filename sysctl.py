@@ -288,9 +288,10 @@ def _xml_escape(t):
     return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&apos;"))
 
 
-def wifi_profile_xml(ssid, auth, password=None):
+def wifi_profile_xml(ssid, auth, password=None, ssid_hex=""):
     """저장된 프로필이 없는 네트워크용 WLAN 프로필 XML. open 이면 비밀번호 없이, psk 면 비밀번호를 넣는다."""
     name = _xml_escape(ssid)
+    hexed = f"<hex>{ssid_hex}</hex>" if ssid_hex else ""          # 실제 바이트(영문이 아닌 이름만). 풀어 쓴 글자가 바이트와 다를 수 있다(EUC-KR 공유기 등)
     if auth == _AUTH_OPEN:
         sec = "<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>"
     else:
@@ -298,7 +299,7 @@ def wifi_profile_xml(ssid, auth, password=None):
         sec = (f"<authEncryption><authentication>{a}</authentication><encryption>{e}</encryption><useOneX>false</useOneX></authEncryption>"
                f"<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{_xml_escape(password or '')}</keyMaterial></sharedKey>")
     return ('<?xml version="1.0"?><WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">'
-            f"<name>{name}</name><SSIDConfig><SSID><name>{name}</name></SSID></SSIDConfig><connectionType>ESS</connectionType>"
+            f"<name>{name}</name><SSIDConfig><SSID>{hexed}<name>{name}</name></SSID></SSIDConfig><connectionType>ESS</connectionType>"
             f"<connectionMode>auto</connectionMode><MSM><security>{sec}</security></MSM></WLANProfile>")
 
 
@@ -359,10 +360,11 @@ def wifi_list(rescan=True):
                 best = {}
                 for i in range(count):
                     net = _WLAN_AVAILABLE_NETWORK.from_address(base + i * size)
-                    ssid = bytes(net.dot11Ssid.ucSSID[:net.dot11Ssid.uSSIDLength]).decode("utf-8", "replace")
+                    raw_ssid = bytes(net.dot11Ssid.ucSSID[:net.dot11Ssid.uSSIDLength])
+                    ssid = raw_ssid.decode("utf-8", "replace")
                     if not ssid:
                         continue                                    # 숨김 네트워크는 이름을 몰라 목록에서 뺀다
-                    row = {"ssid": ssid, "signal": int(net.wlanSignalQuality), "kind": wifi_kind(net.dot11DefaultAuthAlgorithm, net.dot11DefaultCipherAlgorithm, bool(net.bSecurityEnabled)),
+                    row = {"hex": "" if raw_ssid.isascii() else raw_ssid.hex().upper(), "ssid": ssid, "signal": int(net.wlanSignalQuality), "kind": wifi_kind(net.dot11DefaultAuthAlgorithm, net.dot11DefaultCipherAlgorithm, bool(net.bSecurityEnabled)),
                            "saved": bool(net.dwFlags & 2), "connected": bool(net.dwFlags & 1), "profile": net.strProfileName or ssid,
                            "auth": int(net.dot11DefaultAuthAlgorithm)}
                     old = best.get(ssid)
@@ -402,7 +404,7 @@ def wifi_connect(ssid, password=None):
                     return {"ok": False, "error": "unsupported"}
                 if row["kind"] == "psk" and not password:
                     return {"ok": False, "error": "needs password"}
-                xml = wifi_profile_xml(ssid, _AUTH_OPEN if row["kind"] == "open" else row["auth"], password)
+                xml = wifi_profile_xml(ssid, _AUTH_OPEN if row["kind"] == "open" else row["auth"], password, row.get("hex", ""))
                 reason = wintypes.DWORD()
                 rc = wlan.WlanSetProfile(handle, ctypes.byref(guid), 2, xml, None, True, None, ctypes.byref(reason))     # 2 = 이 사용자 전용 프로필
                 xml = None

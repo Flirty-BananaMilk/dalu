@@ -137,9 +137,10 @@ def move_center_to(number, timeout=2.5, log=None):
             deadline = time.time() + timeout
             hwnd = 0
             while time.time() < deadline:                              # 알림 센터가 뜰 때까지 잠깐 기다린다
+                front = u.GetForegroundWindow()
                 exe, _c, _t = foreground_info()
-                if center_open() or exe == "shellexperiencehost.exe":          # 방금 단축키로 연 것이니 제목을 몰라도(제목 목록에 없는 언어) 셸 창이 앞에 오면 그것이다
-                    hwnd = u.GetForegroundWindow()
+                if (center_open() or exe == "shellexperiencehost.exe") and u.GetForegroundWindow() == front:          # 방금 단축키로 연 것이니 제목을 몰라도(제목 목록에 없는 언어) 셸 창이 앞에 오면 그것이다. 확인하는 사이에 앞 창이 바뀌었으면 다시 본다
+                    hwnd = front
                     break
                 time.sleep(0.05)
             if not hwnd:

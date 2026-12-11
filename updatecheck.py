@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import ssl
 import subprocess
 import threading
 import time
@@ -289,7 +290,7 @@ def download_installer(info, dest_dir, progress=None, current="", timeout=20, ho
         raise
     except Exception as e:
         _rm(part)
-        if isinstance(e, OSError) and not isinstance(e, urllib.error.URLError) and not isinstance(e, (ConnectionError, TimeoutError)):
+        if isinstance(e, OSError) and not isinstance(e, (urllib.error.URLError, ConnectionError, TimeoutError, ssl.SSLError)):          # ssl.SSLError 도 OSError 지만 인터넷 문제다
             raise UpdateError("disk", repr(e)) from e          # 디스크 부족·권한 오류는 인터넷 문제가 아니다(안내를 다르게)
         raise UpdateError("network", repr(e)) from e
 

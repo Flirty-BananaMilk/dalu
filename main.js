@@ -56,7 +56,7 @@ function bindInput() {
     }
     if (!isExpanded) return;
     // 스크롤 가능한 목록 위에서는 페이지를 넘기지 않는다 (할 일 목록, 선반 카드)
-    const sc = e.target.closest('.tlist, .shcards, .lyr.static, .pchips, .pgrid, .lgrid, .pm-grid, .ph-card-body, .sm-list, .sm-msgs, .laplist, .agdl, .ph-dial-list');          // 일정·통화 목록도 스크롤 중에는 탭을 넘기지 않는다
+    const sc = e.target.closest('.tlist, .shcards, .lyr.static, .pchips, .pgrid, .lgrid, .pm-grid, .ph-card-body, .sm-list, .sm-msgs, .laplist, .agdl, .ph-dial-list, .mc-list');          // 일정·통화 목록도 스크롤 중에는 탭을 넘기지 않는다
     if (sc && (sc.scrollHeight > sc.clientHeight || sc.scrollWidth > sc.clientWidth)) return;
     clearTimeout(wheelIdleTimer);
     wheelIdleTimer = setTimeout(() => { wheelAcc = 0; wheelFired = false; }, WHEEL_GESTURE_GAP);   // 제스처 종료
@@ -135,9 +135,13 @@ function bindInput() {
     if (e.key === 'Escape') closeContextMenu();
   });
 
-  $('menuPin').addEventListener('click', () => { closeContextMenu(); togglePin(); });
   $('menuSound').addEventListener('click', () => { closeContextMenu(); toggleSound(); });
-  $('menuLang').addEventListener('click', () => { closeContextMenu(); toggleLang(); });
+  $('menuHideTab').addEventListener('click', () => { const id = ctxTab; closeContextMenu(); if (id) hideTab(id); });          // 탭 아이콘을 우클릭했을 때만 보이는 항목
+  $('menuTabs').addEventListener('click', () => {       // 설정 › 모양 › 탭 구성
+    closeContextMenu();
+    const api = getApi();
+    if (api && api.open_settings) api.open_settings('look');
+  });
   $('menuSlim').addEventListener('click', () => {       // 슬림 모드 전환 (설정 › 화면 › 슬림 노치와 같은 설정)
     store.settings.slimNotch = !store.settings.slimNotch;
     saveStoreSoon();

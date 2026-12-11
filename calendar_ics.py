@@ -12,7 +12,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone, tzinfo
 
 try:
     from zoneinfo import ZoneInfo
@@ -238,6 +238,25 @@ def _zone(tzid):
         return None
 
 
+class _LocalTZ(tzinfo):
+    """이 컴퓨터의 시간대. 날짜마다 그때의 차이를 쓴다(고정 차이를 붙이면 반복 일정이 서머타임 뒤에 1시간 밀린다)."""
+
+    def utcoffset(self, dt):
+        try:
+            return dt.replace(tzinfo=None).astimezone().utcoffset()
+        except (OverflowError, OSError, ValueError):
+            return datetime.now().astimezone().utcoffset()
+
+    def dst(self, dt):
+        return timedelta(0)
+
+    def tzname(self, dt):
+        return None
+
+
+LOCAL = _LocalTZ()
+
+
 def _local_tz():
     return datetime.now().astimezone().tzinfo
 
@@ -248,7 +267,7 @@ def parse_dt(value, params, default_tz=None):
     try:
         if params.get("VALUE") == "DATE" or (len(value) == 8 and value.isdigit()):
             d = datetime.strptime(value[:8], "%Y%m%d")
-            return (d.replace(tzinfo=default_tz) if default_tz else d.astimezone()), True          # 시간대 없는 날짜는 그 날짜의 이 컴퓨터 시간대(서머타임 반영)로
+            return d.replace(tzinfo=default_tz or LOCAL), True          # 시간대 없는 날짜는 그 날짜의 이 컴퓨터 시간대(서머타임 반영)로
         if value.endswith("Z"):
             return datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc), False
         naive = datetime.strptime(value[:15], "%Y%m%dT%H%M%S")
@@ -256,7 +275,7 @@ def parse_dt(value, params, default_tz=None):
         tz = _zone(tzid)
         if tz or default_tz:
             return naive.replace(tzinfo=tz or default_tz), False
-        return naive.astimezone(), False          # 시간대 없는 시각: 그 날짜의 이 컴퓨터 시간대로(지금 시점의 고정 오프셋을 쓰면 서머타임 경계 일정이 1시간 어긋난다)
+        return naive.replace(tzinfo=LOCAL), False          # 시간대 없는 시각: 그 날짜의 이 컴퓨터 시간대로(지금 시점의 고정 오프셋을 쓰면 서머타임 경계 일정이 1시간 어긋난다)
     except Exception:
         return None, False
 

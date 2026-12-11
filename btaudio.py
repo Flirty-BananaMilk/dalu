@@ -11,6 +11,8 @@
   윈도우가 막았거나(denied) 이 PC 가 못 하는 경우(unsupported)에는 다시 시도하지 않는다. 폰이 연결돼 있지 않은 동안에는 시도하지 않는다. 설정을 끄면 바로 닫는다.
 - 실측(2026-12-04): 폰이 재생하지 않을 때 맺은 연결로도 재생을 시작하면 소리가 왔고(14:40), 짧게 멈췄다 이어 재생해도 같은 연결로 소리가 왔다. 앱을 막 다시 설치해 옛 연결이
   비정상으로 끝난 직후(14:00)에 맺은 연결로는 소리가 안 온 적이 한 번 있었다: 그럴 때는 스위치를 껐다 켜면 된다.
+- 실측(2026-12-08): '열림' 상태인데 첫 재생이 무음인 연결이 세 번 있었고(폰이 재생하지 않을 때 연 연결), 재생 중에 다시 열면 소리가 왔다. 우리가 닫는 순간 폰의 재생이 멈추기도 했다.
+  그래서 무음을 알아채면 다시 열고, 폰이 멈춰 있으면 '재생'을 보낸다. 쓰지 않는 연결을 미리 새로 여는 것은 효과가 없어서 하지 않는다(새로 연 연결도 첫 재생이 무음이었다, 14:45).
 - 열기는 시간이 걸릴 수 있어서(최대 25초) 비동기로 하고, 상태는 status() 로 읽는다: off → opening → on, 실패하면 error(+코드).
 - 전용 스레드에서 asyncio 루프를 돌린다(buds.py 와 같은 방식). WinRT 가 없는 환경이면 supported=False 로 이 기능만 빠진다.
 """
@@ -24,9 +26,10 @@ RETRY_FIRST = 20.0         # 연결에 실패한 뒤 처음 기다리는 시간(
 RETRY_MAX = 300.0
 RETRY_CLOSED = 5.0         # 폰 쪽에서 연결이 끊긴 뒤에는 바로 다시 열어 본다
 # 연결은 열렸는데 소리가 안 오는 일이 있다(끊긴 직후 다시 연 연결). 껐다 켜면 풀리므로 알아채서 대신 해 준다
-SILENT_CHECK = 1.0         # 초: 열려 있는 동안 이 간격으로 소리를 살핀다
-SILENT_HITS = 4            # 폰은 재생 중이라는데 소리가 전혀 없던 확인이 이만큼 쌓이면
-HEAL_WAIT = 3.0            # 닫고 이만큼 뒤에 다시 연다(한 연결에 한 번만)
+SILENT_CHECK = 0.7         # 초: 열려 있는 동안 이 간격으로 소리를 살핀다
+SILENT_HITS = 3            # 폰은 재생 중이라는데 소리가 전혀 없던 확인이 이만큼 쌓이면
+HEAL_WAIT = 1.5            # 닫고 이만큼 뒤에 다시 연다(한 연결에 한 번만)
+RESUME_AFTER = 1.2         # 무음이라 다시 연 뒤 이만큼 지나도 폰이 멈춰 있으면 '재생'을 보낸다
 SILENCE = 1e-6             # 이보다 크면 소리가 온 것
 
 # 오류 코드(화면 문구는 notch 쪽 phoneBtAudio_<코드>, 설정 상태 줄): unsupported 이 PC 는 못 함 · nodevice 페어링된 폰 없음 · timeout 폰이 응답 안 함 · denied 윈도우가 막음 · closed 연결이 끊김 · failed 그 밖의 실패
@@ -61,6 +64,8 @@ class _WinrtBackend:
 
     def __init__(self):
         self._conn = None
+        self._gen = 0                  # close() 마다 올린다: 그 전에 시작한 열기가 늦게 성공해도 쓰지 않는다
+        self._gen_lock = threading.Lock()
 
     @staticmethod
     def available():
@@ -81,8 +86,10 @@ class _WinrtBackend:
         return out
 
     async def open(self, device_id, on_closed):
-        """연결을 열고 결과 코드를 돌려준다: 'ok' 또는 오류 코드. 열린 연결은 self._conn 에 둔다."""
+        """연결을 열고 결과 코드를 돌려준다: 'ok', 'stale'(여는 사이에 닫기를 불렀다) 또는 오류 코드. 열린 연결은 self._conn 에 둔다."""
         from winrt.windows.media.audio import AudioPlaybackConnection, AudioPlaybackConnectionOpenResultStatus, AudioPlaybackConnectionState
+        with self._gen_lock:
+            gen = self._gen
         conn = AudioPlaybackConnection.try_create_from_id(device_id)
         if conn is None:
             return "failed"
@@ -102,7 +109,16 @@ class _WinrtBackend:
             return "timeout"
         st = res.status
         if st == AudioPlaybackConnectionOpenResultStatus.SUCCESS:
-            self._conn = conn
+            with self._gen_lock:
+                stale = gen != self._gen
+                old = None
+                if not stale:
+                    old, self._conn = self._conn, conn
+            if stale:
+                self._dispose(conn)          # 그 사이에 껐다: 이 연결은 버린다(남겨 두면 폰이 PC 스피커에 계속 잡힌다)
+                return "stale"
+            if old is not None:
+                self._dispose(old)
             return "ok"
         self._dispose(conn)
         if st == AudioPlaybackConnectionOpenResultStatus.REQUEST_TIMED_OUT:
@@ -119,7 +135,9 @@ class _WinrtBackend:
             pass
 
     def close(self):
-        c, self._conn = self._conn, None
+        with self._gen_lock:
+            self._gen += 1
+            c, self._conn = self._conn, None
         if c is not None:
             self._dispose(c)
 
@@ -136,6 +154,7 @@ class BtAudio:
         self._state = "off"          # off | opening | on | error
         self._error = ""
         self._device = ""
+        self.opens = 0               # 연결이 열린 횟수(새 연결이면 소리 지연이 달라질 수 있다)
         self._seq = 0                # 열기를 시작할 때마다 올린다: 늦게 끝난 옛 열기가 새 상태를 덮지 않게
         self._supported = None
         self._auto = False
@@ -148,6 +167,11 @@ class BtAudio:
         self._level = lambda: None             # PC 에 들어오는 폰 소리 크기(모르면 None)
         self._silent = 0
         self._healed = False         # 무음이라 한 번 다시 열었다(소리가 오거나 새 상황이 되기 전에는 또 하지 않는다)
+        self._resume = None                    # 폰에 '재생'을 보낸다
+        self._healing = False        # 무음이라 닫고 다시 여는 중
+        self._reopen_at = 0.0        # 그때 다시 열 시각
+        self._resume_at = 0.0
+        self._opened_at = 0.0
 
     # ---------------------------------------------------------------- 상태
     def supported(self):
@@ -162,6 +186,8 @@ class BtAudio:
         """{supported, auto(켜 둠), waiting(켜 뒀는데 폰이 Dalu Link 에 연결되길 기다리는 중), state, device, error}"""
         with self._lock:
             auto, state, err, dev, link_ok = self._auto, self._state, self._error, self._device, self._link_ok
+            if auto and state == "off" and self._reopen_at:
+                state = "opening"          # 닫고 다시 여는 잠깐 사이
         waiting = False
         if auto and state in ("off", "error") and err not in NO_RETRY:
             try:
@@ -182,6 +208,9 @@ class BtAudio:
             if state == "on":
                 self._err_told = False
                 self._fails = 0
+                healed, self._healing = self._healing, False
+                self._opened_at = time.time()
+                self._resume_at = self._opened_at + RESUME_AFTER if healed else 0.0
                 told = {"state": "on", "device": self._device, "error": ""}
             elif state == "error" and (error == "closed" or not self._err_told):
                 self._err_told = True
@@ -220,6 +249,7 @@ class BtAudio:
             self._seq += 1
             seq = self._seq
             self._state, self._error = "opening", ""
+            self._reopen_at = 0.0
         asyncio.run_coroutine_threadsafe(self._open(seq, str(prefer_name or "")), self._ensure_loop())
         return True
 
@@ -240,6 +270,7 @@ class BtAudio:
         with self._lock:
             self._seq += 1
             self._state, self._error, self._device = "off", "", ""
+            self._healing, self._reopen_at, self._resume_at = False, 0.0, 0.0
         try:
             self._backend.close()
         except Exception as e:
@@ -258,7 +289,13 @@ class BtAudio:
                 if not self._set(seq, "on"):
                     self._backend.close()          # 기다리는 사이에 사용자가 껐다: 방금 연 연결을 닫는다
                 else:
+                    self.opens += 1
                     self._log("btaudio: connection opened")
+            elif res == "stale":
+                with self._lock:
+                    stuck = seq == self._seq and self._state == "opening"
+                if stuck:
+                    self._failed(seq, "failed")
             else:
                 self._failed(seq, res if res in ERRORS else "failed")
                 self._log(f"btaudio: open failed ({res})")
@@ -272,6 +309,7 @@ class BtAudio:
             with self._lock:
                 self._fails += 1
                 delay = min(RETRY_MAX, RETRY_FIRST * (2 ** (self._fails - 1)))
+                self._healing = False
                 self._next_try = time.time() + delay
 
     def _on_closed(self, seq):
@@ -281,16 +319,17 @@ class BtAudio:
             with self._lock:
                 self._next_try = time.time() + RETRY_CLOSED
                 self._silent, self._healed = 0, False
+                self._healing, self._reopen_at, self._resume_at = False, 0.0, 0.0
             try:
                 self._backend.close()
             except Exception:
                 pass
 
     # ---------------------------------------------------------------- 자동 모드
-    def configure(self, enabled, link_ok=None, prefer=None, playing=None, level=None):
+    def configure(self, enabled, link_ok=None, prefer=None, playing=None, level=None, resume=None):
         """켜 두기/끄기. enabled 이면 link_ok()(폰이 Dalu Link 에 연결돼 있나)가 참인 동안 알아서 연결을 열고 유지한다.
         prefer() 는 폰 이름(여러 후보 중 고르는 데 쓴다). playing()/level() 을 주면 '열렸지만 무음'을 알아채 다시 연다.
-        같은 값으로 다시 불러도 괜찮다."""
+        resume() 은 폰에 '재생'을 보낸다. 같은 값으로 다시 불러도 괜찮다."""
         enabled = bool(enabled)
         with self._lock:
             if link_ok is not None:
@@ -301,6 +340,8 @@ class BtAudio:
                 self._playing = playing
             if level is not None:
                 self._level = level
+            if resume is not None:
+                self._resume = resume
             was = self._auto
             self._auto = enabled
             if enabled and not was:
@@ -336,10 +377,11 @@ class BtAudio:
             await asyncio.sleep(step)
             waited += step
             try:
-                if waited >= AUTO_POLL - 1e-9:
+                if waited >= AUTO_POLL - 1e-9 or (self._reopen_at and time.time() >= self._reopen_at):
                     waited = 0.0
                     self._auto_step()
                 self._listen_step()
+                self._resume_step()
             except Exception as e:
                 self._log(f"btaudio auto error: {type(e).__name__}")
 
@@ -370,10 +412,27 @@ class BtAudio:
             if self._silent < SILENT_HITS:
                 return
             self._silent, self._healed = 0, True
-        self._log("btaudio: connected but silent while the phone plays, reconnecting")
+            age = time.time() - self._opened_at
+        self._log(f"btaudio: connected but silent while the phone plays, reconnecting (open for {age:.0f}s)")
         self._close_now()
         with self._lock:
-            self._next_try = time.time() + HEAL_WAIT
+            self._healing = True
+            self._next_try = self._reopen_at = time.time() + HEAL_WAIT
+
+    def _resume_step(self):
+        with self._lock:
+            if not self._resume_at or time.time() < self._resume_at:
+                return
+            self._resume_at = 0.0
+            if not self._auto or self._state != "on":
+                return
+            playing, resume = self._playing, self._resume
+        try:
+            if resume is not None and not playing():
+                resume()
+                self._log("btaudio: asked the phone to resume playback")
+        except Exception as e:
+            self._log(f"btaudio resume failed: {type(e).__name__}")
 
     def _auto_step(self):
         with self._lock:
@@ -389,6 +448,7 @@ class BtAudio:
         if not ok:
             with self._lock:
                 self._fails, self._next_try = 0, 0.0          # 폰이 돌아오면 바로 시도한다
+                self._reopen_at, self._healing = 0.0, False          # 다시 열기를 기다리던 중에 폰이 끊겼다: "연결 중"에 머물지 않고 폰을 기다린다
             return
         if state == "error" and err in NO_RETRY:
             return

@@ -723,11 +723,12 @@ function initPhoneCall() {
   $('phSpk').addEventListener('click', (e) => { e.stopPropagation(); phoneCallAudio('speaker'); });
   const mute = $('phMute');
   mute.addEventListener('click', (e) => { e.stopPropagation(); if (phoneMicLP) { phoneMicLP = false; return; } phoneCallAudio('mute'); });
-  const lpOff = () => { clearTimeout(phoneMicTimer); phoneMicTimer = 0; };
+  const lpOff = () => { clearTimeout(phoneMicTimer); phoneMicTimer = 0; holdRingStop(); };
   mute.addEventListener('pointerdown', (e) => {          // PC로 통화 중에는 음소거 버튼을 길게 누르면 통화 마이크를 고른다
     if (e.button !== 0 || !(phoneS.pc && phoneS.pc.ready && phoneS.pc.call)) return;
     phoneMicLP = false; lpOff();
-    phoneMicTimer = setTimeout(() => { phoneMicTimer = 0; phoneMicLP = true; phoneMicMenu(); }, 500);
+    holdRingStart(e, 500);
+    phoneMicTimer = setTimeout(() => { phoneMicTimer = 0; phoneMicLP = true; holdRingStop(true); phoneMicMenu(); }, 500);
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mute.addEventListener(ev, lpOff);
   $('phRec').addEventListener('click', (e) => { e.stopPropagation(); phoneCallRecord(); });
@@ -1321,14 +1322,14 @@ async function phoneSmsSend() {
   try { r = await api.phone_sms_send(to, text); } catch (e) { r = null; }
   m.sending = false; $('smGo').disabled = false;
   if (seq !== m.seq || !m.open) {          // 옮겨 갔다: 입력칸·대화·수신자는 건드리지 않고 결과만 알린다(엉뚱한 대화에 끼어들거나 다음 문자가 옛 수신자에게 가던 것)
-    showToast(t(r && r.ok ? 'smSent' : 'smSendFail'));
+    showToast(t(r && r.ok ? (r.unconfirmed ? 'smUnsure' : 'smSent') : 'smSendFail'));
     return;
   }
   if (r && r.ok) {
     inp.value = '';
     m.msgs.push({ id: 0, out: true, body: text, t: Date.now() });
     if (m.isNew) { m.addr = to; m.isNew = false; }
-    showToast(t('smSent'));
+    showToast(t(r.unconfirmed ? 'smUnsure' : 'smSent'));
     renderPhone();
   } else {
     showToast(t(r && r.error === 'number' ? 'phoneBadNumber' : (r && r.error === 'perm' ? 'smPerm' : (r && r.error === 'nolink' ? 'phoneFileNoLink' : 'smSendFail'))));

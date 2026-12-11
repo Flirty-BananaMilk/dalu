@@ -197,9 +197,18 @@ class Manager:
             self._set(running=False, error="spawn", detail=type(e).__name__)
             return False
         with self._lock:
-            self._proc = p
-            self._calls = {}
-            self._st = dict(self._fresh(), running=True)
+            off = not self._enabled
+            twin = not off and self._proc is not None and self._proc.poll() is None
+            if not (off or twin):
+                self._proc = p
+                self._calls = {}
+                self._st = dict(self._fresh(), running=True)
+        if off or twin:          # 띄우는 사이에 껐거나 다른 쪽이 먼저 띄웠다: 남지 않게 바로 내린다
+            try:
+                p.kill()
+            except Exception:
+                pass
+            return twin
         threading.Thread(target=self._read_loop, args=(p, device_id), daemon=True, name="pccall-read").start()
         self._notify()
         return True

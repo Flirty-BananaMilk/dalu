@@ -6,6 +6,7 @@ param(
     [string]$RegistryRoot = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
     [string]$RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run',
     [string]$DataDir = (Join-Path $env:APPDATA 'Dalu'),
+    [string]$NotifyKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings',   # 시험용으로만 바꾼다
     [switch]$RemoveData,
     [switch]$Quiet,
     [switch]$FromTemp,
@@ -26,7 +27,7 @@ if (-not $FromTemp -and $PSScriptRoot -and ($PSScriptRoot.TrimEnd('\') -ieq $Ins
     Copy-Item $PSCommandPath $tmp -Force
     # Start-Process 는 배열 인자를 따옴표 없이 이어 붙인다: 공백이 든 경로(기본 설치 위치도 그렇다)는 직접 따옴표로 감싸야 한다
     function Q($v) { '"' + ([string]$v -replace '(\\+)$', '$1$1') + '"' }          # 끝의 역슬래시는 닫는 따옴표를 가리므로 두 배로(뒤 인자가 경로 안으로 합쳐지던 것)
-    $argList = '-NoProfile -ExecutionPolicy Bypass -File ' + (Q $tmp) + ' -InstallDir ' + (Q $InstallDir) + ' -StartMenuDir ' + (Q $StartMenuDir) + ' -RegistryRoot ' + (Q $RegistryRoot) + ' -RunKey ' + (Q $RunKey) + ' -DataDir ' + (Q $DataDir) + ' -LockName ' + (Q $LockName) + ' -FromTemp'
+    $argList = '-NoProfile -ExecutionPolicy Bypass -File ' + (Q $tmp) + ' -InstallDir ' + (Q $InstallDir) + ' -StartMenuDir ' + (Q $StartMenuDir) + ' -RegistryRoot ' + (Q $RegistryRoot) + ' -RunKey ' + (Q $RunKey) + ' -DataDir ' + (Q $DataDir) + ' -NotifyKey ' + (Q $NotifyKey) + ' -LockName ' + (Q $LockName) + ' -FromTemp'
     if ($FromSetup) { $argList += ' -FromSetup' }
     if ($RemoveData) { $argList += ' -RemoveData' }
     if ($Quiet) { $argList += ' -Quiet' }
@@ -62,6 +63,19 @@ $prefix = ($InstallDir.TrimEnd('\') + '\').ToLowerInvariant()
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.ToLowerInvariant().StartsWith($prefix) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 800
 
+# 집중 모드로 알림을 꺼 둔 채 제거하면 되돌릴 '다음 실행'이 없다: 여기서 되돌린다(아직 우리가 끈 상태일 때만)
+$dndState = Join-Path $DataDir 'island\dnd_state.json'
+if (Test-Path $dndState) {
+    try {
+        $prev = (Get-Content $dndState -Raw | ConvertFrom-Json).prev
+        $toast = 'NOC_GLOBAL_SETTING_TOASTS_ENABLED'
+        if ((Get-ItemProperty -Path $NotifyKey -Name $toast -ErrorAction Stop).$toast -eq 0) {
+            if ($null -eq $prev) { Remove-ItemProperty -Path $NotifyKey -Name $toast } else { Set-ItemProperty -Path $NotifyKey -Name $toast -Value ([int]$prev) }
+        }
+        Remove-Item $dndState -Force
+    } catch {}
+}
+
 # 시작 프로그램 항목: 우리가 설치한 것을 가리킬 때만 지운다
 try {
     $cur = (Get-ItemProperty -Path $RunKey -Name $RunName -ErrorAction Stop).$RunName
@@ -81,9 +95,16 @@ if ($RemoveData -and (Test-Path $DataDir)) { Remove-Item -Path $DataDir -Recurse
 
 # 설치 폴더는 이 스크립트가 끝난 뒤에 지운다 (PowerShell 이 쓰던 파일이 없으니 바로 지워도 되지만, 안전하게 잠깐 기다린다)
 Start-Sleep -Milliseconds 300
-$looksLikeDalu = (Test-Path (Join-Path $InstallDir 'app\dalu.py')) -or -not (Get-ChildItem -Path $InstallDir -Force -ErrorAction SilentlyContinue)          # Dalu 설치 폴더이거나 빈 폴더일 때만 통째로 지운다(공유 폴더에 풀었다면 다른 파일을 지우지 않는다)
-if (-not $looksLikeDalu) { Remove-Item -Path (Join-Path $InstallDir 'app'), (Join-Path $InstallDir 'runtime') -Recurse -Force -ErrorAction SilentlyContinue }
-else { Remove-Item -Path $InstallDir -Recurse -Force -ErrorAction SilentlyContinue }
-if ($looksLikeDalu -and (Test-Path $InstallDir)) { Start-Process cmd.exe -ArgumentList ('/c ping -n 3 127.0.0.1 >nul & rmdir /s /q "' + $InstallDir + '"') -WindowStyle Hidden }
+# Dalu 가 놓은 것만 지운다. 폴더 자체는 비었을 때만 지운다(같은 폴더의 다른 파일은 그대로 둔다)
+foreach ($n in 'app', 'runtime', 'uninstall.ps1', 'dalu.ico', 'THIRD_PARTY_NOTICES.txt', 'VERSION.txt') {
+    Remove-Item -LiteralPath (Join-Path $InstallDir $n) -Recurse -Force -ErrorAction SilentlyContinue
+}
+if ((Test-Path -LiteralPath $InstallDir) -and @(Get-ChildItem -LiteralPath $InstallDir -Force -ErrorAction SilentlyContinue).Count -eq 0) { Remove-Item -LiteralPath $InstallDir -Force -ErrorAction SilentlyContinue }
+$left = @('app', 'runtime' | ForEach-Object { Join-Path $InstallDir $_ } | Where-Object { Test-Path -LiteralPath $_ })
+if ($left.Count) {          # 아직 잠긴 파일이 있으면 잠시 뒤에 다시 지운다. 마지막 rmdir 는 /s 없이: 빈 폴더일 때만 지워진다
+    $cmd = '/c ping -n 3 127.0.0.1 >nul'
+    foreach ($p in $left) { $cmd += ' & rmdir /s /q "' + $p + '"' }
+    Start-Process cmd.exe -ArgumentList ($cmd + ' & rmdir "' + $InstallDir + '"') -WindowStyle Hidden
+}
 if (-not $Quiet) { [void][System.Windows.MessageBox]::Show((T '제거했어요.' 'Uninstalled.' '已卸载。' 'アンインストールしました。'), $AppName, 'OK', 'Information') }
 if ($FromTemp) { Start-Process cmd.exe -ArgumentList ('/c ping -n 3 127.0.0.1 >nul & del /f /q "' + $PSCommandPath + '"') -WindowStyle Hidden }

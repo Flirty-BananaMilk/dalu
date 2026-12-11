@@ -171,20 +171,37 @@ def _split_line_bg(line):
     if words:
         depth = 0
         for w in words:
-            wt, kept, inside = str(w.get("text", "")), [], None
-            for ch in wt:
+            # 한 낱말 안에서 괄호 안팎이 갈리면('사랑해(사랑해)') 나눈다. 기호·공백은 앞 조각에 붙는다.
+            parts, lead, lead_in = [], [], False
+            for ch in str(w.get("text", "")):
                 if ch in _OPEN:
                     depth += 1
                 elif ch in _CLOSE:
                     depth = max(0, depth - 1)
+                elif not ch.isalnum():
+                    if parts:
+                        parts[-1][1].append(ch)
+                    else:
+                        if not lead:
+                            lead_in = depth > 0
+                        lead.append(ch)
                 else:
-                    kept.append(ch)
-                    if inside is None:
-                        inside = depth > 0
-            word = dict(w, text="".join(kept).strip())
-            if not word["text"]:
+                    if not parts or parts[-1][0] != (depth > 0):
+                        parts.append([depth > 0, [] if parts else lead])
+                    parts[-1][1].append(ch)
+            if not parts and lead:
+                parts = [[lead_in, lead]]
+            texts = [(inside, "".join(chars).strip()) for inside, chars in parts]
+            texts = [(inside, t) for inside, t in texts if t]
+            if len(texts) == 1:
+                (bg_words if texts[0][0] else main_words).append(dict(w, text=texts[0][1]))
                 continue
-            (bg_words if inside else main_words).append(word)
+            total, done = sum(len(t) for _, t in texts), 0
+            for inside, t in texts:          # 시간은 글자 수만큼 나눠 갖는다
+                a, b = float(w.get("start", 0.0)), float(w.get("end", 0.0))
+                span = max(0.0, b - a)
+                (bg_words if inside else main_words).append(dict(w, text=t, start=a + span * done / total, end=a + span * (done + len(t)) / total))
+                done += len(t)
     bg = {"start": start, "end": end, "text": bg_text, "words": [], "bg": True}
     if bg_words:
         bg["words"] = bg_words

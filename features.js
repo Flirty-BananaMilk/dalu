@@ -293,18 +293,17 @@ function waterRemindCheck() {
 }
 
 // ---------------------------------------------------------------- TODO
-let todoDay = '';
 const todoNew = new Set();   // 방금 추가된 할 일 id (이것만 등장 연출)
 
-function todoRollover() {
-  if (todoDay === todayKey()) return;
-  if (todoDay !== '') {   // 날이 바뀜: 끝낸 일은 치우고, 남은 일은 오늘 알림이 다시 울리도록 초기화
+function todoRollover() {          // 마지막으로 정리한 날(store.todoDay)을 저장한다: 메모리에만 두면 밤에 끄는 PC 에서는 어제 끝낸 일이 영영 남는다
+  if (!storeLoaded || store.todoDay === todayKey()) return;
+  if (store.todoDay) {   // 날이 바뀜: 끝낸 일은 치우고, 남은 일은 오늘 알림이 다시 울리도록 초기화
     store.todos = store.todos.filter((x) => !x.done);
     for (const x of store.todos) if (!x.dueDate) { x.notified = false; x.leadDone = false; x.snoozeUntil = 0; }      // 날짜가 없는 옛 할 일만(날짜가 있는 할 일은 그 날짜에 한 번만 알린다)
-    saveStoreSoon();
     if (typeof renderTodos === 'function') renderTodos();
   }
-  todoDay = todayKey();
+  store.todoDay = todayKey();
+  saveStoreSoon();
 }
 
 // 시각 표기: 설정 '24시간제'를 따른다 (끄면 오전/오후 12시간제). 시계뿐 아니라 할 일·일정의 시각에도 같게 쓴다
@@ -1069,10 +1068,9 @@ function handleSysEvent(e) {
       break;
     case 'meeting': if (typeof meetEvent === 'function') meetEvent(e); break;
     case 'miccam': if (typeof miccamEvent === 'function') miccamEvent(e); break;
-    case 'btaudio':       // 폰 소리 PC로 듣기: 연결됐다(on) / 끊겼거나 못 열었다(error). 같은 실패는 한 번만 온다
+    case 'btaudio':       // 폰 소리 PC로 듣기: 끊겼거나 못 열었을 때(error)만 알린다(연결됐다는 알림은 띄우지 않는다). 같은 실패는 한 번만 온다
       if (typeof notify === 'function') {
-        if (e.state === 'on') notify({ icon: 'headphones', tone: 'blue', ms: 3200, title: t('phoneBtAudioOn') });
-        else if (e.state === 'error') notify({ icon: 'headphones', tone: 'red', ms: 4500, title: t('phoneBtAudio_' + (e.error || 'failed')), sub: t('phoneBtAudio_' + (e.error || 'failed') + 'S') });
+        if (e.state === 'error') notify({ icon: 'headphones', tone: 'red', ms: 4500, title: t('phoneBtAudio_' + (e.error || 'failed')), sub: t('phoneBtAudio_' + (e.error || 'failed') + 'S') });
       }
       break;
     case 'win_notify_clear':

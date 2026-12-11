@@ -75,6 +75,11 @@ try {
     foreach ($need in 'runtime\pythonw.exe', 'app\dalu.py') {
         if (-not (Test-Path (Join-Path $Src $need))) { throw (T "설치 파일이 온전하지 않아요: $need 가 없습니다." "The installer files are incomplete: $need is missing." "安装文件不完整：缺少 $need。" "インストールファイルが不完全です：$need がありません。") }
     }
+    # 직접 지정한 폴더에 다른 파일이 있으면 설치하지 않는다(app·runtime 폴더를 통째로 맞춰 복사하므로 같은 이름의 남의 폴더가 비워진다)
+    $defaultDir = (Join-Path $env:LOCALAPPDATA 'Programs\Dalu').TrimEnd('\')
+    if ($InstallDir.TrimEnd('\') -ine $defaultDir -and (Test-Path -LiteralPath $InstallDir) -and -not (Test-Path -LiteralPath (Join-Path $InstallDir 'app\dalu.py')) -and @(Get-ChildItem -LiteralPath $InstallDir -Force).Count -gt 0) {
+        throw (T "이 폴더에는 다른 파일이 있어요. 비어 있는 폴더를 골라 주세요: $InstallDir" "This folder already has other files. Please choose an empty folder: $InstallDir" "此文件夹中已有其他文件。请选择一个空文件夹：$InstallDir" "このフォルダーには他のファイルがあります。空のフォルダーを選んでください：$InstallDir")
+    }
     $maxRel = 0
     if (Test-Path (Join-Path $Src 'PATHLEN.txt')) { [void][int]::TryParse((Get-Content (Join-Path $Src 'PATHLEN.txt') -Raw).Trim(), [ref]$maxRel) }
     if (($InstallDir.TrimEnd('\').Length + 1 + $maxRel) -gt 250) { throw (T "설치 위치가 너무 길어요. Windows 의 경로 길이 제한(260자) 때문에 더 짧은 폴더를 골라 주세요. (이 위치의 가장 긴 파일 경로: $($InstallDir.TrimEnd('\').Length + 1 + $maxRel)자)" "The install location is too long for Windows' 260-character path limit. Please choose a shorter folder. (longest file path here: $($InstallDir.TrimEnd('\').Length + 1 + $maxRel) characters)" "安装位置太长，超出了 Windows 的 260 个字符路径限制。请选择更短的文件夹。（此位置最长的文件路径：$($InstallDir.TrimEnd('\').Length + 1 + $maxRel) 个字符）" "インストール先が長すぎて、Windows の 260 文字のパス長制限を超えます。もっと短いフォルダーを選んでください。（この場所で最も長いファイルのパス：$($InstallDir.TrimEnd('\').Length + 1 + $maxRel) 文字）") }
@@ -109,6 +114,7 @@ try {
     # --- 이미 설치된 것이 실행 중이면 끈다 (설치 폴더 안의 프로세스만: 다른 곳에서 개발 중인 것은 건드리지 않는다)
     $prefix = ($InstallDir.TrimEnd('\') + '\').ToLowerInvariant()
     Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.ToLowerInvariant().StartsWith($prefix) } | ForEach-Object {
+        $script:Stopped = $true
         Log "stopping pid $($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
     }
     for ($w = 0; $w -lt 40; $w++) {          # 프로세스가 실제로 끝날 때까지 기다린다(고정 0.7초로는 파일이 아직 잠겨 복사가 실패할 수 있다)
@@ -196,6 +202,12 @@ try {
 }
 catch {
     Log "install FAILED: $_"
+    if ($script:Stopped -and -not $NoLaunch) {          # 우리가 끈 Dalu 를 다시 켠다(조용한 업데이트가 실패하면 말없이 사라지던 것)
+        $again = Join-Path $InstallDir 'runtime\pythonw.exe'; $againScript = Join-Path $InstallDir 'app\dalu.py'
+        if ((Test-Path $again) -and (Test-Path $againScript)) {
+            try { Start-Process -FilePath $again -ArgumentList ('"' + $againScript + '"') -WorkingDirectory (Join-Path $InstallDir 'app'); Log 'restarted the previous install' } catch { Log "restart failed: $_" }
+        }
+    }
     $null = Say ((T '설치하지 못했어요: ' 'Installation failed: ' '安装失败：' 'インストールに失敗しました：') + $_.Exception.Message + "`n`n" + (T "자세한 내용: $Log" "Details: $Log" "详细信息：$Log" "詳細：$Log")) $AppName 'OK' 'Error'
     exit 1
 }

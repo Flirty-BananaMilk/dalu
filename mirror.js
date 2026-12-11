@@ -37,6 +37,7 @@ let ws = null;
 let decoder = null;
 let decoderCfg = '';
 let needKey = true;
+let skipToKey = false;          // 밀려서 보통 프레임을 버렸다: 다음 키프레임까지는 이어지는 것도 버린다
 let tsCounter = 0;
 let control = false;
 let state = { state: 'connecting' };
@@ -214,7 +215,7 @@ function connect() {
   try { if (ws) ws.close(); } catch (e) { /* 이미 닫힘 */ }
   ws = new WebSocket('ws://127.0.0.1:' + info.port + '/v/' + info.token);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { requestKey(); };
+  ws.onopen = () => { skipToKey = false; requestKey(); };
   ws.onmessage = (ev) => {
     const buf = new Uint8Array(ev.data);
     if (!buf.length) return;
@@ -222,7 +223,9 @@ function connect() {
       try { onState(JSON.parse(new TextDecoder().decode(buf.subarray(1)))); } catch (e) { /* 깨진 상태는 무시 */ }
     } else if (buf[0] === 2 || buf[0] === 3) {
       const isKey = buf[0] === 3, data = buf.subarray(9);
-      if (chainPending > 40 && !isKey) return;          // 디코딩이 밀리면 보통 프레임은 버린다(메모리에 끝없이 쌓이지 않게). 키프레임은 항상 처리한다
+      if (isKey) skipToKey = false;
+      else if (skipToKey) return;
+      else if (chainPending > 40) { skipToKey = true; requestKey(); return; }          // 디코딩이 밀리면 보통 프레임은 버린다(메모리에 끝없이 쌓이지 않게). 참조가 끊기므로 새 키프레임을 부른다
       chainPending++;
       frameChain = frameChain.then(() => onFrame(isKey, data)).catch(() => {}).then(() => { chainPending--; });
     }

@@ -79,8 +79,20 @@ def read_text():
         user32.CloseClipboard()
 
 
-def write_text(text):
-    """클립보드에 텍스트를 넣는다. 성공 여부."""
+def _mark_private():
+    """열려 있는 클립보드에 '기록하지 말 것' 표시를 더한다(윈도우 클립보드 기록·클라우드 동기화·클립보드 감시 프로그램이 건너뛴다)."""
+    for name in EXCLUDE_FORMATS:
+        fmt = user32.RegisterClipboardFormatW(name)
+        h = kernel32.GlobalAlloc(0x0042, 4)          # GMEM_MOVEABLE | GMEM_ZEROINIT: 값 0 = 넣지 말 것
+        if fmt and h and user32.SetClipboardData(fmt, h):
+            continue
+        if h:
+            kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+            kernel32.GlobalFree(h)
+
+
+def write_text(text, private=False):
+    """클립보드에 텍스트를 넣는다. private 면 붙여넣기는 되지만 기록에는 남지 않게 표시한다. 성공 여부."""
     data = (text + "\0").encode("utf-16-le")
     for _ in range(5):
         if user32.OpenClipboard(None):
@@ -108,6 +120,8 @@ def write_text(text):
             kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
             kernel32.GlobalFree(h)          # 클립보드가 받지 않았으니 이 메모리는 아직 우리 것이다
             return False
+        if private:
+            _mark_private()
         return True
     finally:
         user32.CloseClipboard()

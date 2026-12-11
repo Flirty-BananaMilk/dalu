@@ -403,8 +403,14 @@ html[data-sat="1"] .island[data-timer="1"] .idle-timer { display: none; }
 }
 
 /* 비주얼라이저: 막대 높이(scaleY)는 JS 가 실제 오디오 레벨로 구동한다 (고정 주기 애니메이션은 기계적으로 보인다) */
-.bars { display: flex; gap: 2px; align-items: center; height: 14px; flex-shrink: 0; }
-.bars i { width: 2.2px; height: 100%; border-radius: 2px; background: #fff; transform: scaleY(0.16); transform-origin: center; will-change: transform; }
+/* 폭(--viz-w)과 막대 사이 거리(--viz-p)는 app.js(vizSnap)가 화면의 정수 픽셀로 정한다. 막대 다섯 개를 같은 자리에 겹쳐 두고
+   그 거리의 배수만큼 translate 한다: flex 의 gap 으로 놓으면 배치 단위(1/64px) 오차가 쌓여 배율에 따라 간격이 들쭉날쭉했다 */
+.bars { position: relative; width: calc(var(--viz-p, 4px) * 4 + var(--viz-w, 2px)); height: 14px; flex-shrink: 0; will-change: transform; }
+.bars i { position: absolute; left: 0; top: 0; width: var(--viz-w, 2px); height: 100%; border-radius: 2px; background: #fff; transform: scaleY(0.16); transform-origin: center; }
+.bars i:nth-child(2) { translate: var(--viz-p, 4px) 0; }
+.bars i:nth-child(3) { translate: calc(var(--viz-p, 4px) * 2) 0; }
+.bars i:nth-child(4) { translate: calc(var(--viz-p, 4px) * 3) 0; }
+.bars i:nth-child(5) { translate: calc(var(--viz-p, 4px) * 4) 0; }
 
 /* ---------- 간주 3-dot ---------- */
 .cider-dots { display: none; align-items: center; justify-content: center; height: 100%; width: 100%; gap: 7px; }
@@ -1090,7 +1096,7 @@ html[data-theme="tint"] .island {
 /* 전체: 노치 본체가 뒤 화면을 비춘다 (파이썬이 뒤 화면을 찍어 #deskImg 로 넘기고, 오기 전/실패하면 원래의 검정 그대로) */
 .desk, .glassbody { display: none; }
 html[data-glass="full"] .desk {
-  display: block; position: absolute; left: 50%; top: 0; width: 1040px; height: 280px; margin-left: -520px; pointer-events: none;
+  display: block; position: absolute; left: 50%; top: 0; width: 1040px; height: 360px; margin-left: -520px; pointer-events: none;
   filter: blur(1.2px) saturate(1.5) brightness(calc(0.8 * var(--gbr, 1))); opacity: 0; transition: opacity 0.5s ease;
 }
 html[data-glass="full"][data-desk="1"] .desk { opacity: 1; }
@@ -1211,7 +1217,7 @@ html[data-theme="glass"] .sat-skin {
 }
 html[data-theme="tint"] .sat-skin { background: linear-gradient(180deg, #000 0%, #000 26%, color-mix(in srgb, var(--art-a) 44%, #000) 135%); }
 /* 리퀴드 글래스 '전체': 큰 노치처럼 뒤 화면이 비친다 (같은 화면 스트림을 물방울 안에도 같은 위치로 깔고, 그 위에 어둡게 테마를 얹는다) */
-.sat-desk { display: none; position: absolute; width: 1040px; height: 280px; max-width: none; top: -2px; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
+.sat-desk { display: none; position: absolute; width: 1040px; height: 360px; max-width: none; top: -2px; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
   left: calc(-1 * (var(--island-w, 300px) / 2 - 34px + 520px)); }
 .sat.show .sat-desk { left: calc(-1 * (var(--island-w, 300px) / 2 + var(--sat-gap, 16px) + 520px)); }
 html[data-glass="full"][data-desk="1"] .sat-desk { display: block; }
@@ -1269,7 +1275,7 @@ html[data-glass="full"][data-desk="1"][data-theme="glass"] .sat-skin {
 .goo-drop, .goo-neck { overflow: hidden; }
 .goo-drop .gimg, .goo-neck .gimg { display: none; }
 html[data-glass="full"][data-desk="1"] .goo-drop .gimg, html[data-glass="full"][data-desk="1"] .goo-neck .gimg {
-  display: block; position: absolute; width: 1040px; height: 253px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
+  display: block; position: absolute; width: 1040px; height: 325px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
 }
 .goo-drop .gimg { top: -2px; left: calc(-1 * (var(--island-w, 300px) / 2 - 34px + 520px)); }
 .goo-drop.show .gimg { left: calc(-1 * (var(--island-w, 300px) / 2 + var(--sat-gap, 16px) + 520px)); }
@@ -1446,7 +1452,7 @@ html[data-glass="full"][data-desk="1"] .sat-wrap {
 }
 .goo-bulge .gimg { display: none; }
 html[data-glass="full"][data-desk="1"] .goo-bulge .gimg {
-  display: block; position: absolute; width: 1040px; height: 253px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
+  display: block; position: absolute; width: 1040px; height: 325px; max-width: none; pointer-events: none; filter: blur(1.2px) saturate(1.5) brightness(calc(0.62 * var(--gbr, 1)));
   top: calc(-1 * (16px - var(--br, 0px))); left: calc(-1 * (var(--island-w, 300px) / 2 + var(--bdx, 0px) - var(--br, 0px) - 2px + 520px));
 }
 html[data-glass="full"][data-desk="1"] .goo-bulge::after {
@@ -1820,6 +1826,16 @@ button.scr-row:hover { background: rgba(255, 255, 255, 0.18); }
 .spk-list::-webkit-scrollbar { display: block; width: 4px; }
 .spk-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.34); border-radius: 2px; }
 .spk-list::-webkit-scrollbar-track { background: transparent; }
+.spk-list.fits { overflow: hidden; }
+.holdring { position: absolute; z-index: 20; width: 32px; height: 32px; margin: -16px 0 0 -16px; pointer-events: none; animation: holdRingIn 0.12s ease-out; }
+.holdring svg { width: 100%; height: 100%; display: block; fill: none; transform: rotate(-90deg); filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.55)); }
+.holdring .tr { stroke: rgba(255, 255, 255, 0.28); stroke-width: 3; }
+.holdring .fg { stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: holdRingFill var(--hold) linear forwards; }
+.holdring.done { animation: holdRingOut 0.26s ease-out forwards; }
+.holdring.done .fg { stroke-dashoffset: 0; animation: none; }
+@keyframes holdRingIn { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes holdRingFill { to { stroke-dashoffset: 0; } }
+@keyframes holdRingOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.45); } }
 .spk-more { position: absolute; left: 50%; margin-left: -13px; bottom: calc(13px + var(--dkx, 0px) + var(--ppx, 0px)); width: 26px; height: 12px; display: grid; place-items: center; color: rgba(255, 255, 255, 0.55); pointer-events: none; }
 .spk-more[hidden], .l-sys:not(.picking) .spk-more { display: none; }
 .spk-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; animation: spkMore 1.4s ease-in-out infinite; }
@@ -2204,6 +2220,19 @@ html.warming body { opacity: 0.004; }
 .mc-mute { margin-left: auto; flex: none; height: 18px; display: inline-flex; align-items: center; border: 0; border-radius: 999px; padding: 0 10px;          /* 칸(28px) 안에서 위·아래·오른쪽이 똑같이 5px */
   font: inherit; font-size: 11px; font-weight: 700; background: #fff; color: #111; cursor: pointer; }
 .mc-mute:disabled { opacity: 0.55; }
+/* 띠를 누르면 열리는 앱 목록 */
+.mc-seg { cursor: pointer; }
+.mc-chev { flex: none; width: 5px; height: 5px; border: solid rgba(255, 255, 255, 0.6); border-width: 0 1.5px 1.5px 0; transform: translateY(-1px) rotate(45deg); margin-left: -1px; }
+.mc-seg.open .mc-chev { transform: translateY(1px) rotate(225deg); }
+/* 띠(위 13px + 28px)에서 6px 띄운다(전에는 3px 겹쳤다). 뒤의 내용은 흐리게 비치는 유리 */
+.mc-list { position: absolute; left: 24px; right: 24px; top: 47px; max-height: calc(100% - 53px); overflow-y: auto; z-index: 30; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.1)), rgba(24, 26, 34, 0.5);
+  border-radius: 14px; padding: 5px 8px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22), 0 10px 22px rgba(0, 0, 0, 0.45); }
+.mc-row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px; font-size: 12.5px; color: #fff; }
+.mc-row .mc-kinds { display: flex; gap: 4px; width: 22px; flex: none; }
+.mc-row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mc-row em { flex: 1 0 auto; text-align: left; font-style: normal; font-size: 11.5px; color: rgba(255, 255, 255, 0.5); }
+.mc-hide { flex: none; height: 25px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 11.5px; cursor: pointer; }
 
 /* ---------- 회의 참가 카드 · 일정 줄의 참가 단추 ---------- */
 .l-meet { display: flex; align-items: center; gap: 11px; padding: 0 16px; cursor: pointer; }

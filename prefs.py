@@ -6,6 +6,8 @@
 파이썬이 소비하는 키(외부 가사, 미디어 소스 우선순위, 전체화면 양보, 버즈 배터리 경고 기준 ...)의 기본값을 여기에 둔다.
 화면 쪽 기본값/검증은 app.js(DEFAULT_STORE)와 settings.js(스키마)에 있고, 같은 키 이름을 쓴다.
 """
+import time
+import shutil
 import copy
 import json
 import os
@@ -38,7 +40,8 @@ PY_DEFAULTS = {
     "phoneNotifyOn": "",         # 표시 방식이 '고른 앱만'일 때 띄울 폰 앱(패키지 이름을 쉼표로)
     "phoneMedia": False,         # 폰에서 재생 중인 미디어(유튜브 뮤직·스포티파이 …)를 노치의 음악 플레이어에 보여 준다
     "linkMirror": False,         # PC 에서 폰 화면 보기(휴대폰 탭의 '화면 보기'): 폰에서 허용해야 시작된다. 기본 꺼짐
-    "micCamDot": True, "linkBtAudio": False,        # 폰 소리를 이 PC 스피커로 듣기(블루투스): 켜 두면 폰이 연결돼 있는 동안 이 PC 가 폰의 블루투스 스피커가 된다. 기본 꺼짐
+    "btaudioAutoDelay": True,    # 폰 소리를 PC 로 들을 때 소리가 늦게 들어오는 만큼 폰 음악의 가사를 맞춘다(일시정지·재생할 때마다 잰다)
+    "micCamDot": True, "micCamHide": "", "linkBtAudio": False,        # 폰 소리를 이 PC 스피커로 듣기(블루투스): 켜 두면 폰이 연결돼 있는 동안 이 PC 가 폰의 블루투스 스피커가 된다. 기본 꺼짐
     "linkMirrorControl": False,  # 화면을 보면서 폰 조작(탭·드래그·글자)도 허용한다(위가 켜져 있을 때만). 기본 꺼짐
     "phoneButtons": "",          # 휴대폰 탭 버튼의 순서·구성(쉼표로 이은 이름): 비우면 기본. 노치에서 버튼을 길게 눌러 끌면 저장된다
     "powerButtons": "",          # 전원 탭 버튼의 순서
@@ -217,7 +220,7 @@ class Prefs:
                 merged["fullscreenMode"] = "show"        # 예전 설정(전체화면 양보 끔)을 새 방식으로 옮긴다
             if merged.get("fullscreenMode") not in ("yield", "show"):          # 예전의 hide·hidepeek(숨기기) 는 yield(전체화면 앱 뒤로 물러남)로 옮긴다
                 merged["fullscreenMode"] = "yield"
-            for hk in ("calendarUrl", "pluginsEnabled", "soundFile"):
+            for hk in ("calendarUrl", "pluginsEnabled", "soundFile", "micCamHide"):
                 merged[hk] = str(merged.get(hk) or "")[:MAX_STRING]
             try:
                 merged["calendarRemindMin"] = max(1, min(120, int(merged.get("calendarRemindMin", 10))))
@@ -290,14 +293,34 @@ def launch_command(script_path):
     return f'"{exe}" "{script_path}"'
 
 
-def autostart_enabled(run_key=RUN_KEY, startup_dir=None):
-    """시작 프로그램에 등록돼 있는가 (레지스트리 Run 항목 또는 시작프로그램 폴더의 바로가기). 인자는 테스트용."""
+APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+
+
+def _approved_key(run_key, approved_key):
+    """작업 관리자 '시작 앱'이 켜고 끈 상태를 적는 키. 시험용 run_key 를 쓰면 진짜 키는 건드리지 않는다."""
+    return approved_key or (APPROVED_KEY if run_key == RUN_KEY else run_key + "\\Approved")
+
+
+def _turned_off_in_windows(approved_key):
+    """작업 관리자나 설정 > 앱 > 시작에서 끄면 Run 값은 그대로 두고 여기의 첫 바이트만 홀수가 된다."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, approved_key) as k:
+            value = winreg.QueryValueEx(k, RUN_NAME)[0]
+        return bool(value) and bool(value[0] & 1)
+    except Exception:
+        return False
+
+
+def autostart_enabled(run_key=RUN_KEY, startup_dir=None, approved_key=None):
+    """로그인 때 실제로 실행되는가 (레지스트리 Run 항목 — 윈도우에서 끄지 않은 것 — 또는 시작프로그램 폴더의 바로가기). 인자는 테스트용."""
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key) as k:
             try:
                 winreg.QueryValueEx(k, RUN_NAME)
-                return True
+                if not _turned_off_in_windows(_approved_key(run_key, approved_key)):
+                    return True
             except FileNotFoundError:
                 pass
     except Exception:
@@ -308,7 +331,7 @@ def autostart_enabled(run_key=RUN_KEY, startup_dir=None):
         return False
 
 
-def set_autostart(enabled, script_path, run_key=RUN_KEY, startup_dir=None):
+def set_autostart(enabled, script_path, run_key=RUN_KEY, startup_dir=None, approved_key=None):
     """켜기: Run 키에 등록하고 시작프로그램 폴더의 바로가기는 지워 중복 실행을 막는다. 끄기: 둘 다 지운다. 성공 여부를 돌려준다."""
     try:
         import winreg
@@ -321,9 +344,128 @@ def set_autostart(enabled, script_path, run_key=RUN_KEY, startup_dir=None):
                     winreg.DeleteValue(k, RUN_NAME)
                 except FileNotFoundError:
                     pass
+        if enabled:          # 윈도우에서 꺼 둔 표시가 있으면 지운다(안 지우면 Run 값을 다시 써도 실행되지 않는다)
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _approved_key(run_key, approved_key), 0, winreg.KEY_SET_VALUE) as k:
+                    winreg.DeleteValue(k, RUN_NAME)
+            except FileNotFoundError:
+                pass
         for lnk in lnks:
             if os.path.exists(lnk):
                 os.remove(lnk)
         return True
     except Exception:
         return False
+
+
+# ---------------------------------------------------------------- 데이터 파일(data.json) 읽기·쓰기
+# 한 번 못 읽었다고 빈 값 위에 저장하면 할 일·물 기록·선반이 모두 사라진다. 그래서:
+#  - 쓸 때마다 직전의 정상 파일을 .bak 으로 남긴다.
+#  - 내용이 깨졌으면 그 파일을 .damaged-날짜 로 옮겨 두고 .bak 으로 되살린다.
+#  - 지금 못 읽으면(다른 프로그램이 잡고 있음) 덮어쓰지 않는다.
+DATA_READ_TRIES = 8
+DATA_READ_WAIT = 0.15
+_data_fix_lock = threading.Lock()
+_data_local = threading.local()          # 이 스레드가 방금 읽은 것이 믿을 수 없었는가(다른 스레드의 읽기가 바꾸지 않게 스레드마다 따로)
+
+
+def data_unread():
+    """이 스레드의 마지막 읽기가 '지금 못 읽음'이었는가. 그 값 위에 저장하면 안 된다."""
+    return getattr(_data_local, "unread", False)
+
+
+def set_data_unread(flag):
+    _data_local.unread = bool(flag)
+
+
+def _read_object(path, max_bytes, tries=DATA_READ_TRIES):
+    """파일이 없으면 FileNotFoundError, 지금 못 읽으면 OSError, 내용이 깨졌으면 ValueError."""
+    for i in range(tries):
+        try:
+            if os.path.getsize(path) > max_bytes:
+                raise ValueError("too large")
+            with open(path, encoding="utf-8-sig") as f:          # 메모장 등으로 저장해 BOM 이 붙어도 읽는다
+                data = json.load(f)
+            break
+        except FileNotFoundError:
+            raise
+        except RecursionError:
+            raise ValueError("nested too deeply")
+        except OSError:
+            if i == tries - 1:
+                raise
+            time.sleep(DATA_READ_WAIT)
+    if not isinstance(data, dict):
+        raise ValueError("not an object")
+    return data
+
+
+def _read_backup(path, max_bytes):
+    try:
+        return _read_object(path + ".bak", max_bytes, tries=2)
+    except (OSError, ValueError):
+        return None
+
+
+def read_data(path, max_bytes, log=lambda s: None):
+    """-> (data, state). state: "ok" | "missing"(처음) | "restored"(깨져서 백업으로 되살림) | "reset"(깨졌고 백업 없음)
+    | "busy"(지금 못 읽음, data 는 백업) | "locked"(지금 못 읽고 백업도 없음). "busy"·"locked" 일 때는 덮어쓰면 안 된다."""
+    data, state = _read_data(path, max_bytes, log)
+    set_data_unread(state in ("busy", "locked"))
+    return data, state
+
+
+def _read_data(path, max_bytes, log):
+    try:
+        return _read_object(path, max_bytes), "ok"
+    except FileNotFoundError:
+        with _data_fix_lock:          # 다른 스레드가 깨진 파일을 치우고 백업으로 되살리는 중일 수 있다: 끝난 뒤에 다시 본다
+            if not os.path.exists(path):
+                return None, "missing"
+        return _read_data(path, max_bytes, log)
+    except OSError as e:
+        log(f"data file cannot be read right now: {type(e).__name__}")
+    except ValueError:
+        with _data_fix_lock:
+            try:
+                return _read_object(path, max_bytes), "ok"          # 다른 스레드가 벌써 고쳤다
+            except FileNotFoundError:
+                pass
+            except OSError:
+                bak = _read_backup(path, max_bytes)
+                return bak, "busy" if bak is not None else "locked"
+            except ValueError as e:
+                aside = path + ".damaged-" + time.strftime("%Y%m%d-%H%M%S")
+                try:
+                    os.replace(path, aside)
+                except OSError:
+                    bak = _read_backup(path, max_bytes)
+                    return bak, "busy" if bak is not None else "locked"
+                log(f"data file was damaged ({e}); kept as {os.path.basename(aside)}")
+            bak = _read_backup(path, max_bytes)
+            if bak is None:
+                return None, "reset"
+            try:
+                shutil.copyfile(path + ".bak", path)
+                log("data file restored from the backup")
+            except OSError as e:
+                log(f"data restore failed: {type(e).__name__}")
+            return bak, "restored"
+    bak = _read_backup(path, max_bytes)
+    return bak, "busy" if bak is not None else "locked"
+
+
+def write_data(path, raw, max_bytes):
+    """직전의 정상 파일을 .bak 으로 남기고, 임시 파일에 쓴 뒤 바꿔치기한다(쓰는 도중 꺼져도 깨지지 않게)."""
+    try:
+        _read_object(path, max_bytes, tries=1)
+        shutil.copyfile(path, path + ".bak.tmp")
+        os.replace(path + ".bak.tmp", path + ".bak")
+    except (OSError, ValueError):
+        pass
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(raw)
+        f.flush()
+        os.fsync(f.fileno())          # 전원이 나가도 빈 파일이 남지 않게 디스크에 내린 뒤 바꾼다
+    os.replace(tmp, path)

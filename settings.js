@@ -181,6 +181,8 @@ const SAT_MAX = 3;
 const satCount = () => SAT_KEYS.filter((k) => D.settings[k]).length;
 const tabIsOff = (tab) => !!tab && parseTabHidden(D.settings.tabHidden).includes(tab);
 const tabName = (tab) => (TAB_META[tab] ? tr(TAB_META[tab][1]) : tab);
+// 기능을 처음 켰는데 그 탭이 숨겨져 있으면 같이 보인다(새로 설치한 PC 는 플러그인·런처 탭이 숨겨져 있다)
+const showTab = (tab) => { if (!tabIsOff(tab)) return; D.settings.tabHidden = toggleTabHidden(D.settings.tabHidden, tab); queuePatch('settings', 'tabHidden', D.settings.tabHidden); };
 function blockOf(item) {
   if (item.tab && tabIsOff(item.tab)) return { kind: 'tab', tab: item.tab };
   if (item.group === 'satwidget' && !valueOf(item) && satCount() >= SAT_MAX) return { kind: 'max' };
@@ -955,7 +957,7 @@ const COMPONENTS = {
       const yn = (v) => (v ? S('yes') : S('no'));
       const rows = [[S('aVersion'), a.version || '-'], ...(a.update && a.update.version ? [[S('aUpdate'), S('updAvail')(a.update.version)]] : []), [S('aPython'), a.python || '-'], [S('aWebview'), a.webview || '-'],
         [S('aMedia'), yn(a.smtc)], [S('aViz'), yn(a.viz)], [S('aBuds'), yn(a.buds)], [S('aData'), a.dataDir || '-']];
-      box.innerHTML = rows.map(([k, v]) => `<div class="r"><span>${k}</span><span>${String(v).replace(/</g, '&lt;')}</span></div>`).join('');
+      box.innerHTML = rows.map(([k, v]) => `<div class="r"><span>${k}</span><span>${String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></div>`).join('');
     };
     render();
     return { el: box, update: render };
@@ -1188,6 +1190,55 @@ COMPONENTS.winApps = function () {
   return { el: box, update: () => { box.classList.toggle('disabled', !D.settings.winNotify); lastSg = ''; render(); } };
 };
 
+// 마이크·카메라 사용 표시에서 뺄 앱을 고른다: Dalu 를 켠 뒤 쓴 앱과 이미 뺀 앱이 목록에 나타난다(끄면 점·띠·알림에 안 나온다). 설정 'micCamHide'
+COMPONENTS.micCamApps = function () {
+  const box = document.createElement('div');
+  box.className = 'winapps';
+  box.innerHTML = '<div class="wa-head"><div class="row-title"></div><div class="row-desc"></div></div><div class="wa-list"></div>';
+  const title = box.querySelector('.row-title'), desc = box.querySelector('.row-desc'), list = box.querySelector('.wa-list');
+  let seen = [], lastSg = null;
+  const hidden = () => String(D.settings.micCamHide || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const render = () => {
+    title.textContent = tr(L('표시할 앱', 'Apps to show'));
+    desc.textContent = tr(L('Dalu를 켠 뒤 마이크나 카메라를 쓴 앱이 여기에 나타나요. 끄면 그 앱은 점·띠·알림에 나오지 않아요. 음소거 단추는 마이크 전체를 꺼요.',
+      'Apps that used the mic or camera since Dalu started appear here. Turn one off to leave it out of the dot, the strip and alerts. Mute still covers the whole mic.'));
+    list.textContent = '';
+    const off = hidden(), low = off.map((s) => s.toLowerCase());
+    const names = [...seen, ...off.filter((n) => !seen.some((s) => s.toLowerCase() === n.toLowerCase()))];
+    if (!names.length) {
+      const e = document.createElement('div'); e.className = 'row-desc wa-empty'; e.textContent = tr(L('아직 마이크나 카메라를 쓴 앱이 없어요.', 'No app has used the mic or camera yet.')); list.appendChild(e);
+    }
+    for (const name of names) {
+      const ign = low.includes(name.toLowerCase());
+      const row = document.createElement('div');
+      row.className = 'wa-row' + (ign ? ' off' : '');
+      row.innerHTML = '<span class="wa-name"></span><span class="wa-n"></span><div class="sw" role="switch"></div>';
+      row.querySelector('.wa-name').textContent = name;
+      const sw = row.querySelector('.sw'); sw.setAttribute('aria-checked', String(!ign));
+      sw.addEventListener('click', () => {
+        const cur = hidden();
+        const next = (ign ? cur.filter((c) => c.toLowerCase() !== name.toLowerCase()) : [...cur, name]).join(',');
+        D.settings.micCamHide = next; queuePatch('settings', 'micCamHide', next);
+        updateAll();
+      });
+      list.appendChild(row);
+    }
+  };
+  const refresh = async () => {
+    const api = getApi();
+    if (!api || !api.miccam_apps) return;
+    let d; try { d = await api.miccam_apps(); } catch (e) { return; }
+    if (!d) return;
+    const next = d.apps || [], sg = JSON.stringify(next);
+    if (sg === lastSg) return;
+    lastSg = sg; seen = next;
+    render();
+  };
+  render(); refresh();
+  const timer = setInterval(() => { if (!document.body.contains(box)) { clearInterval(timer); return; } refresh(); }, 3000);
+  return { el: box, update: () => { box.classList.toggle('disabled', D.settings.micCamDot === false); render(); } };
+};
+
 // 폰 앱별로 노치에 알림을 띄울지 고른다: 알림을 한 번이라도 보낸 앱이 목록에 나타난다(끄면 그 앱의 알림은 노치에 띄우지 않는다). 설정 'phoneNotifyOff'(패키지 이름 쉼표 목록)
 const PHONEAPPS_CACHE = { apps: [] };
 COMPONENTS.phoneApps = function () {
@@ -1365,7 +1416,7 @@ COMPONENTS.tabs = function () {
     D.settings.tabOrder = order; D.settings.tabHidden = hidden;
     queuePatch('settings', 'tabOrder', order, true); queuePatch('settings', 'tabHidden', hidden, true);
     render();
-    if (flashId) { const r = list.querySelector(`.tabrow[data-id="${flashId}"]`); if (r && r.animate && !animOff()) r.animate([{ background: 'rgba(91,140,255,.35)' }, { background: 'transparent' }], { duration: 700 }); }
+    if (flashId) { const r = list.querySelector(`.tabrow[data-id="${CSS.escape(String(flashId))}"]`); if (r && r.animate && !animOff()) r.animate([{ background: 'rgba(91,140,255,.35)' }, { background: 'transparent' }], { duration: 700 }); }
   };
   render(true);
   return { el: box, update: () => render() };
@@ -1376,7 +1427,7 @@ COMPONENTS.plugins = function () {
   box.className = 'plugwrap';
   let timer = null;
   const enabledIds = () => String(D.settings.pluginsEnabled || '').split(',').map((x) => x.trim()).filter(Boolean);
-  const setEnabled = (ids, flashId) => { D.settings.pluginsEnabled = ids.join(','); queuePatch('settings', 'pluginsEnabled', D.settings.pluginsEnabled); render(flashId); };
+  const setEnabled = (ids, flashId) => { if (ids.length && !enabledIds().length) showTab('plugins'); D.settings.pluginsEnabled = ids.join(','); queuePatch('settings', 'pluginsEnabled', D.settings.pluginsEnabled); render(flashId); };
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const chevron = (dir) => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 
@@ -1467,7 +1518,7 @@ COMPONENTS.plugins = function () {
     box.appendChild(sec2);
 
     applyGlass(box);
-    if (flashId && !animOff()) { const c = box.querySelector(`.pcard[data-id="${flashId}"]`); if (c) c.classList.add('flash'); }
+    if (flashId && !animOff()) { const c = box.querySelector(`.pcard[data-id="${CSS.escape(String(flashId))}"]`); if (c) c.classList.add('flash'); }
   };
   render();
   return { el: box, update: () => render() };
@@ -1858,7 +1909,7 @@ COMPONENTS.launcher = function () {
     clearTimeout(saveTimer); PENDING_SAVES.delete(flushLn);
     const api = getApi(); if (!api) return;
     const r = await api.launcher_set(items);
-    if (r && r.status === 'ok') { LAUNCHER = r.items; }
+    if (r && r.status === 'ok') { if (r.items.length && !LAUNCHER.length) showTab('launcher'); LAUNCHER = r.items; }
   };
   const save = () => {
     clearTimeout(saveTimer);
@@ -2141,6 +2192,7 @@ function toast(msg) {
 
 function bindChrome() {
   $('btnClose').addEventListener('click', async () => {
+    await Promise.race([patchWait, new Promise((r) => setTimeout(r, 1500))]);          // 보내는 중인 것이 끝난 뒤에 마지막 값을 보낸다
     flushPatch();
     try { await Promise.all(Array.from(PENDING_SAVES).map((f) => f())); } catch (e) { /* 저장 실패는 닫기를 막지 않는다 */ }          // 대기 중인 D-day·바로가기 편집을 저장한 뒤 닫는다
     const api = getApi(); if (api) api.settings_close();

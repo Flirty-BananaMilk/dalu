@@ -630,5 +630,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["version"]:       # 사이트는 그대로 두고 version.json 만 새로 쓴다(새 버전을 itch 에 올린 뒤)
         print("version.json ->", write_version())
     else:
-        main()
-        write_version()
+        main()          # version.json 은 그대로 둔다: 출시 때만 `build.py version` 으로 쓴다(사이트만 고치다 출시 전 버전이 알림에 실리던 것)

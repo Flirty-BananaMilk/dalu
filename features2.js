@@ -1068,6 +1068,32 @@ async function sysDo(action, value, tileEl) {
   }
 }
 
+// 길게 누르기 표시: 누른 자리에 고리가 차오르고, 다 차는 순간 목록·설정이 열린다. 짧게 누를 때는 보이지 않는다(HOLD_RING_DELAY).
+const HOLD_RING_DELAY = 110;
+const holdRing = { el: null, timer: null };
+function holdRingStart(e, ms) {
+  holdRingStop();
+  if (e.button !== 0) return;
+  const host = island;
+  const x = e.clientX, y = e.clientY;
+  holdRing.timer = setTimeout(() => {
+    const r = host.getBoundingClientRect(), k = r.width ? host.offsetWidth / r.width : 1;          // 노치를 키우거나 줄여 쓰는 경우
+    const d = document.createElement('i'); d.className = 'holdring';
+    d.innerHTML = '<svg viewBox="0 0 32 32"><circle class="tr" cx="16" cy="16" r="13"/><circle class="fg" cx="16" cy="16" r="13" pathLength="100"/></svg>';
+    d.style.left = `${(x - r.left) * k}px`; d.style.top = `${(y - r.top) * k}px`;
+    d.style.setProperty('--hold', `${Math.max(0, ms - HOLD_RING_DELAY)}ms`);
+    host.appendChild(d); holdRing.el = d;
+  }, HOLD_RING_DELAY);
+}
+// done: 다 눌러서 열렸다(고리가 커지며 사라진다). 아니면 바로 지운다.
+function holdRingStop(done) {
+  clearTimeout(holdRing.timer); holdRing.timer = null;
+  const d = holdRing.el; holdRing.el = null;
+  if (!d) return;
+  if (!done) { d.remove(); return; }
+  d.classList.add('done'); setTimeout(() => d.remove(), 260);
+}
+
 function sysSlider(id, outId, action, onHold) {
   const el = $(id);
   const press = { timer: null, prev: '0', x: 0, y: 0, pending: false, held: false };
@@ -1075,13 +1101,14 @@ function sysSlider(id, outId, action, onHold) {
     clearTimeout(sysS.sendT);
     sysS.sendT = setTimeout(() => { const api = getApi(); if (api && api.sys_do) api.sys_do(action, Number(el.value)); }, 70);
   };
-  const settle = () => { clearTimeout(press.timer); press.pending = false; };
+  const settle = () => { clearTimeout(press.timer); press.pending = false; holdRingStop(); };
   el.addEventListener('pointerdown', (e) => {                 // 이때의 값은 아직 누르기 전 값이다(브라우저는 이 뒤에 손잡이를 옮긴다)
     settle(); press.held = false;
     if (!onHold || e.button !== 0) return;
     press.prev = el.value; press.x = e.clientX; press.y = e.clientY; press.pending = true;
+    holdRingStart(e, SYS_SLIDE_HOLD_MS);
     press.timer = setTimeout(() => {
-      press.pending = false; press.held = true;
+      press.pending = false; press.held = true; holdRingStop(true);
       el.value = press.prev; sysFill(el); setText($(outId), el.value + '%'); sysS.holdUntil = 0;
       onHold();
     }, SYS_SLIDE_HOLD_MS);
@@ -1178,8 +1205,15 @@ function spkRender() {
     list.appendChild(b);
   }
   enterEach(list.querySelectorAll('.spk-row'), RISE, 0, 35, { duration: 380 });
-  const more = $('spkMore');
-  if (more) { setTimeout(() => { more.hidden = !(list.scrollHeight > list.clientHeight + 4); }, 60); }
+  spkFit(list);
+}
+// 목록이 실제로 넘칠 때만 스크롤 바와 아래 화살표를 보인다. scrollHeight 는 줄이 올라오는 애니메이션의 이동까지 세어,
+// 다 들어가는 목록(앱 4개의 볼륨)에도 스크롤 바가 잠깐 생겼다 — 배치상의 높이만 센다.
+function spkFit(list) {
+  const first = list.firstElementChild, last = list.lastElementChild;
+  const over = !!last && last.offsetTop + last.offsetHeight - first.offsetTop > list.clientHeight + 1;
+  list.classList.toggle('fits', !over);
+  const more = $('spkMore'); if (more) more.hidden = !over;
 }
 async function spkLoad() {
   const api = getApi(); if (!api) return;
@@ -1256,15 +1290,16 @@ function sysHoldable(el, onTap, onHold) {
   el.dataset.hold = '1';          // 길게 눌러 선택창을 여는 타일: reorder.js 는 이 타일에서 '길게 누른 뒤 움직일 때'만 끌기를 시작한다(가만히 있으면 선택창)
   const start = (e) => {
     held = false; clearTimeout(timer); sx = e.clientX; sy = e.clientY;
+    holdRingStart(e, SPK_HOLD_MS);
     timer = setTimeout(() => {
-      if (typeof reorderActive !== 'undefined' && reorderActive) return;
-      held = true;
+      if (typeof reorderActive !== 'undefined' && reorderActive) { holdRingStop(); return; }
+      held = true; holdRingStop(true);
       if (typeof reorderDrag !== 'undefined' && reorderDrag && !reorderDrag.begun && typeof reorderCancelPending === 'function') reorderCancelPending(reorderDrag);          // 선택창이 열렸다: 이어서 마우스를 움직여도 보이지 않는 타일을 끌어가지 않게
       onHold();
     }, SPK_HOLD_MS);
   };
-  const stop = () => clearTimeout(timer);
-  const move = (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) clearTimeout(timer); };          // 움직였다: 끌기이거나 손이 미끄러진 것이다
+  const stop = () => { clearTimeout(timer); holdRingStop(); };
+  const move = (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) stop(); };          // 움직였다: 끌기이거나 손이 미끄러진 것이다
   el.addEventListener('pointerdown', start);
   el.addEventListener('pointermove', move);
   el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop);
@@ -1350,7 +1385,7 @@ async function mixLoad() {
   mixLetters(list);
   if (opening) enterEach(list.querySelectorAll('.mix-row'), RISE, 0, 35, { duration: 380 });
   if (!apps.length) mixMessage(list, t('mixNone'));
-  $('spkMore').hidden = !(list.scrollHeight > list.clientHeight + 4);
+  spkFit(list);
 }
 function mixOpen() {
   if (!panelOpen('mix', t('mixTitle'))) return;
@@ -1418,6 +1453,7 @@ function initPickers() {
 
 // ---------------------------------------------------------------- 마이크·카메라 사용 표시: 접힌 노치의 점, 펼친 노치 위쪽의 띠(앱 이름 + 음소거)
 const miccam = { mic: [], cam: [], muted: false };
+let mcOpen = false;          // 띠를 눌러 연 앱 목록
 const miccamOn = () => store.settings.micCamDot !== false && !!(miccam.mic.length || miccam.cam.length);
 function mcBandWanted() { return miccamOn() && isExpanded && isPageView(view); }
 // Windows 카메라 앱은 이름('Camera')을 화면 언어로 부른다
@@ -1442,10 +1478,11 @@ function mcDots() {
 }
 // 띠의 칸: 한 앱이 둘 다 쓰면 한 칸(점 2개), 서로 다르면 두 칸. 음소거 단추는 마이크 칸에만(카메라는 끌 수 없다)
 function mcSegments() {
-  const more = (list) => (list.length > 1 ? ' +' + (list.length - 1) : '');
+  const extra = (n) => (n > 0 ? ' ' + t('mcMore').replace('{n}', () => n) : '');
+  const more = (list) => extra(list.length - 1);
   const cam = miccam.cam[0];
   const mic = cam && miccam.mic.includes(cam) ? cam : miccam.mic[0];
-  if (mic && cam && mic === cam) return [{ kinds: ['mic', 'cam'], name: mic + (miccam.mic.length > 1 || miccam.cam.length > 1 ? ' +' + (new Set([...miccam.mic, ...miccam.cam]).size - 1 || '') : ''), what: t('mcBoth') }];
+  if (mic && cam && mic === cam) return [{ kinds: ['mic', 'cam'], name: mic + extra(new Set([...miccam.mic, ...miccam.cam]).size - 1), what: t('mcBoth') }];
   const out = [];
   if (mic) out.push({ kinds: ['mic'], name: mic + more(miccam.mic), what: t('mcMic') });
   if (cam) out.push({ kinds: ['cam'], name: cam + more(miccam.cam), what: t('mcCam') });
@@ -1457,10 +1494,13 @@ function mcBandRender() {
   for (const s of mcSegments()) {
     const seg = document.createElement('div'); seg.className = 'mc-seg' + (s.kinds.includes('mic') ? ' act' : '');
     for (const k of s.kinds) seg.appendChild(mcDot(k));
-    const raw = s.name.replace(/ \+$/, '');
+    const raw = s.name;
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = raw.replace(/^Camera(?=$| )/, t('mcCamApp'));
     seg.appendChild(nm);
     if (!(/^Camera(?=$| )/.test(raw) && s.kinds.length === 1 && s.kinds[0] === 'cam')) { const what = document.createElement('em'); what.textContent = s.what; seg.appendChild(what); }
+    const chev = document.createElement('i'); chev.className = 'mc-chev'; seg.appendChild(chev);
+    seg.classList.toggle('open', mcOpen);
+    seg.addEventListener('click', (e) => { e.stopPropagation(); mcOpen = !mcOpen; mcBandRender(); });
     if (s.kinds.includes('mic')) {
       const b = document.createElement('button'); b.className = 'mc-mute'; b.textContent = t(miccam.muted ? 'mcUnmute' : 'mcMute');
       b.addEventListener('click', async (e) => {
@@ -1476,6 +1516,70 @@ function mcBandRender() {
     }
     box.appendChild(seg);
   }
+  mcListRender();
+}
+// 목록 뒤의 화면을 흐리게 한다(유리). 노치 안에서는 backdrop-filter 가 뒤의 층을 읽지 못해, 뒤 층 자체에 건다
+const MC_BLUR = ['blur(0px) brightness(1)', 'blur(7px) brightness(0.72)'];
+let mcBlurred = [];
+function mcBehind(on, smooth) {
+  const frames = (a, b) => [{ filter: a }, { filter: b }];
+  if (on) {
+    if (!mcBlurred.length) mcBlurred = [...island.querySelectorAll('.clip > .ly, .clip > .art-box')].map((el) => ({ el, a: el.animate(frames(MC_BLUR[0], MC_BLUR[1]), { duration: PREF.entrance ? 220 : 1, fill: 'forwards' }) }));
+    return;
+  }
+  const old = mcBlurred; mcBlurred = [];
+  for (const { el, a } of old) { a.cancel(); if (smooth && PREF.entrance) el.animate(frames(MC_BLUR[1], MC_BLUR[0]), { duration: 200 }); }
+}
+// smooth: 눌러서 닫을 때는 위로 살짝 올라가며 사라진다. 다른 알림이 덮거나 노치가 접힐 때는 바로 치운다
+function mcListClose(smooth) {
+  mcOpen = false;
+  mcBehind(false, smooth);
+  const old = $('mcList');
+  if (old) {
+    if (smooth && PREF.entrance) {
+      old.removeAttribute('id'); old.style.pointerEvents = 'none';          // 사라지는 동안 새 목록이 열려도 서로 건드리지 않는다
+      old.animate([{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 -8px', scale: 0.96 }], { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+      setTimeout(() => old.remove(), 200);
+    } else old.remove();
+  }
+  for (const s of $$('.mc-seg.open')) s.classList.remove('open');
+}
+// 앱마다 한 줄: 무엇을 쓰는지(점 색과 글자)와 '표시 안 함'. 마이크·카메라를 같이 쓰는 앱은 한 줄에 점 두 개
+function mcListRender() {
+  const names = [...new Set([...miccam.mic, ...miccam.cam])];
+  if (!mcOpen || !names.length) { mcListClose(!mcOpen); return; }
+  let box = $('mcList');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'mcList'; box.className = 'mc-list';
+    if (typeof notchGlassMode !== 'undefined' && notchGlassMode !== 'off') box.classList.add('lg', 'lgflat');          // 다른 유리 컨트롤처럼 테두리에 빛이 돈다
+    box.addEventListener('click', (e) => e.stopPropagation());
+    island.appendChild(box);
+    if (PREF.entrance) box.animate([{ opacity: 0, translate: '0 -8px', scale: 0.96 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 220, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.1)' });
+  }
+  mcBehind(true);
+  box.textContent = '';
+  for (const name of names) {
+    const mic = miccam.mic.includes(name), cam = miccam.cam.includes(name);
+    const row = document.createElement('div'); row.className = 'mc-row';
+    const dots = document.createElement('span'); dots.className = 'mc-kinds';
+    if (mic) dots.appendChild(mcDot('mic'));
+    if (cam) dots.appendChild(mcDot('cam'));
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = mcName(name);
+    const what = document.createElement('em'); what.textContent = t(mic && cam ? 'mcBoth' : (mic ? 'mcMic' : 'mcCam'));
+    const b = document.createElement('button'); b.className = 'mc-hide'; b.textContent = t('mcHide');
+    b.addEventListener('click', (e) => { e.stopPropagation(); mcHideApp(name); });
+    row.append(dots, nm, what, b); box.appendChild(row);
+  }
+}
+function mcHideApp(name) {
+  const cur = String(store.settings.micCamHide || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!cur.some((c) => c.toLowerCase() === name.toLowerCase())) cur.push(name);
+  store.settings.micCamHide = cur.join(','); saveStoreSoon();
+  mcListClose(true);
+  miccam.mic = miccam.mic.filter((n) => n !== name); miccam.cam = miccam.cam.filter((n) => n !== name);          // 파이썬이 다음에 보내기 전에 바로 뺀다
+  mcDots(); updateView();
+  // 목록이 걷힌 다음에 알림 띠로 알려 준다. 띠가 끝나면 남은 앱이 있을 때 마이크·카메라 띠로 돌아간다(popHide)
+  setTimeout(() => popShow({ title: t('mcHidT', { n: mcName(name) }), sub: t('mcHidSub'), icon: 'mic', key: 'mchid', ms: 1700 }), 140);
 }
 function mcBandShow() { mcBandRender(); popShow({ sticky: true, key: 'miccam' }); }
 function mcSync() {
@@ -1495,6 +1599,7 @@ function miccamEvent(ev) {
 }
 function initMicCam() {
   langHooks.push(() => { if (popOn && popKey === 'miccam') mcBandRender(); });
+  document.addEventListener('pointerdown', (e) => { if (mcOpen && !e.target.closest('#mcList, .mc-seg')) mcListClose(true); }, true);
 }
 
 

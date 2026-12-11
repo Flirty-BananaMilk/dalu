@@ -70,6 +70,8 @@ def night_blob(data, on, now=None):
     if cur is None or cur == bool(on):
         return None
     d = bytearray(data)
+    if not 2 <= d[18] + (2 if on else -2) <= 0x7F:          # 길이가 한 바이트를 넘는 기록은 이 방식으로 고치지 않는다(망가뜨리지 않게)
+        return None
     if on:
         d[23:23] = b"\x10\x00"
         d[18] += 2
@@ -89,8 +91,11 @@ def snapshot():
     apps = _read(PERSONALIZE, "AppsUseLightTheme")
     system = _read(PERSONALIZE, "SystemUsesLightTheme")
     glass = _read(PERSONALIZE, "EnableTransparency")
+    unread = apps is None and system is None
+    apps = 1 if apps is None else apps          # 값이 없으면 윈도우 기본인 밝은 모드
+    system = 1 if system is None else system
     return {"night": night_parse(_read(NIGHT_KEY, "Data")),
-            "dark": None if apps is None and system is None else (not apps and not system),
+            "dark": None if unread else (not apps and not system),
             "glass": None if glass is None else bool(glass)}
 
 

@@ -17,6 +17,8 @@ const SAT_GOO_OFF_MS = 1500;         // 들어간 뒤 필터 레이어를 끄기
 const satScale = (ms) => (typeof PREF !== 'undefined' && PREF.animOff ? 30 : ms / ((typeof PREF !== 'undefined' && PREF.rate) || 1));
 let satLastXf = 0;
 let satLastView = null;
+let satBaseW = 0;                     // 마지막 접힌 노치의 폭(물줄기·보조 노치의 기준)
+const SAT_CARD_INSET = 10;            // 알림 카드로 바뀔 때 기준 폭은 카드보다 이만큼 좁게(좌우 5px 씩 카드 안쪽)
 let satReadyAt = 0;
 let satSlimWait = null;          // 슬림으로 가기 전에 보조 노치가 큰 노치로 들어가는 중(타이머) / 'done' = 다 들어갔다
 let satReadyTimer = null;
@@ -58,7 +60,7 @@ const satSlots = [
   { name: 'r2', side: 'r', rank: 1, ids: { sat: 'sat_r2', layer: 'gooLayer_r2', drop: 'gooDrop_r2', neck: 'gooNeck_r2', wrap: 'satWrap_r2' }, delay: SAT_SECOND_MS },
   { name: 'l2', side: 'l', rank: 1, ids: { sat: 'satL_l2', layer: 'gooLayerL_l2', drop: 'gooDropL_l2', neck: 'gooNeckL_l2', wrap: 'satWrapL_l2' }, delay: SAT_SECOND_MS },
 ];
-for (const s of satSlots) Object.assign(s, { id: '', items: [], key: '', shown: false, width: 0, gooOffTimer: null, keepUntil: 0, keepTimer: null, px: -34, shownPx: 16 });
+for (const s of satSlots) Object.assign(s, { id: '', items: [], key: '', shown: false, width: 0, gooOffTimer: null, keepUntil: 0, keepTimer: null, holdW: 0, holdUntil: 0, holdTimer: null, px: -34, shownPx: 16 });
 
 // 같은 쪽에 두 번째 보조 노치를 놓기 위해 r / l 의 레이어(물줄기·겉면)를 복제한다 (id 는 접미사를 붙여 겹치지 않게)
 function satCloneSlots() {
@@ -237,6 +239,10 @@ function renderSat(nextView) {
   const g = geometryFor(v);          // 곧 바뀔 뷰의 크기로 (바뀌기 전의 옛 너비로 위치를 잡으면 물방울이 엉뚱한 쪽에서 나온다)
   const h = g.h > 40 ? 28 : Math.max(22, g.h - 4);          // 큰 노치가 에코 줄 때문에 늘어나도 물방울은 한 줄 높이
   const rs = document.documentElement.style;
+  // 접힌 노치보다 좁은 알림 카드(마이크·카메라 점으로 노치가 318·330px 이 되면 310px 카드가 더 좁다)로 바뀔 때는 기준을 카드 안쪽으로 당긴다:
+  // 그대로 두면 물줄기가 카드에 닿지 않아 허공에서 잘려 보였다.
+  if (satCollapsedView(v)) satBaseW = g.w;
+  else if (satBaseW) rs.setProperty('--island-w', `${Math.min(satBaseW, g.w - SAT_CARD_INSET)}px`);
   if (v === 'mini' || v === 'idle' || v === 'pet') {          // 물방울은 접힌 노치 기준이다: 펼쳐지는 동안 숨는 자리가 늘어나는 노치의 끝을 따라 밀려가지 않게 마지막 접힌 크기를 유지한다
     rs.setProperty('--island-w', `${g.w}px`);
     rs.setProperty('--island-h', `${g.h}px`);
@@ -320,6 +326,7 @@ function satRenderSlot(slot, items, v, g, h) {
     div.style.display = items.length > 1 ? 'block' : 'none';
     if (items.length > 1) w += SAT_DIV_W;
     slot.width = Math.round(w);
+    if (slot.shown && slot.width < prevW) satHoldWidth(slot, prevW);          // 좁아지는 중: 알약이 다 줄어들 때까지 클릭/그리기 영역은 넓은 쪽 그대로 둔다
     if (slot.shown && prevW > 0 && Math.abs(prevW - slot.width) > 2) satResizeFx(slot, e);          // 자리 잡은 채 폭만 바뀔 때: 글자가 잘려 보이지 않게
     e.sat.dataset.kind = items[0].kind;
     const prevTone = e.sat.dataset.tone || '';
@@ -556,10 +563,21 @@ function satStep(now) {
 // 클릭 가능 영역(SetWindowRgn)에 보조 노치를 포함시킨다 (큰 노치 가운데 기준 좌우로 얼마나 나가는지)
 // 들어가는 중(slot.keepUntil 전까지)에도 영역을 유지한다: 큰 노치가 펼쳐지며 영역이 먼저 줄어들면, 아직 노치 쪽으로 움직이는 물방울이 영역 경계에 잘린다.
 const satHolds = (s) => s.shown || performance.now() < (s.keepUntil || 0);
+// 알약이 좁아질 때 영역(SetWindowRgn)을 새 폭으로 바로 줄이면, 아직 줄어드는 중인 알약의 끝이 잘린 모양으로 보인다.
+// 폭 전환(island.css 의 .rs, 0.45초)이 끝날 때까지 이전 폭으로 영역을 잡고, 끝나면 다시 맞춘다.
+const SAT_HOLD_MS = 700;
+const satRegionW = (s) => (performance.now() < (s.holdUntil || 0) ? Math.max(s.width, s.holdW) : s.width);
+function satHoldWidth(slot, from) {
+  const ms = Math.max(SAT_HOLD_MS, satScale(SAT_HOLD_MS));          // 애니메이션을 빠르게 해도 CSS 의 폭 전환 시간보다 짧아지지 않게
+  slot.holdW = performance.now() < slot.holdUntil ? Math.max(slot.holdW, from) : from;
+  slot.holdUntil = performance.now() + ms;
+  clearTimeout(slot.holdTimer);
+  slot.holdTimer = setTimeout(() => scheduleRegion(true), ms + 40);
+}
 // side 쪽에서 큰 노치 옆면으로부터 가장 멀리 나가는 거리 (없으면 -1)
 function satExtent(side) {
   let m = -1;
-  for (const s of satSlots) if (s.side === side && satHolds(s)) m = Math.max(m, (s.shownPx || SAT_GAP) + s.width);
+  for (const s of satSlots) if (s.side === side && satHolds(s)) m = Math.max(m, (s.shownPx || SAT_GAP) + satRegionW(s));
   return m;
 }
 function satRegionRight(g, pad) {

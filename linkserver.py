@@ -280,6 +280,11 @@ def page_lang(accept):
     return min(found)[2] if found else "en"
 
 
+def _same(got, want):
+    """받은 값이 want 와 같은가(시간으로 추측할 수 없게). compare_digest 는 한글 같은 글자가 든 str 에 TypeError 를 내므로 바이트로 비교한다."""
+    return hmac.compare_digest(str(got).encode("utf-8", "replace"), str(want).encode("utf-8", "replace"))
+
+
 class ApkServer:
     """설치용 APK 를 같은 네트워크의 폰에 내려 주는 아주 작은 HTTP 서버: 주소 두 개(/ 안내 페이지, /dalu-link.apk)만 있고 나머지는 404.
     설정의 '폰 앱 연결' 화면에서 요청했을 때만 켜고 15분 뒤 저절로 끈다. 파일은 누구나 받을 수 있는 앱 설치 파일일 뿐이다(개인 정보 없음)."""
@@ -418,7 +423,6 @@ class LinkServer:
         self._relay_room = ""
         self._room_lock = threading.Lock()
         self._relay_task = None
-        self._relay_pipes = 0
         self._presence = {}                           # id -> 블루투스 연결 표식(가까이 있는 폰)
         self._bt_wanted = bool(bt)                    # 블루투스(페어링된 폰)로도 받을지
         self._bt = None                               # btlink.BtListener
@@ -479,14 +483,21 @@ class LinkServer:
         self._disc_ready.set()
         recent = []
         per_src = {}
+        errors = 0
         try:
             while not self._disc_stop.is_set():
                 try:
                     data, addr = s.recvfrom(512)
                 except socket.timeout:
                     continue
+                except ConnectionResetError:          # 윈도우: 앞서 답을 보낸 폰이 이미 소켓을 닫았다(ICMP). 우리 소켓은 멀쩡하다
+                    continue
                 except OSError:
-                    break
+                    errors += 1
+                    if errors > 50 or self._disc_stop.wait(0.2):
+                        break
+                    continue
+                errors = 0
                 now = time.time()
                 recent = [t for t in recent if now - t < 1.0]
                 src = addr[0] if addr else ""
@@ -498,16 +509,13 @@ class LinkServer:
                 mine.append(now)
                 per_src[src] = mine
                 recent.append(now)
-                try:
+                try:          # 누가 무엇을 보내든 이 스레드는 죽지 않아야 한다(죽으면 다시 켤 때까지 자동 찾기가 안 된다)
                     m = json.loads(data.decode("utf-8"))
+                    if (isinstance(m, dict) and m.get("t") == "dalulink?" and m.get("v") == PROTOCOL and self.port
+                            and _same(m.get("fp", ""), self.fingerprint)):
+                        s.sendto(json.dumps({"t": "dalulink!", "v": PROTOCOL, "port": self.port, "pc": self._pc_name}, ensure_ascii=False).encode("utf-8"), addr)
                 except Exception:
                     continue
-                if (isinstance(m, dict) and m.get("t") == "dalulink?" and m.get("v") == PROTOCOL and self.port
-                        and hmac.compare_digest(str(m.get("fp", "")), self.fingerprint)):
-                    try:
-                        s.sendto(json.dumps({"t": "dalulink!", "v": PROTOCOL, "port": self.port, "pc": self._pc_name}, ensure_ascii=False).encode("utf-8"), addr)
-                    except OSError:
-                        pass
         finally:
             s.close()
 
@@ -669,7 +677,7 @@ class LinkServer:
                         except ValueError:
                             continue
                         sid = m.get("sid") if isinstance(m, dict) and m.get("t") == "open" else None
-                        if isinstance(sid, str) and len(sid) == 16 and all(c in "0123456789abcdef" for c in sid) and self._relay_pipes < RELAY_MAX_PIPES:
+                        if isinstance(sid, str) and len(sid) == 16 and all(c in "0123456789abcdef" for c in sid) and len(self._relay_pipe_tasks) < RELAY_MAX_PIPES:          # 작업을 만들 때 바로 센다(작업 안에서 세면 한꺼번에 몰릴 때 한도를 넘었다)
                             pt = self._loop.create_task(self._relay_pipe(base, room, sid))
                             self._relay_pipe_tasks.add(pt)
                             pt.add_done_callback(self._relay_pipe_tasks.discard)
@@ -685,7 +693,6 @@ class LinkServer:
     async def _relay_pipe(self, base, room, sid):
         """폰 한 대 분: 중계의 데이터 연결과 이 PC 의 TLS 서버(127.0.0.1)를 바이트 그대로 이어 준다(TLS 는 폰과 이 서버 사이에서 끝난다)."""
         from websockets.asyncio.client import connect
-        self._relay_pipes += 1
         writer = None
         try:
             async with connect("%s/v1/%s/pipe/%s" % (base, room, sid), ping_interval=None, max_size=1 << 16, open_timeout=10, close_timeout=1) as ws:
@@ -706,7 +713,10 @@ class LinkServer:
 
                 tasks = [asyncio.ensure_future(up()), asyncio.ensure_future(down())]
                 try:
-                    await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                    ended, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                    for t in ended:
+                        if t.exception() is not None:
+                            self._log(f"link: relay pipe ended ({type(t.exception()).__name__})")
                 finally:
                     for t in tasks:
                         t.cancel()
@@ -715,7 +725,6 @@ class LinkServer:
         except Exception as e:
             self._log(f"link: relay pipe ended ({type(e).__name__})")
         finally:
-            self._relay_pipes -= 1
             if writer is not None:
                 try:
                     writer.close()
@@ -824,7 +833,7 @@ class LinkServer:
             if token:
                 with self._lock:
                     now = time.time()
-                    hit = next((p for p in self._pairs if now < p["expires"] and hmac.compare_digest(str(token), p["token"])), None)
+                    hit = next((p for p in self._pairs if now < p["expires"] and _same(token, p["token"])), None)
                     ok = hit is not None
                     if ok:
                         self._pairs.remove(hit)                  # 일회용
@@ -862,7 +871,7 @@ class LinkServer:
             self._sessions[dev_id] = sess
             if old is not None:
                 old.close()
-            self._on_event({"t": "link_connected", "id": dev_id, "name": name, "app_code": sess.app_code, "app_name": sess.app_name})
+            self._on_event({"t": "link_connected", "id": dev_id, "name": name, "app_code": sess.app_code, "app_name": sess.app_name, "replaced": old is not None})
             while True:
                 line = await asyncio.wait_for(reader.readline(), IDLE_TIMEOUT)
                 if not line:

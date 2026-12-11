@@ -129,7 +129,6 @@ static class Setup
             }
             finally
             {
-                try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception) { }
                 if (form != null) { try { form.Invoke((MethodInvoker)delegate { form.Close(); }); } catch (Exception) { } }
             }
         });
@@ -140,6 +139,8 @@ static class Setup
         if (form != null) Application.Run(form);
         worker.Join();
         try { if (lockMutex != null) lockMutex.ReleaseMutex(); } catch (Exception) { }
+        // 임시 파일 수천 개는 잠금을 놓은 뒤에 지운다(느린 PC 에서는 이어서 도는 제거가 잠금을 기다리다 포기할 수 있다)
+        try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception) { }
         if (error != null && !quiet)
             MessageBox.Show(T("설치 파일을 처리하지 못했어요: ", "Could not process the installer: ", "无法处理安装文件：", "インストールファイルを処理できませんでした：") + error, "Dalu Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
         return code;

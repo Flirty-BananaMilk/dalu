@@ -114,6 +114,8 @@ const SETTINGS_PAGES = [
         { id: 'n_audio', type: 'toggle', path: 'settings', key: 'notify.audio_device', def: true, label: L('헤드폰·오디오 출력 변경', 'Headphones / audio output') },
         { id: 'micCamDot', type: 'toggle', path: 'settings', key: 'micCamDot', def: true, label: L('마이크·카메라 사용 표시', 'Microphone / camera in use'),
           desc: L('마이크(주황)나 카메라(초록)를 쓰면 점이 떠요. 펼치면 음소거할 수 있어요.', 'A dot shows while the mic (orange) or camera (green) is in use. Open the notch to mute.') },
+        { id: 'micCamApps', type: 'custom', component: 'micCamApps' },
+        { id: 'micCamHide', type: 'hidden', path: 'settings', key: 'micCamHide', def: '' },
       ] },
       { title: L('키보드', 'Keyboard'), items: [
         { id: 'n_caps', type: 'toggle', path: 'settings', key: 'notify.caps', def: true, label: L('Caps Lock', 'Caps Lock') },
@@ -389,9 +391,13 @@ const SETTINGS_PAGES = [
           label: L('폰 음악 표시', 'Show phone music'),
           desc: L('폰 앱의 ‘알림 접근’이 필요해요.', 'Needs “Notification access” on the phone.'),
           enabledIf: (d) => d.settings.linkOn },
-        { id: 'phoneLyricOffset', type: 'slider', path: 'settings', key: 'phoneLyricOffset', def: 0, min: -1500, max: 1500, step: 50, indent: true,
+        { id: 'phoneLyricOffset', type: 'slider', path: 'settings', key: 'phoneLyricOffset', def: 0, min: -3000, max: 3000, step: 50, indent: true,
           fmt: (v) => (v > 0 ? '+' : '') + v + ' ms', label: L('폰 음악의 가사 싱크 보정', 'Lyric sync offset for phone music'),
           enabledIf: (d) => d.settings.linkOn && d.settings.phoneMedia },
+        { id: 'btaudioAutoDelay', type: 'toggle', path: 'settings', key: 'btaudioAutoDelay', def: true, indent: true,
+          label: L('PC로 듣는 지연 자동 보정', 'Auto-adjust for PC listening delay'),
+          desc: L('폰 소리를 이 PC로 들을 때 소리가 늦게 들어오는 만큼 가사를 맞춰요. 폰에서 일시정지하거나 다시 재생할 때마다 재고, 새로 연결하면 한 번 눌러 주기 전까지는 맞추지 않아요.', 'When you hear the phone on this PC, the sound arrives late; lyrics are shifted by that amount. It is measured each time you pause or resume on the phone; after a new connection nothing is shifted until you do.'),
+          enabledIf: (d) => d.settings.linkOn && d.settings.phoneMedia && d.settings.linkBtAudio },
       ] },
       { title: L('파일·사진', 'Files & photos'), tab: 'phone', items: [
         { id: 'linkFileAuto', type: 'toggle', path: 'settings', key: 'linkFileAuto', def: true,

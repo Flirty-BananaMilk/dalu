@@ -44,6 +44,8 @@ static class DaluCall {
   static bool started = false, registered = false, connected = false;
   static string lastStateSig = "";
   static DateTime lastConnectTry = DateTime.MinValue;
+  static bool routable = false;                       // 소리를 PC 로 돌릴 수 있었던 적이 있다
+  static DateTime lostSince = DateTime.MinValue;      // 그 뒤 상태를 알 수 없게 된 때
   static volatile bool quit = false;
 
   static string Identity() {
@@ -199,7 +201,7 @@ static class DaluCall {
       }
       case "unregister": {
         if (dev == null) { var l = Transports(); if (l.Count == 0) return "no_device"; dev = PhoneLineTransportDevice.FromId(l[0].Id); }
-        dev.UnregisterApp(); registered = dev.IsRegistered(); started = false; connected = false; EmitState(true); return "";
+        dev.UnregisterApp(); registered = dev.IsRegistered(); started = false; connected = false; routable = false; EmitState(true); return "";
       }
       case "quit": quit = true; return "";
       default: return "unknown_cmd";
@@ -212,7 +214,12 @@ static class DaluCall {
         if (started) {
           PollCalls();
           if (!connected || Routing() == "CannotRouteToLocalDevice") { if (Routing() != "CanRouteToLocalDevice") TryConnect(false); }
-          if (Routing() == "CanRouteToLocalDevice") connected = true;
+          string route = Routing();
+          if (route == "CanRouteToLocalDevice") { connected = true; routable = true; lostSince = DateTime.MinValue; }
+          else if (routable && route != "CannotRouteToLocalDevice") {          // 블루투스가 끊기면 'Unknown' 이 될 수 있는데 connected 가 남아 다시 잇지 않았다
+            if (lostSince == DateTime.MinValue) lostSince = DateTime.Now;
+            else if (calls.Count == 0 && (DateTime.Now - lostSince).TotalSeconds > 20 && (DateTime.Now - lastConnectTry).TotalSeconds > 30) TryConnect(false);
+          }
           EmitState(false);
         }
       } catch (Exception e) { Err("monitor", e.GetType().Name); }

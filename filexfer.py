@@ -35,6 +35,23 @@ _BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = {"CON", "PRN", "AUX", "NUL"} | {"COM%d" % i for i in range(1, 10)} | {"LPT%d" % i for i in range(1, 10)}
 
 
+# 열면 프로그램이 실행될 수 있는 확장자: 받은 파일에 '인터넷에서 받음' 표시를 남겨, 열 때 윈도우가 한 번 묻게 한다(문서·사진은 그대로)
+RISKY_EXT = frozenset((".exe .msi .msp .msix .msixbundle .appx .appxbundle .appinstaller .application .bat .cmd .com .scr .pif .cpl .msc "
+                       ".ps1 .vbs .vbe .js .jse .wsf .wsh .hta .jar .reg .lnk .url .scf .inf .gadget .chm .iso .img .vhd .vhdx "
+                       ".xll .diagcab .settingcontent-ms").split())
+
+
+def mark_from_outside(path):
+    """실행될 수 있는 파일이면 Zone.Identifier(인터넷 영역)를 붙인다. 붙일 수 없는 드라이브(FAT 등)면 그냥 둔다."""
+    if os.name != "nt" or os.path.splitext(path)[1].lower() not in RISKY_EXT:
+        return
+    try:
+        with open(path + ":Zone.Identifier", "w", encoding="ascii", newline="") as f:
+            f.write("[ZoneTransfer]\r\nZoneId=3\r\n")
+    except OSError:
+        pass
+
+
 def safe_name(name):
     """상대가 보낸 파일 이름을 이 PC 에서 안전한 이름으로 고친다(폴더 경로·예약 이름·금지 문자 제거)."""
     name = os.path.basename(str(name or "").replace("\\", "/"))
@@ -133,6 +150,7 @@ class Incoming:
         if final is None:
             self.abort()
             return None, "write"
+        mark_from_outside(final)
         self.path = final
         return final, ""
 
@@ -202,7 +220,7 @@ class Manager:
             return len(self._in) + len(self._out)
 
     # ------------------------------------------------------------ 보내기
-    def send_file(self, path, purpose=""):
+    def send_file(self, path, purpose="", on_fid=None):
         """파일 하나를 폰으로 보낸다(백그라운드). -> (성공, 오류 이름, fid)"""
         try:
             path = os.path.abspath(str(path))
@@ -221,6 +239,8 @@ class Manager:
             self._out[fid] = o
             self._sent_recent = [x for x in self._sent_recent if time.time() - x[2] < SENT_MEMORY][-99:]
             self._sent_recent.append((size, os.path.splitext(path)[1].lower(), time.time()))
+        if on_fid is not None:
+            on_fid(fid)          # 첫 메시지가 나가기 전에 알린다
         threading.Thread(target=self._run_out, args=(o,), daemon=True, name="filexfer-out").start()
         return True, "", fid
 

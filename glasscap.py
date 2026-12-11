@@ -60,6 +60,10 @@ class Shrinker:
         bi = _BIH(C.sizeof(_BIH), out_w, -out_h, 1, 32, 0, 0, 0, 0, 0, 0)
         self.bmp = _gdi32.CreateDIBSection(self.dc, C.byref(bi), 0, C.byref(self.bits), None, 0)
         if not self.bmp or not self.bits.value:
+            if self.bmp:
+                _gdi32.DeleteObject(self.bmp)
+            _gdi32.DeleteDC.argtypes = [W.HDC]
+            _gdi32.DeleteDC(self.dc)
             raise Unavailable("CreateDIBSection failed")
         self.old = _gdi32.SelectObject(self.dc, self.bmp)
         _gdi32.SetStretchBltMode(self.dc, 4)          # HALFTONE
