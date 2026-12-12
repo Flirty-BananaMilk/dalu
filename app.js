@@ -734,6 +734,9 @@ function popShow(opts) {
   if (hasIcon) setIcon($('pbIco'), opts.icon, opts.tone, opts.img, opts.badge);
   setText($('pbTitle'), opts.title || '');
   setText($('pbSub'), opts.sub || '');
+  const act = $('pbAct');          // opts.action = { label, fn }: 띠 오른쪽에 단추를 둔다
+  act.hidden = !opts.action; act.onclick = opts.action ? (e) => { e.stopPropagation(); opts.action.fn(); } : null;
+  if (opts.action) { setText(act, opts.action.label); bar.dataset.act = '1'; } else delete bar.dataset.act;
   const meter = $('pbMeter');
   const hasMeter = typeof opts.meter === 'number';
   meter.classList.toggle('on', hasMeter);

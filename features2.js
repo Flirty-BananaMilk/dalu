@@ -939,7 +939,8 @@ function meetEvent(e) {
   meetS.tick = setInterval(() => { if (!meetS.card || Date.now() >= meetS.card.until) meetDismiss(); else meetPaint(); }, 5000);
   meetPaint();
   playChime('todo');
-  if (isExpanded) notify({ icon: 'calendar', tone: 'blue', ms: 7000, title: meetS.card.title || t('agendaNoTitle'), sub: meetSub(meetS.card), key: 'meeting' });          // 펼쳐져 있으면 띠로 알리고, 접으면 카드
+  if (isExpanded) notify({ icon: 'calendar', tone: 'blue', ms: 7000, title: meetS.card.title || t('agendaNoTitle'), sub: meetSub(meetS.card), key: 'meeting',          // 펼쳐져 있으면 띠(참가 단추가 달린)
+    action: { label: t('meetJoin'), fn: async () => { if (meetS.card && await meetOpen(meetS.card.join)) { meetDismiss(); popHide(); } } } });
   updateView();
   if (view === 'meet') {
     anim(document.querySelector('#meetLayer .mt-ic'), [{ opacity: 0, scale: 0.35, rotate: '-28deg' }, { opacity: 1, scale: 1, rotate: '0deg' }], { duration: 560, delay: 150, easing: SPRING });

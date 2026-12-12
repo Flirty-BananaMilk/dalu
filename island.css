@@ -1670,6 +1670,10 @@ html[data-view="slim"] #slimHit { display: block; }
 .popbar[data-k="msg"] .pb-title { font-size: 12.5px; }
 .popbar[data-k="msg"] .pb-text { padding-top: 0; }          /* 글만 있는 띠도 아이콘 있는 띠와 같은 세로 중심 */
 .popbar .pb-meter { width: 60px; }
+.popbar .pb-act { flex: none; height: 24px; margin-left: 4px; padding: 0 13px; border: 0; border-radius: 999px; background: #2f80f7; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.popbar .pb-act[hidden] { display: none; }
+.popbar .pb-act:hover { background: #4b91f8; }
+.island[data-pop="1"] .popbar[data-act="1"] { pointer-events: auto; }          /* 단추가 있는 띠만 눌린다 */
 
 
 /* ---------- 스톱워치 구간 기록 ---------- */
