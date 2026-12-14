@@ -273,6 +273,7 @@ def pos_html(t):
 
 
 PHONE_SHOTS = ["phonereply", "phonecall", "phonephotos"]
+NEW13_SHOTS = ["new13audio", "new13mic", "new13meet", "new13volume", "new13screen"]
 
 
 def phone_seq_html(lang, alt):
@@ -297,6 +298,15 @@ def phone_html(t, lang):
             f'<div class="phone__side"><ol class="phone__caps">{caps}</ol><p class="note note--fine">{note}</p></div></div>'
             f'<div class="container phone__static"><ul class="phone__list" role="list">{rows}</ul><p class="note note--fine">{note}</p></div>'
             f'</div></section>')
+
+
+def new13_html(t, lang):
+    """1.3 새 기능: 그림 + 짧은 설명 다섯 장(첫 장은 넓게). 그림은 앱 화면을 예시 데이터로 찍은 것."""
+    cards = "".join(
+        f'<li class="new13__card{" new13__card--wide" if i == 0 else ""}"><figure class="shot">{img(sc, lang, "dusk", c[2], "(min-width: 60rem) 820px, 100vw", 1140, 2280, 912)}</figure>'
+        f'<div><h3>{escape(c[0])}</h3><p>{escape(c[1])}</p></div></li>' for i, (sc, c) in enumerate(zip(NEW13_SHOTS, t["n13_cards"])))
+    return (f'<section class="container band new13" aria-labelledby="n13-h"><div class="new13__head"><h2 id="n13-h">{H(t["n13_h"])}</h2><p class="lead">{escape(t["n13_p"])}</p></div>'
+            f'<ul class="new13__grid" role="list">{cards}</ul></section>')
 
 
 def seq(name, n, frm, to, alt):
@@ -373,6 +383,8 @@ def page(lang):
       <div class="container hero__b" aria-hidden="true"><p class="big">{H(t["hero_b"])}</p></div>
     </div>
   </section>
+
+  {new13_html(t, lang)}
 
   {phone_html(t, lang)}
 
