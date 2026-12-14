@@ -37,6 +37,8 @@ Details (requirements, updating, security): [`installer/INSTALL.md`](installer/I
 | `feedback.py` | Sends a bug report or idea, only when you press "Send" in Settings › About |
 | `whatsnew.py` | The "What's new" highlights shown after an update (4 languages; add an entry for every version) |
 | `audiomix.py` | Volume: master and per-app volume / mute (Core Audio, ctypes). The system tab and the notch popover use the master volume; plugins (such as Discord mute) use per-app control |
+| `btaudio.py` / `listendelay.py` | Playing the phone's audio on this PC (Bluetooth A2DP) / measuring how late that sound arrives, so lyrics stay in step |
+| `privacyuse.py` / `winlook.py` | Which apps are using the microphone or camera / the Night light, Dark mode and Transparency switches |
 | `gamewatch.py` | Game detection (whether the fullscreen app in front uses DirectX / OpenGL / Vulkan): reads only the executable name and the names of loaded DLLs |
 | `chimes.py` | Alert sounds: plays this PC's Windows sounds (`C:\Windows\Media`) or your own .wav with volume control, and synthesizes a default chime when the chosen sound can't be used |
 | `prefs.py` / `monitors.py` / `tray.py` | Saving, validating settings and start-up registration / monitor choice (Windows identification numbers 1, 2, 3 …, picked on a drawing of your layout) / tray icon |
@@ -82,6 +84,9 @@ Details (requirements, updating, security): [`installer/INSTALL.md`](installer/I
 - **Earbuds (Galaxy Buds)**: shows battery in a notice when connected; on their page you see left / right / case battery and set the noise control mode (Off, Ambient sound, Adaptive, Active noise cancelling). Warns on low battery (20%). AirPods battery is read only if you turn it on in Settings (see below).
 - **Animation**: with lyrics on, the control panel moves left and the lyrics fade in from the right; turning them off reverses it. One album art element moves and resizes between collapsed → notice → music → lyrics; pages change with a directional slide and staggered items. Follows the Windows "animation effects" setting.
 - **Pomodoro** focus / break with an alert sound when done (Settings › Notifications › Alert sound: Windows sounds or your .wav, volume, preview). **Water** bottle size, goal, reminder interval and hours, hourly chart. **To-dos** with timed reminders. **File shelf**: drag from Explorer, drag a card out to another app, click to open.
+- **Microphone / camera indicator**: a dot while an app uses the microphone (orange) or camera (green); open the notch for the app names and a Mute button, and hide apps you don't care about.
+- **Join meetings**: for calendar events with a Zoom, Google Meet, Teams or Webex link, a Join button appears 3 minutes before the start (needs a calendar address).
+- **Volume for each app**: press and hold the volume slider on the system tab. **Screen switches** (Night light, Dark mode, Transparency, Display settings): press and hold the brightness slider. A ring fills where you hold.
 - **Stopwatch laps**: in the timer tab, the flag button records laps; number, total and lap time stack on the right (fastest lap green, slowest red).
 - **System notices**: volume, brightness (built-in laptop panel), Caps Lock, input language, charger plugged / unplugged, low battery, internet connected / lost, headphones connected.
 - **Fullscreen apps** make the notch give up "always on top".
@@ -95,6 +100,7 @@ Install the **Dalu Link** app on your phone and connect with the QR code in Sett
 - **Notifications**: show phone notifications in the notch and reply. Photo previews carried by notifications, notification buttons, per-app on / off and timed blocking (undo in Settings).
 - **Calls**: answer, decline and hang up from the notch; call a number or contact. Read and send text messages (SMS).
 - **Calls on this PC** (experimental, off by default): registers the phone's Bluetooth hands-free with Windows so calls use this PC's speakers and microphone (keypad, call microphone choice, sound follows where you call from). Windows handles the call audio. The first time, a component is installed and Windows asks for approval once. A phone's hands-free can be registered by only one app, so it can't be used together with Phone Link for the same phone. Tested on only one Windows 11 Insider build.
+- **Hear the phone's audio on this PC** (off by default, Settings › Dalu Link › Sound): the PC acts as the phone's Bluetooth speaker, so the phone's music and videos play through the PC's speakers.
 - **Files and photos**: two-way file transfer (size and SHA-256 checked), pick photos and videos from the phone, new photo notice.
 - **Also**: clipboard sync, phone battery / ringer mode / Do Not Disturb / find my phone, showing and controlling the phone's current track, viewing the phone screen (off by default), lowering or pausing PC sound during calls.
 - The phone app's source is a separate project and is not in this repository.
